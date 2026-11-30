@@ -12,7 +12,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
-## 4.0.0 - 2026-11-27
+## 4.0.0 - 2026-11-30
 
 ### Added
 
