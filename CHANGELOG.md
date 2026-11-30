@@ -339,4 +339,4 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   (code 1795400103). XML files with XHTML or SVG elements or an
   `xml-stylesheet` processing instruction, or whose root start tag is not
   complete within the first megabyte, are written, with a warning
-  (1795300503). See [Deprecations](Documentation/DEPRECATIONS.md#files)
+  (1795300503). See [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files)

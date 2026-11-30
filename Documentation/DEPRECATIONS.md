@@ -454,6 +454,10 @@ to the classes of the core and the deprecated ones:
   last file extension of letters and digits; names without extension (e.g.
   `image`) or with other characters in it (e.g. `image.jpg;a=b`) are refused
   (code 1795400103). Give the source files a file extension.
+* Compressed SVG files (`svgz` in any position of the name, e.g.
+  `image.svgz.zzz`) are refused (code 1795400103). XML files with XHTML or
+  SVG elements or an `xml-stylesheet` processing instruction are written
+  with a warning (1795300503).
 * `DataTargetFileStream` and `DataTargetXMLStream` write their temporary file
   into `transient/t3import_export/` of the var directory (before:
   `typo3temp/tx_importexport_/` of the public directory, which the web server
