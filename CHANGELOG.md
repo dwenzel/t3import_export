@@ -10,6 +10,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 3.3.2 - 2026-11-30
+
 ### Security
 
 * `GenerateFileResource` and `GenerateUploadFile` read local files and `EXT:`
