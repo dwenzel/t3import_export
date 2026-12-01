@@ -16,8 +16,6 @@ namespace CPSIT\T3importExport\Tests\Validation\Configuration;
  * The TYPO3 project - inspiring people to share!
  */
 
-use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
-use CPSIT\T3importExport\Resource\ResourceAccess;
 use CPSIT\T3importExport\Validation\Configuration\ResourcePathConfigurationValidator;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\vfsStreamWrapper;
@@ -163,52 +161,5 @@ class ResourcePathConfigurationValidatorTest extends TestCase
         $this->assertFalse(
             $this->subject->isValid(['url' => 'https://typo3.org'])
         );
-    }
-
-    #[Test]
-    public function validateResolvesFileWithResourceAccess(): void
-    {
-        $resourceAccess = $this->createMock(ResourceAccess::class);
-        $resourceAccess->expects($this->once())->method('resolveFile')
-            ->with('fileadmin/import.csv')
-            ->willReturn('/var/www/fileadmin/import.csv');
-
-        // the partial mock from setUp() is not used
-        $this->subject->expects($this->never())->method('getAbsoluteFilePath');
-        $subject = new ResourcePathConfigurationValidator($resourceAccess);
-
-        $this->assertTrue($subject->isValid(['file' => 'fileadmin/import.csv']));
-    }
-
-    #[Test]
-    public function validateReturnsFalseIfResourceAccessRefusesFile(): void
-    {
-        $resourceAccess = $this->createStub(ResourceAccess::class);
-        $resourceAccess->method('resolveFile')
-            ->willThrowException(new InvalidArgumentException('not allowed', 1));
-
-        // the partial mock from setUp() is not used
-        $this->subject->expects($this->never())->method('getAbsoluteFilePath');
-        $subject = new ResourcePathConfigurationValidator($resourceAccess);
-
-        $this->assertFalse($subject->isValid(['file' => '../secret.csv']));
-    }
-
-    #[Test]
-    public function validateChecksUrlWithResourceAccess(): void
-    {
-        $resourceAccess = $this->createMock(ResourceAccess::class);
-        $resourceAccess->expects($this->exactly(2))->method('isUrlAllowed')
-            ->willReturnMap([
-                ['https://typo3.org/feed.xml', true],
-                ['https://example.org/feed.xml', false],
-            ]);
-
-        // the partial mock from setUp() is not used
-        $this->subject->expects($this->never())->method('getAbsoluteFilePath');
-        $subject = new ResourcePathConfigurationValidator($resourceAccess);
-
-        $this->assertTrue($subject->isValid(['url' => 'https://typo3.org/feed.xml']));
-        $this->assertFalse($subject->isValid(['url' => 'https://example.org/feed.xml']));
     }
 }

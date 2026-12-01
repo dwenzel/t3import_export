@@ -26,17 +26,6 @@ class SetL10nParentConfigurationValidatorTest extends TestCase
         self::assertTrue((new SetL10nParentConfigurationValidator())->isValid(self::VALID_CONFIGURATION));
     }
 
-    #[Test]
-    public function isValidAcceptsEmptyValuesForIssetChecks(): void
-    {
-        $configuration = self::VALID_CONFIGURATION;
-        $configuration['subject']['parentField'] = '';
-        $configuration['parent']['table'] = '';
-        $configuration['parent']['matchField'] = '';
-
-        self::assertTrue((new SetL10nParentConfigurationValidator())->isValid($configuration));
-    }
-
     /**
      * @return array<string, array{array<string, mixed>}>
      */

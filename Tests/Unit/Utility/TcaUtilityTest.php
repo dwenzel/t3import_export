@@ -19,12 +19,6 @@ class TcaUtilityTest extends TestCase
         ];
     }
 
-    protected function tearDown(): void
-    {
-        unset($GLOBALS['TCA']);
-        parent::tearDown();
-    }
-
     #[Test]
     public function getTcaOfFieldReturnsColumnConfiguration(): void
     {
