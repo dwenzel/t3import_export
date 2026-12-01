@@ -263,6 +263,95 @@ class ArrayToXMLStreamTest extends TestCase
         $this->assertEquals($expected, $result->getStreamBuffer());
     }
 
+    #[Test]
+    public function convertReturnsXmlStringIfTargetClassIsNoDataStream(): void
+    {
+        $testArray = ['value' => 'a'];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame('<row><value>a</value></row>', $result);
+    }
+
+    #[Test]
+    public function convertWritesValueAndCdata(): void
+    {
+        $testArray = [
+            'plain' => ['@value' => 'a & b', '@attribute' => ['lang' => 'en']],
+            'cdata' => ['@value' => '<p>text</p>', '@cdata' => 1],
+            'emptyValue' => ['@value' => '', '@attribute' => ['empty' => '1']],
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame(
+            '<row><plain lang="en">a &amp; b</plain><cdata><![CDATA[<p>text</p>]]></cdata><emptyValue empty="1"/></row>',
+            $result
+        );
+    }
+
+    #[Test]
+    public function convertWritesChildrenOfSeparateRowWithKeyOfParent(): void
+    {
+        $testArray = [
+            'category' => [
+                '@separateRow' => 1,
+                ['title' => 'first'],
+                ['title' => 'second'],
+            ],
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame(
+            '<row><category><title>first</title></category><category><title>second</title></category></row>',
+            $result
+        );
+    }
+
+    #[Test]
+    public function convertSkipsEmptyValuesButKeepsZeroAndSkipsTextOfObjects(): void
+    {
+        $testArray = [
+            'null' => null,
+            'emptyString' => '',
+            'emptyArray' => [],
+            'zero' => '0',
+            'object' => new \stdClass(),
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame('<row><zero>0</zero><object/></row>', $result);
+    }
+
+    #[Test]
+    public function isValueEmptyTreatsOnlyNullEmptyStringAndEmptyArrayAsEmpty(): void
+    {
+        self::assertTrue($this->subject->isValueEmpty(null));
+        self::assertTrue($this->subject->isValueEmpty(''));
+        self::assertTrue($this->subject->isValueEmpty([]));
+        self::assertFalse($this->subject->isValueEmpty(' '));
+        self::assertFalse($this->subject->isValueEmpty(0));
+        self::assertFalse($this->subject->isValueEmpty('0'));
+        self::assertFalse($this->subject->isValueEmpty(['a']));
+        self::assertFalse($this->subject->isValueEmpty(new \stdClass()));
+    }
+
+    #[Test]
+    public function getMappingConfigurationBuildsConfigurationWithBuilder(): void
+    {
+        $configuration = ['allowProperties' => 'title'];
+        $propertyMappingConfiguration = new PropertyMappingConfiguration();
+        $builder = $this->injectPropertyMappingConfigurationBuilderObject();
+        $builder->expects($this->once())->method('build')
+            ->with($configuration)
+            ->willReturn($propertyMappingConfiguration);
+
+        self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
+        self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
+    }
+
     protected function injectPropertyMapperObject(): MockObject|PropertyMapper
     {
         /** @var PropertyMapper|MockObject $mockPropertyMapper */
