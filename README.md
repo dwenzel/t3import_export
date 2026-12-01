@@ -404,6 +404,8 @@ updated for 4.0.
 
 ## Contributing
 
+Planned changes are listed in [ROADMAP.md](ROADMAP.md).
+
 Please refer to [DEVELOPMENT.md](./Documentation/DEVELOPMENT.md) for guidelines on:
 - Setting up development environment
 - Coding standards
