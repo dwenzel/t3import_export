@@ -12,7 +12,7 @@ its [roadmap](https://github.com/CPS-IT/import-export-core/blob/main/ROADMAP.md)
 ## Support branches
 
 `support/typo3-v13` (3.x), `support/typo3-v12` (2.x) and `support/typo3-v11`
-(1.x) get bug fixes and security fixes only. See the support matrix in
+(1.x) get bug fixes only (including security fixes). See the support matrix in
 [README.md](README.md#support-matrix).
 
 ## 4.1.0: component identifiers
@@ -41,7 +41,7 @@ Bug fixes and small changes, independent of the identifiers:
 | [#240](https://github.com/dwenzel/t3import_export/issues/240) | `ArrayToXMLStream`: unused injections |
 | [#241](https://github.com/dwenzel/t3import_export/issues/241) | `DataTargetFileStream`: inheritance from `DataTargetRepository`, fixed temporary directory |
 | [#242](https://github.com/dwenzel/t3import_export/issues/242) | `SetL10nParent`: implicit restrictions and fixed field names |
-| [#243](https://github.com/dwenzel/t3import_export/issues/243) | `InsertMultiple`: values cannot contain commas, errors are swallowed |
+| [#243](https://github.com/dwenzel/t3import_export/issues/243) | `InsertMultiple`: errors are swallowed (values with commas come with #234 in 4.2.0) |
 
 ## 4.2.0: components moved to the core
 
@@ -55,12 +55,35 @@ connections) and removes the adapters in 5.0.
 | [#234](https://github.com/dwenzel/t3import_export/issues/234) | Initializers as adapters on the core initializers; SQL `where` deprecated | core [#138](https://github.com/CPS-IT/import-export-core/issues/138) |
 | [#235](https://github.com/dwenzel/t3import_export/issues/235) | `LookUpDB` and `SetL10nParent` deprecated in favour of the core lookup | core [#139](https://github.com/CPS-IT/import-export-core/issues/139) |
 | [#236](https://github.com/dwenzel/t3import_export/issues/236) | FAL implementation of the core file storage interface; `MoveFile` and `WriteFile` as adapters | core [#140](https://github.com/CPS-IT/import-export-core/issues/140) |
-| [#237](https://github.com/dwenzel/t3import_export/issues/237) | Export module returns downloads as a response; `DownloadFileStream` deprecated | |
+| [#237](https://github.com/dwenzel/t3import_export/issues/237) | Export module returns downloads as a response; `DownloadFileStream` deprecated (no core change, can come earlier) | |
 
 ## 5.0.0: TYPO3 15
 
+TYPO3 15 is not released yet. Work on it happens in the draft pull request
+[#121](https://github.com/dwenzel/t3import_export/pull/121); it waits for
+TYPO3 15 and for the development tools that support it.
+
 | Issue | Item |
 |-------|------|
-| [#116](https://github.com/dwenzel/t3import_export/issues/116) | TYPO3 15 support |
+| [#116](https://github.com/dwenzel/t3import_export/issues/116) | TYPO3 15 support; depends on [dwenzel/t3extension_tools#22](https://github.com/dwenzel/t3extension_tools/issues/22) |
 | [#238](https://github.com/dwenzel/t3import_export/issues/238) | Remove the components and helpers deprecated in 4.x |
 | [#143](https://github.com/dwenzel/t3import_export/issues/143) | Documentation with the TYPO3 render-guides |
+
+## Related: t3extension_tools
+
+The extension requires
+[t3extension_tools](https://github.com/dwenzel/t3extension_tools). Its work is
+tracked in that repository: TYPO3 15 support
+([#22](https://github.com/dwenzel/t3extension_tools/issues/22)), code
+([#37](https://github.com/dwenzel/t3extension_tools/issues/37),
+[#38](https://github.com/dwenzel/t3extension_tools/issues/38),
+[#40](https://github.com/dwenzel/t3extension_tools/issues/40),
+[#41](https://github.com/dwenzel/t3extension_tools/issues/41),
+[#53](https://github.com/dwenzel/t3extension_tools/issues/53)) and
+documentation
+([#42](https://github.com/dwenzel/t3extension_tools/issues/42),
+[#43](https://github.com/dwenzel/t3extension_tools/issues/43),
+[#44](https://github.com/dwenzel/t3extension_tools/issues/44),
+[#45](https://github.com/dwenzel/t3extension_tools/issues/45),
+[#47](https://github.com/dwenzel/t3extension_tools/issues/47),
+[#48](https://github.com/dwenzel/t3extension_tools/issues/48)).
