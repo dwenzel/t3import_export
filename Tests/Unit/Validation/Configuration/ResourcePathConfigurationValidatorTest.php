@@ -173,6 +173,8 @@ class ResourcePathConfigurationValidatorTest extends TestCase
             ->with('fileadmin/import.csv')
             ->willReturn('/var/www/fileadmin/import.csv');
 
+        // the partial mock from setUp() is not used
+        $this->subject->expects($this->never())->method('getAbsoluteFilePath');
         $subject = new ResourcePathConfigurationValidator($resourceAccess);
 
         $this->assertTrue($subject->isValid(['file' => 'fileadmin/import.csv']));
@@ -185,6 +187,8 @@ class ResourcePathConfigurationValidatorTest extends TestCase
         $resourceAccess->method('resolveFile')
             ->willThrowException(new InvalidArgumentException('not allowed', 1));
 
+        // the partial mock from setUp() is not used
+        $this->subject->expects($this->never())->method('getAbsoluteFilePath');
         $subject = new ResourcePathConfigurationValidator($resourceAccess);
 
         $this->assertFalse($subject->isValid(['file' => '../secret.csv']));
@@ -200,6 +204,8 @@ class ResourcePathConfigurationValidatorTest extends TestCase
                 ['https://example.org/feed.xml', false],
             ]);
 
+        // the partial mock from setUp() is not used
+        $this->subject->expects($this->never())->method('getAbsoluteFilePath');
         $subject = new ResourcePathConfigurationValidator($resourceAccess);
 
         $this->assertTrue($subject->isValid(['url' => 'https://typo3.org/feed.xml']));
