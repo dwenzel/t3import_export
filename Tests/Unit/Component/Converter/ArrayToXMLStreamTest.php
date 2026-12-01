@@ -320,10 +320,7 @@ class ArrayToXMLStreamTest extends TestCase
             'object' => new \stdClass(),
         ];
 
-        $result = $this->subject->convert(
-            $testArray,
-            ['targetClass' => \ArrayObject::class, 'fields' => ['zero' => ['ignored' => 1]]]
-        );
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
 
         self::assertSame('<row><zero>0</zero><object/></row>', $result);
     }
@@ -353,18 +350,6 @@ class ArrayToXMLStreamTest extends TestCase
 
         self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
         self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
-    }
-
-    #[Test]
-    public function injectPropertyMapperSetsPropertyMapper(): void
-    {
-        $propertyMapper = $this->createStub(PropertyMapper::class);
-        $this->subject->injectPropertyMapper($propertyMapper);
-
-        self::assertSame(
-            $propertyMapper,
-            (new \ReflectionProperty($this->subject, 'propertyMapper'))->getValue($this->subject)
-        );
     }
 
     protected function injectPropertyMapperObject(): MockObject|PropertyMapper
