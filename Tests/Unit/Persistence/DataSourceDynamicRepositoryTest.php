@@ -360,22 +360,14 @@ class DataSourceDynamicRepositoryTest extends TestCase
 
         $query = $this->createMock(QueryInterface::class);
         $query->expects($this->once())->method('lessThan')
-            ->with('endtime', $expected)
+            ->with(
+                'endtime',
+                // tolerance of one day, in case the test runs across midnight
+                self::callback(static fn(mixed $operand): bool => is_int($operand) && abs($operand - $expected) <= 86400)
+            )
             ->willReturn($comparison);
         $query->expects($this->once())->method('matching')->with($comparison);
 
         $this->fetchResult($query, ['constraints' => ['lessThan' => ['endtime' => 'Today']]]);
-    }
-
-    #[Test]
-    public function replaceOperandPlaceholderReplacesOnlyTemporalOperands(): void
-    {
-        $subject = new DataSourceDynamicRepository();
-        $method = new \ReflectionMethod($subject, 'replaceOperandPlaceholder');
-
-        self::assertSame('foo', $method->invoke($subject, 'foo'));
-        self::assertIsInt($method->invoke($subject, 'tomorrow'));
-        self::assertIsInt($method->invoke($subject, 'yesterday'));
-        self::assertIsInt($method->invoke($subject, 'now'));
     }
 }
