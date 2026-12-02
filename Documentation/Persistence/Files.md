@@ -90,8 +90,7 @@ Host names are not resolved or checked against IP ranges, so do not list
 names which resolve to internal addresses.
 
 No request is sent to a host or port that is not allowed. The loader of the
-core checks the host and port of each URL (core 0.7.1 and later); the HTTP
-client of the extension (`Resource\AllowedHostsClient`) checks them as well.
+core checks the host and port of each URL; the HTTP client of the extension (`Resource\AllowedHostsClient`) checks them as well.
 What happens then:
 
 | Case | Result |
@@ -112,10 +111,9 @@ no effect here. The loader
   five for one URL; more fail the request,
 * checks the target of each redirect like the URL itself: it must be an
   `http` or `https` URL with an allowed host and port, otherwise the
-  redirect is not followed:
-  * a host or port that is not allowed throws a `MissingResourceException`
-    (code 1795200302); in `GenerateFileResource` and `GenerateUploadFile` the
-    task stops,
+  redirect is not followed; a host or port that is not allowed throws a
+  `MissingResourceException` (code 1795200302), in `GenerateFileResource`
+  and `GenerateUploadFile` the task stops,
 * does not follow a redirect from `https` to `http`.
 
 A redirect to another allowed host is followed; allow every host a URL may

@@ -178,12 +178,13 @@ trait GenerateFileTrait
      *
      * The URL is loaded with the HTTP resource loader of the core and the HTTP
      * client of TYPO3: redirects are followed by the loader and checked like
-     * the URL (scheme, allowed host). The content is written to a temporary
-     * file in the target directory, which then replaces the target file.
+     * the URL (scheme, allowed host and port). The content is written to a
+     * temporary file in the target directory, which then replaces the target
+     * file.
      * Returns false if the URL cannot be loaded (logged as warning) or the
      * file cannot be written; the target file is not changed then.
      *
-     * @throws MissingResourceException if the URL is not an http(s) URL or the host of the URL or of a redirect is not allowed
+     * @throws MissingResourceException if the URL is not an http(s) URL or the host or port of the URL or of a redirect is not allowed
      */
     protected function copyUrl(string $url, string $absoluteTargetPath): bool
     {

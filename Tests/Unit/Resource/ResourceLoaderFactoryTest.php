@@ -106,6 +106,7 @@ class ResourceLoaderFactoryTest extends TestCase
         yield 'subdomains with port, other port' => [['*.example.org:8080'], 'http://data.example.org:8081/news.csv'];
         yield 'IPv6 address, other port' => [['[::1]'], 'http://[::1]:8080/news.csv'];
         yield 'other host with allowed port' => [['data.example.org:8443'], 'https://other.example.org:8443/news.csv'];
+        yield 'malformed entry with trailing dot after port' => [['a.org:80.'], 'http://a.org:80/news.csv'];
     }
 
     /**

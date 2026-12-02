@@ -39,12 +39,22 @@ final readonly class AllowedHosts
     private ?array $entries;
 
     /**
+     * @var list<string>|null the trimmed, lower case entries; null: all hosts and ports
+     */
+    private ?array $hosts;
+
+    /**
      * @param list<string> $hosts entries `host`, `host:port`, `*.domain` or `*`
      */
     public function __construct(array $hosts)
     {
         $hosts = array_map(static fn(string $host): string => strtolower(trim($host)), $hosts);
-        $this->entries = \in_array('*', $hosts, true) ? null : array_map(self::parse(...), $hosts);
+        $allHosts = \in_array('*', $hosts, true);
+        $this->entries = $allHosts ? null : array_map(self::parse(...), $hosts);
+        $this->hosts = $allHosts ? null : array_values(array_unique(array_filter(
+            $hosts,
+            static fn(string $host): bool => $host !== ''
+        )));
     }
 
     /**
@@ -90,22 +100,16 @@ final readonly class AllowedHosts
     }
 
     /**
-     * The normalized entries in the format of `HttpResourceLoader` of the
-     * core: `host`, `host:port`, `*.domain`, `*.domain:port`, `[ipv6]`,
-     * `[ipv6]:port`; lower case, without a trailing dot
+     * The entries for `HttpResourceLoader` of the core, which reads them like
+     * this class: `host`, `host:port`, `*.domain`, `*.domain:port`, `[ipv6]`,
+     * `[ipv6]:port`. Trimmed and in lower case, without duplicates and empty
+     * entries.
      *
      * @return list<string>|null null: all hosts and ports
      */
     public function entries(): ?array
     {
-        if ($this->entries === null) {
-            return null;
-        }
-
-        return array_values(array_unique(array_map(
-            static fn(array $entry): string => $entry['host'] . ($entry['port'] === null ? '' : ':' . $entry['port']),
-            $this->entries
-        )));
+        return $this->hosts;
     }
 
     /**
