@@ -90,8 +90,26 @@ final readonly class AllowedHosts
     }
 
     /**
-     * The host names of the entries without ports, e.g. for the host check of
-     * `HttpResourceLoader` of the core
+     * The normalized entries in the format of `HttpResourceLoader` of the
+     * core: `host`, `host:port`, `*.domain`, `*.domain:port`, `[ipv6]`,
+     * `[ipv6]:port`; lower case, without a trailing dot
+     *
+     * @return list<string>|null null: all hosts and ports
+     */
+    public function entries(): ?array
+    {
+        if ($this->entries === null) {
+            return null;
+        }
+
+        return array_values(array_unique(array_map(
+            static fn(array $entry): string => $entry['host'] . ($entry['port'] === null ? '' : ':' . $entry['port']),
+            $this->entries
+        )));
+    }
+
+    /**
+     * The host names of the entries without ports
      *
      * @return list<string>|null null: all hosts
      */

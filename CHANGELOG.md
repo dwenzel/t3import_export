@@ -12,6 +12,18 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Added
+
+* `Resource\AllowedHosts::entries()` returns the normalized entries with
+  their ports in the format of `HttpResourceLoader` of the core
+
+### Changed
+
+* Requires `cpsit/import-export-core` ^0.7.1. `ResourceLoaderFactory` passes
+  the allowed hosts with their ports (`host:port`) to `HttpResourceLoader` of
+  the core, which checks the port since 0.7.1. Before, it passed the host
+  names without ports.
+
 ## 4.0.0 - 2026-11-30
 
 ### Added
