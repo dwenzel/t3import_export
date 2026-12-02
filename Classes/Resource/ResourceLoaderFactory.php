@@ -32,9 +32,9 @@ use TYPO3\CMS\Core\Http\RequestFactory;
  * - `['data.example.org:8443']`: this host with port 8443 only
  * - `['*']`: all hosts and ports
  *
- * The loader of the core checks the host names; the client passed to it
- * (`AllowedHostsClient`) checks the host and port of every request,
- * including the requests for redirects (see `AllowedHosts`).
+ * The loader of the core checks the host and port of every request,
+ * including the requests for redirects; the client passed to it
+ * (`AllowedHostsClient`) checks them as well (see `AllowedHosts`).
  */
 final readonly class ResourceLoaderFactory
 {
@@ -50,7 +50,7 @@ final readonly class ResourceLoaderFactory
         return new HttpResourceLoader(
             new AllowedHostsClient($this->client, $allowedHosts),
             $this->requestFactory,
-            $allowedHosts->hostNames()
+            $allowedHosts->entries()
         );
     }
 }

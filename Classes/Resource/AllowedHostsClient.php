@@ -23,10 +23,10 @@ use Psr\Http\Message\ResponseInterface;
 /**
  * Sends only requests to allowed hosts and ports (see `AllowedHosts`).
  *
- * `HttpResourceLoader` of the core checks the host of each URL and of each
- * redirect target, but not the port. The loader sends every request, also
- * those for redirects, with this client, which refuses requests to a port
- * that is not allowed before they are sent.
+ * `HttpResourceLoader` of the core checks the host and port of each URL and
+ * of each redirect target. The loader sends every request, also those for
+ * redirects, with this client, which checks host and port as well before a
+ * request is sent.
  */
 final readonly class AllowedHostsClient implements ClientInterface
 {

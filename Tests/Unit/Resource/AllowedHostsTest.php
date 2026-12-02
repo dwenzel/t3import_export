@@ -69,6 +69,44 @@ class AllowedHostsTest extends TestCase
     }
 
     #[Test]
+    public function entriesAreTrimmedLowerCaseEntriesWithPorts(): void
+    {
+        self::assertSame(
+            ['data.example.org', 'data.example.org:8443', '*.example.com:8080', '[::1]:8080', '[::1]'],
+            (new AllowedHosts([
+                'data.example.org',
+                ' Data.Example.org:8443 ',
+                'data.example.org:8443',
+                '',
+                '*.example.com:8080',
+                '[::1]:8080',
+                '[::1]',
+            ]))->entries()
+        );
+    }
+
+    #[Test]
+    public function entriesKeepMalformedEntriesUnchanged(): void
+    {
+        $subject = new AllowedHosts(['a.org:80.']);
+
+        self::assertSame(['a.org:80.'], $subject->entries());
+        self::assertFalse($subject->isAllowed('http://a.org/'));
+    }
+
+    #[Test]
+    public function entriesAreNullForAllHosts(): void
+    {
+        self::assertNull((new AllowedHosts(['data.example.org', '*']))->entries());
+    }
+
+    #[Test]
+    public function entriesAreEmptyWithoutHosts(): void
+    {
+        self::assertSame([], (new AllowedHosts([]))->entries());
+    }
+
+    #[Test]
     public function hostNamesAreTheHostsWithoutPorts(): void
     {
         self::assertSame(
