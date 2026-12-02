@@ -23,6 +23,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   the allowed hosts with their ports (`host:port`) to `HttpResourceLoader` of
   the core, which checks the port since 0.7.1. Before, it passed the host
   names without ports.
+* With core 0.7.1, a URL or redirect target on a port that is not allowed
+  fails with code 1795200302 instead of 1795200301; in `GenerateFileResource`
+  and `GenerateUploadFile` a redirect to such a port stops the task instead
+  of logging warning 1795300501
+  ([Files](Documentation/Persistence/Files.md#urls))
 
 ## 4.0.0 - 2026-11-30
 

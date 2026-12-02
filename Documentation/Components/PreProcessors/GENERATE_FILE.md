@@ -91,10 +91,8 @@ or user information (e.g. with `@` or a host suffix).
 
 Redirects are followed by the loader of the core, at most 5; the target of
 each redirect must be an http(s) URL of an allowed host and port, and a
-redirect from https to http is not followed. A redirect to a host that is not
-allowed throws an exception (code 1795200302) and stops the task; a redirect
-to a port that is not allowed is logged as warning (1795300501), and the file
-is not copied.
+redirect from https to http is not followed. A redirect to a host or port
+that is not allowed throws an exception (code 1795200302) and stops the task.
 
 ### Target files
 

@@ -90,15 +90,14 @@ Host names are not resolved or checked against IP ranges, so do not list
 names which resolve to internal addresses.
 
 No request is sent to a host or port that is not allowed. The loader of the
-core checks the host name of each URL; the HTTP client of the extension
-(`Resource\AllowedHostsClient`) checks the host and port of each request.
+core checks the host and port of each URL (core 0.7.1 and later); the HTTP
+client of the extension (`Resource\AllowedHostsClient`) checks them as well.
 What happens then:
 
 | Case | Result |
 |---|---|
 | URL of `GenerateFileResource`, `GenerateUploadFile`, `ValidateXML`, `ResourcePathConfigurationValidator` with a host or port that is not allowed | the extension checks the URL first: `MissingResourceException` (code 1795200302), the task stops (the validator marks the configuration invalid) |
-| `url` of the data sources and of the XML components of the core with a host that is not allowed | `MissingResourceException` (code 1795200302) |
-| `url` of the data sources and of the XML components of the core with a port that is not allowed | `MissingResourceException` (code 1795200301, request failed) |
+| `url` of the data sources and of the XML components of the core with a host or port that is not allowed | `MissingResourceException` (code 1795200302) |
 
 The URL is not checked for its file type, since it often has no file
 extension.
@@ -114,13 +113,9 @@ no effect here. The loader
 * checks the target of each redirect like the URL itself: it must be an
   `http` or `https` URL with an allowed host and port, otherwise the
   redirect is not followed:
-  * a host that is not allowed throws a `MissingResourceException` (code
-    1795200302); in `GenerateFileResource` and `GenerateUploadFile` the task
-    stops,
-  * a port that is not allowed fails the request (code 1795200301); the data
-    sources throw the exception, `GenerateFileResource` and
-    `GenerateUploadFile` log a warning (1795300501), do not copy the file and
-    go on with the next record,
+  * a host or port that is not allowed throws a `MissingResourceException`
+    (code 1795200302); in `GenerateFileResource` and `GenerateUploadFile` the
+    task stops,
 * does not follow a redirect from `https` to `http`.
 
 A redirect to another allowed host is followed; allow every host a URL may
