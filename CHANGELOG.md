@@ -12,6 +12,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.0.1 - 2026-12-02
+
 ### Added
 
 * `Resource\AllowedHosts::entries()` returns the normalized entries with
