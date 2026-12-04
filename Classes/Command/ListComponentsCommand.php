@@ -77,7 +77,9 @@ class ListComponentsCommand extends Command
                 'Lists the identifiers and short names that are registered for each role, with the class they resolve to.'
                 . ' Deprecated identifiers are marked with the identifier to use instead. The default class of a role'
                 . ' (used if a task names no component) is marked as well.'
-                . ' Components without identifier, e.g. the TYPO3 database adapters, are referenced by class name.'
+                . ' The adapters of the extension (DataSourceDB, DataTargetDB, DataSourceQueue, DataTargetQueue) have no'
+                . ' identifier and are listed with their short names. Deprecated classes without identifier are not listed;'
+                . ' they are referenced by class name.'
             );
     }
 
