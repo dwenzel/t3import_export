@@ -1,6 +1,10 @@
 PostProcessor SetL10nParent
 ===========================
 
+| Identifier | Class |
+|---|---|
+| `post-processor.l10n-parent@1` | `CPSIT\T3importExport\Component\PostProcessor\SetL10nParent` |
+
 Sets the localization parent of a converted record (an array, e.g. for
 `DataTargetDB`).
 
@@ -11,7 +15,7 @@ import:
   tasks:
     example:
       postProcessors:
-        - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent"
+        - component: post-processor.l10n-parent@1
           config:
             subject:
               parentField: l10n_parent

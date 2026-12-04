@@ -9,17 +9,17 @@ import:
       description: "Cleans up old data before import"
 
       source:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataSource"
+        component: source.null@1
         config: {}
 
       initializers:
         10:
-          class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+          component: initializer.truncate-tables@1
           config:
             tables: "tx_news_domain_model_news,tx_news_domain_model_tag"
 
       target:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataTarget"
+        component: target.null@1
         config: {}
 
     importTags:
@@ -27,13 +27,13 @@ import:
       description: "Imports news tags from CSV file"
 
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/news_tags.csv"
 
       preProcessors:
         10:
-          class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+          component: processor.set-values@1
           config:
             values:
               pid: 42
@@ -48,21 +48,21 @@ import:
       description: "Imports news articles from XML feed"
 
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceXML"
+        component: source.xml@1
         config:
           file: "fileadmin/imports/news_feed.xml"
           element: "item"
 
       preProcessors:
         10:
-          class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+          component: processor.value-rules@1
           config:
             rules:
               - {rule: copy, field: teaser, from: description}
               - {rule: copy, field: bodytext, from: content}
 
         20:
-          class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+          component: processor.set-values@1
           config:
             values:
               pid: 42
@@ -77,17 +77,17 @@ import:
       description: "Clears cache after import is complete"
 
       source:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataSource"
+        component: source.null@1
         config: {}
 
       finishers:
         10:
-          class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+          component: finisher.clear-cache@1
           config:
             pages: "42,43"
 
       target:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataTarget"
+        component: target.null@1
         config: {}
 
   # Define the set that uses these tasks

@@ -1,6 +1,10 @@
 Finisher MoveFile
 ==================
 
+| Identifier | Class |
+|---|---|
+| `finisher.move-file@1` | `CPSIT\T3importExport\Component\Finisher\MoveFile` |
+
 Moves an existing file.
 
 ### Examples
@@ -11,7 +15,7 @@ import:
   tasks:
     example:
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\MoveFile"
+        - component: finisher.move-file@1
           config:
             source:
               name: foo.xml
@@ -27,7 +31,7 @@ import:
   tasks:
     example:
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\MoveFile"
+        - component: finisher.move-file@1
           config:
             source:
               name: foo.xml

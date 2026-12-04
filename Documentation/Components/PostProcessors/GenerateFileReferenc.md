@@ -1,6 +1,10 @@
 PostProcessor GenerateFileReference
 ===================================
 
+| Identifier | Class |
+|---|---|
+| `post-processor.file-reference@1` | `CPSIT\T3importExport\Component\PostProcessor\GenerateFileReference` |
+
 Generates and updates file references.
 
 ### Example
@@ -10,7 +14,7 @@ import:
   tasks:
     example:
       postProcessors:
-        - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\GenerateFileReference"
+        - component: post-processor.file-reference@1
           config:
             sourceField: image
             targetField: importedImage
@@ -31,7 +35,7 @@ is set to `1`.
 
 ```yaml
 postProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\GenerateFileReference"
+  - component: post-processor.file-reference@1
     config:
       sourceField: imageId
       targetField: image

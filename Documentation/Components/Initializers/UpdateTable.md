@@ -1,6 +1,10 @@
 UpdateTable
 ===============
 
+| Identifier | Class |
+|---|---|
+| `initializer.update-table@1` | `CPSIT\T3importExport\Component\Initializer\UpdateTable` |
+
 Updates records from a database table.
 Use this initializer if you have to update some records with a specific set of *fields* determined by *where* clause from table.
 
@@ -9,9 +13,9 @@ Use this initializer if you have to update some records with a specific set of *
 
 ### Required
 
-* **class** *string*
+* **component** (or **class**) *string*
 
-    fully qualified class name, i.e. *CPSIT\T3importExport\Component\Initializer\UpdateTable*
+    identifier `initializer.update-table@1` or class name *CPSIT\T3importExport\Component\Initializer\UpdateTable*
 
 * **config.table** *string*
 
@@ -53,7 +57,7 @@ import:
   tasks:
     example:
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\UpdateTable"
+        - component: initializer.update-table@1
           config:
             table: pages
             where: "pid = 1"
@@ -67,7 +71,7 @@ While importing data, all received records can be set/reset to hidden=0.
 
 ```yaml
       preProcessors:
-        - class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+        - component: processor.set-values@1
           config:
             values:
               hidden: 0

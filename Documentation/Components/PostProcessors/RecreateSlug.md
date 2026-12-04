@@ -1,6 +1,10 @@
 PostProcessor RecreateSlug
 ===================================
 
+| Identifier | Class |
+|---|---|
+| `post-processor.recreate-slug@1` | `CPSIT\T3importExport\Component\PostProcessor\RecreateSlug` |
+
 Generates and updates slugs.
 
 ### Configuration Example
@@ -10,7 +14,7 @@ import:
   tasks:
     example:
       postProcessors:
-        - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\RecreateSlug"
+        - component: post-processor.recreate-slug@1
           config:
             tableName: foo_table  # default: pages
             slugField: bar        # default: slug

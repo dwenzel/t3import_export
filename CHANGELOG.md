@@ -20,6 +20,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   (`#[AsComponent]`) when the container is built; see
   [Components](Documentation/COMPONENT.md#identifiers)
   ([#229](https://github.com/dwenzel/t3import_export/issues/229))
+* Command `t3import-export:components`: lists the registered component
+  identifiers and short names with role, task key and class; marks
+  deprecated identifiers and the default source and target. Options
+  `--role` and `--format` (`table`, `json`); see
+  [Components](Documentation/COMPONENT.md#listing-the-components)
+  ([#231](https://github.com/dwenzel/t3import_export/issues/231))
 * `ComponentRegistry` of the core is a public service, also as
   `ComponentRegistryInterface` and `ComponentIdentifierRegistryInterface`,
   e.g. to list the registered identifiers
@@ -35,6 +41,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ### Changed
 
+* The documentation and the examples in `Resources/Public/Examples/Yaml`
+  reference components by identifier (`component: processor.set-values@1`);
+  class names are mentioned as the alternative. The TYPO3 database adapters
+  and deprecated classes are still referenced by class name
+  ([#231](https://github.com/dwenzel/t3import_export/issues/231))
 * Requires `cpsit/import-export-core` ^0.8 and `symfony/expression-language`
   ^7.2; see
   [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#changes-of-cpsitimport-export-core-08)
@@ -58,6 +69,15 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `Persistence\DataTargetQueue`) can be configured by class name. Before,
   their service definitions were private, and creating them failed with an
   `ArgumentCountError`.
+* All components of the extension, including the deprecated ones, are
+  public services. Private ones were created by `makeInstance()` without
+  their dependencies: `DeleteFromTable`, `InsertMultiple`,
+  `DataTargetFileStream` and `DataTargetXMLStream` failed with an
+  `ArgumentCountError` when the task was created, `ArrayToXMLStream` failed
+  in `isConfigurationValid()`, and `ClearCache` and `GenerateUploadFile`
+  had no dependencies and failed when they were run (found by the test of
+  the example configurations,
+  [#231](https://github.com/dwenzel/t3import_export/issues/231))
 
 ## 4.0.1 - 2026-12-02
 

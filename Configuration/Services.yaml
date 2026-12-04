@@ -145,7 +145,48 @@ services:
       public: true
     CPSIT\T3importExport\Component\PostProcessor\GenerateFileReference:
       public: true
+    # All components are public, so that Typo3Instantiator (makeInstance)
+    # gets them with their dependencies (test: ComponentIdentifierTest)
+    CPSIT\T3importExport\Component\Converter\ArrayToDomainObject:
+      public: true
+    CPSIT\T3importExport\Component\Converter\ArrayToXMLStream:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\ClearCache:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\DownloadFileStream:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\MoveFile:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\WriteFile:
+      public: true
+    CPSIT\T3importExport\Component\Initializer\DeleteFromTable:
+      public: true
+    CPSIT\T3importExport\Component\Initializer\InsertMultiple:
+      public: true
+    CPSIT\T3importExport\Component\PostProcessor\RecreateSlug:
+      public: true
+    CPSIT\T3importExport\Component\PostProcessor\SetHiddenProperties:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile:
+      public: true
+    CPSIT\T3importExport\Persistence\DataSourceDynamicRepository:
+      public: true
+    # deprecated components
+    CPSIT\T3importExport\Component\Finisher\ValidateXML:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\ValidateXML:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\XMLMapper:
+      public: true
+    CPSIT\T3importExport\Persistence\DataSourceDummy:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetDummy:
+      public: true
     CPSIT\T3importExport\Persistence\DataTargetRepository:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetFileStream:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetXMLStream:
       public: true
     CPSIT\T3importExport\Persistence\DataSourceDB:
       public: true
@@ -179,4 +220,6 @@ services:
     CPSIT\T3importExport\Command\QueueStatusCommand:
       public: true
     CPSIT\T3importExport\Command\QueueReleaseCommand:
+      public: true
+    CPSIT\T3importExport\Command\ListComponentsCommand:
       public: true

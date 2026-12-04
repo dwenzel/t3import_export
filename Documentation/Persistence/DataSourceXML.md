@@ -4,7 +4,7 @@ DataSourceXML
 Reads records from an XML file, one record per element. Since 4.0 the source
 of `cpsit/import-export-core` is used:
 
-* **class**: `CPSIT\ImportExportCore\File\DataSourceXML`
+* **component**: `source.xml@1` (or **class**: `CPSIT\ImportExportCore\File\DataSourceXML`)
 * Options: [core reference](https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Components.md#datasourcexml)
 
 With `element`, the file is read element by element, so large files are not
@@ -32,7 +32,7 @@ elements in `@value`.
 
 ```yaml
 source:
-  class: 'CPSIT\ImportExportCore\File\DataSourceXML'
+  component: source.xml@1
   config:
     url: 'https://typo3.org/rss.xml'
     element: 'item'

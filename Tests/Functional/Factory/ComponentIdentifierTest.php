@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Tests\Functional\Factory;
 
+use CPSIT\ImportExportCore\Component\ComponentInterface;
 use CPSIT\ImportExportCore\Dbal\DataSourceDBAL;
 use CPSIT\ImportExportCore\DependencyInjection\CoreServices;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
@@ -279,6 +280,54 @@ class ComponentIdentifierTest extends FunctionalTestCase
 
         self::assertInstanceOf(CoreDataSourceQueue::class, $task->getSource());
         self::assertInstanceOf(CoreDataTargetQueue::class, $task->getTarget());
+    }
+
+    /**
+     * The concrete classes in Classes/ that implement ComponentInterface of
+     * the core (the interfaces of all roles and the legacy interfaces extend
+     * it)
+     *
+     * @return iterable<string, array{class-string}>
+     */
+    public static function componentsOfTheExtensionDataProvider(): iterable
+    {
+        $directory = realpath(__DIR__ . '/../../../Classes');
+        self::assertIsString($directory);
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS));
+        $classNames = [];
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $relative = substr($file->getPathname(), strlen($directory) + 1, -4);
+            $className = 'CPSIT\\T3importExport\\' . str_replace('/', '\\', $relative);
+            if (!class_exists($className)) {
+                continue;
+            }
+            $class = new \ReflectionClass($className);
+            if ($class->isAbstract() || !$class->implementsInterface(ComponentInterface::class)) {
+                continue;
+            }
+            $classNames[] = $className;
+        }
+        sort($classNames);
+        self::assertNotEmpty($classNames);
+        foreach ($classNames as $className) {
+            yield $className => [$className];
+        }
+    }
+
+    /**
+     * Typo3Instantiator creates components with makeInstance(); private
+     * services would be created without their dependencies (#231)
+     *
+     * @param class-string $className
+     */
+    #[Test]
+    #[DataProvider('componentsOfTheExtensionDataProvider')]
+    public function componentsOfTheExtensionArePublicServices(string $className): void
+    {
+        self::assertTrue($this->getContainer()->has($className), $className . ' is not a public service');
     }
 
     /**

@@ -1,6 +1,10 @@
 Finisher WriteFile
 ==================
 
+| Identifier | Class |
+|---|---|
+| `finisher.write-file@1` | `CPSIT\T3importExport\Component\Finisher\WriteFile` |
+
 Writes a result to a file.
 The result is assumed to be a file. Its location must be found in the info of the current task result.
 
@@ -13,7 +17,7 @@ import:
     example:
       # [...]
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\WriteFile"
+        - component: finisher.write-file@1
           config:
             target:
               name: bar.xml
@@ -28,7 +32,7 @@ import:
     example:
       # [...]
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\WriteFile"
+        - component: finisher.write-file@1
           config:
             target:
               name: bar.xml

@@ -1,6 +1,10 @@
 InsertMultiple
 ==============
 
+| Identifier | Class |
+|---|---|
+| `initializer.insert-multiple@1` | `CPSIT\T3importExport\Component\Initializer\InsertMultiple` |
+
 Inserts multiple rows into a database table.
 Use this initializer if you have to insert a few records into a table.
 ****
@@ -8,9 +12,9 @@ Use this initializer if you have to insert a few records into a table.
 
 ### required
 
-* **class** *string*
+* **component** (or **class**) *string*
 
-    fully qualified class name, i.e. *CPSIT\T3importExport\Component\Initializer\InsertMultiple*
+    identifier `initializer.insert-multiple@1` or class name *CPSIT\T3importExport\Component\Initializer\InsertMultiple*
 * **config.table** *string*
 
         name of the table into which records are inserted
@@ -40,7 +44,7 @@ import:
   tasks:
     exampleTask:
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\InsertMultiple"
+        - component: initializer.insert-multiple@1
           config:
             # initializer is disabled if the expression is true
             disable:

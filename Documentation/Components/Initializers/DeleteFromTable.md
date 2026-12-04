@@ -1,6 +1,10 @@
 DeleteFromTable
 ===============
 
+| Identifier | Class |
+|---|---|
+| `initializer.delete-from-table@1` | `CPSIT\T3importExport\Component\Initializer\DeleteFromTable` |
+
 Deletes record from a database table.
 Use this initializer if you have to delete records determined by *where* clause from table.
 
@@ -9,9 +13,9 @@ Use this initializer if you have to delete records determined by *where* clause 
 
 ### Required
 
-* **class** *string*
+* **component** (or **class**) *string*
 
-    fully qualified class name, i.e. *CPSIT\T3importExport\Component\Initializer\DeleteFromTable*
+    identifier `initializer.delete-from-table@1` or class name *CPSIT\T3importExport\Component\Initializer\DeleteFromTable*
 
 * **config.table** *string*
 
@@ -45,7 +49,7 @@ import:
   tasks:
     exampleTask:
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\DeleteFromTable"
+        - component: initializer.delete-from-table@1
           config:
             # initializer is disabled if the expression is true
             disable:

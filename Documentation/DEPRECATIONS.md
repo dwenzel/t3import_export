@@ -947,8 +947,8 @@ preProcessors:
         category: 1
         children: {children: {hidden: 1}}
 
-  # after (4.0)
-  - class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+  # after (4.0); or class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+  - component: processor.value-rules@1
     config:
       rules:
         - {rule: copy, field: header, from: title}

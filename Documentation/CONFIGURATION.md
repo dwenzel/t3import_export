@@ -55,10 +55,10 @@ Each configuration of a task **must** contain the keys
 
 ```yaml
       preProcessors:
-        - class: "First\\PreProcessor"
+        - component: processor.value-rules@1
           config:
             # configuration for the first pre-processor
-        - class: "Second\\PreProcessor"
+        - component: processor.set-values@1
           config:
             # configuration for the second pre-processor
 ```
@@ -101,32 +101,32 @@ import:
       label: "Task Label"
       description: "Task Description"
       source:
-        class: "SourceClass"
+        component: "source identifier or class name"
         config:
           # source-specific configuration
       target:
-        class: "TargetClass"
+        component: "target identifier or class name"
         config:
           # target-specific configuration
       # Optional component configurations
       initializers:
-        - class: "InitializerClass"
+        - component: "initializer identifier or class name"
           config:
             # initializer configuration
       preProcessors:
-        - class: "PreProcessorClass"
+        - component: "pre-processor identifier or class name"
           config:
             # preprocessor configuration
       converters:
-        - class: "ConverterClass"
+        - component: "converter identifier or class name"
           config:
             # converter configuration
       postProcessors:
-        - class: "PostProcessorClass"
+        - component: "post-processor identifier or class name"
           config:
             # postprocessor configuration
       finishers:
-        - class: "FinisherClass"
+        - component: "finisher identifier or class name"
           config:
             # finisher configuration
   sets:
@@ -155,13 +155,13 @@ import:
 
       # Initialize by clearing target table
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+        - component: initializer.truncate-tables@1
           config:
             tables: "tx_news_domain_model_news"
 
       # Data source configuration
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/news.csv"
           delimiter: ";"
@@ -169,19 +169,19 @@ import:
 
       # Data transformation
       preProcessors:
-        - class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+        - component: processor.value-rules@1
           config:
             rules:
               - {rule: copy, field: title, from: headline}
               - {rule: copy, field: bodytext, from: content}
               - {rule: copy, field: author, from: author_name}
               - {rule: copy, field: datetime, from: publish_date}
-        - class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+        - component: processor.set-values@1
           config:
             values:
               pid: 42
         # parses the date with strtotime()
-        - class: "CPSIT\\ImportExportCore\\Processor\\StringToTimePreProcessor"
+        - component: processor.string-to-time@1
           config:
             fields: "datetime"
 
@@ -193,14 +193,14 @@ import:
 
       # Post-processing (RecreateSlug needs the field pid)
       postProcessors:
-        - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\RecreateSlug"
+        - component: post-processor.recreate-slug@1
           config:
             tableName: "tx_news_domain_model_news"
             slugField: "path_segment"
 
       # Finalize with cache clearing
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+        - component: finisher.clear-cache@1
           config:
             pages: "42"
 ```
@@ -213,7 +213,7 @@ import:
     importCategories:
       label: "Import News Categories"
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/categories.csv"
       target:
@@ -224,7 +224,7 @@ import:
     importNews:
       label: "Import News Articles"
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/news.csv"
       target:
@@ -298,11 +298,11 @@ import:
     debugTask:
       label: "Debug Import Task"
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/dev/test-data.csv"
       target:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataTarget"
+        component: target.null@1
 ```
 
 ### Production Configuration
@@ -314,11 +314,11 @@ import:
     productionImport:
       label: "Production Data Import"
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+        - component: initializer.truncate-tables@1
           config:
             tables: "target_table"
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           # absolute path in an allowed directory (default: var/import/)
           file: "/var/www/html/var/import/production-data.csv"
@@ -327,7 +327,7 @@ import:
         config:
           table: "target_table"
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+        - component: finisher.clear-cache@1
           config:
             all: 1
 ```

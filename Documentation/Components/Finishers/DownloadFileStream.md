@@ -1,6 +1,10 @@
 Finisher DownloadFileStream
 ===========================
 
+| Identifier | Class |
+|---|---|
+| `finisher.download-file@1` | `CPSIT\T3importExport\Component\Finisher\DownloadFileStream` |
+
 Sends the file of the task result to the browser and ends the request. It is
 meant for export tasks in the backend module, with a target that writes a
 temporary file (`DataTargetFileStream`, `DataTargetXMLStream` with
@@ -18,7 +22,7 @@ export:
     example:
       # [...]
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\DownloadFileStream"
+        - component: finisher.download-file@1
           config:
             type: "application/xml"
             filename: "news_feed"

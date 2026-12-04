@@ -4,7 +4,7 @@ DataTargetCSV
 Writes records into a CSV file, one row per record. Since 4.0 the target of
 `cpsit/import-export-core` is used:
 
-* **class**: `CPSIT\ImportExportCore\File\DataTargetCSV`
+* **component**: `target.csv@1` (or **class**: `CPSIT\ImportExportCore\File\DataTargetCSV`)
 * Options: [core reference](https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Components.md#datatargetcsv)
 
 The file is created, or replaced, when the first record is written. Missing
@@ -35,7 +35,7 @@ TYPO3).
 
 ```yaml
 target:
-  class: 'CPSIT\ImportExportCore\File\DataTargetCSV'
+  component: target.csv@1
   config:
     file: 'fileadmin/export/news.csv'
     fields: 'uid,title,datetime'

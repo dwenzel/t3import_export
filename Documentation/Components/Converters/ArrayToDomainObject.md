@@ -1,6 +1,10 @@
 Converter ArrayToDomainObject
 =================================
 
+| Identifier | Class |
+|---|---|
+| `converter.domain-object@1` | `CPSIT\T3importExport\Component\Converter\ArrayToDomainObject` |
+
 Transforms a (nested) array to an domain object using the (Extbase) PropertyMapper. Each key in the array can be mapped to a property of
 the target object class. Non scalar values are mapped recursively.
 
@@ -18,7 +22,7 @@ import:
     events:
       # [...]
       converters:
-        - class: "CPSIT\\T3importExport\\Component\\Converter\\ArrayToDomainObject"
+        - component: converter.domain-object@1
           config:
             targetClass: "DWenzel\\T3events\\Domain\\Model\\Event"
 ```
@@ -32,7 +36,7 @@ import:
     events:
       # [...]
       converters:
-        - class: "CPSIT\\T3importExport\\Component\\Converter\\ArrayToDomainObject"
+        - component: converter.domain-object@1
           config:
             targetClass: "Webfox\\T3events\\Domain\\Model\\Event"
             allowProperties: headline,subtitle,description,performances,eventType,eventLocation,genre,tags

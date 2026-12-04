@@ -27,23 +27,34 @@ sections linked above. There are references for single components too.
 
 ## Identifiers
 
-Components can be referenced by their class name or by a short identifier
-(`<role>.<name>@<major version>`), in `class` or in its synonym `component`
-([#229](https://github.com/dwenzel/t3import_export/issues/229)):
+Components are referenced by a short identifier
+(`<role>.<name>@<major version>`) in the key `component`
+([#229](https://github.com/dwenzel/t3import_export/issues/229)). A fully
+qualified class name works as well, and `class` is a synonym of
+`component`:
 
 ```yaml
 preProcessors:
   10:
-    class: processor.set-values@1
+    component: processor.set-values@1
     config:
       values: { pid: 12 }
   20:
-    class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
+    # the same component by class name
+    class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+    config:
+      values: { hidden: 0 }
 ```
+
+The examples of this documentation use identifiers. Components without an
+identifier, see below, are referenced by class name.
+
+The command `t3import-export:components` lists the registered identifiers,
+see [Listing the components](#listing-the-components).
 
 The components of `cpsit/import-export-core` have identifiers such as
 `source.database@1`, `processor.set-values@1` or `target.queue@1` (see the
-documentation of the core). The components of the extension:
+[documentation of the core](https://cps-it.github.io/import-export-core/)). The components of the extension:
 
 | Identifier | Class |
 |---|---|
@@ -101,6 +112,29 @@ works for classes that are services of the TYPO3 container with
 `autoconfigure: true` (the default in `Services.yaml` of most extensions).
 An identifier that is registered twice fails when the container is built.
 
+## Listing the components
+
+The command `t3import-export:components` lists the identifiers that are
+registered in the component registry, with their role, the key of the role
+in a task and the class:
+
+```shell
+vendor/bin/typo3 t3import-export:components
+vendor/bin/typo3 t3import-export:components --role=finisher
+vendor/bin/typo3 t3import-export:components --format=json
+```
+
+* `--role` (`-r`): only the components of a role, by its prefix
+  (`initializer`, `source`, `filter`, `processor`, `converter`,
+  `post-processor`, `target`, `finisher`) or its key in the task
+  (`initializers`, `preProcessors`, ...); can be repeated.
+* `--format` (`-f`): `table` (default) or `json`.
+
+Names that are registered without the format of an identifier (short names)
+are listed as well. Identifiers that are deprecated by `#[AsComponent]`
+are marked, with the identifier to use instead. The default classes of the
+source and target (used if a task names no component) are listed per role.
+
 ## Disable Components
 Any component can be disabled with the option `disable` in its `config`,
 including the components of `cpsit/import-export-core`.
@@ -112,7 +146,7 @@ import:
     example:
       finishers:
         30:
-          class: 'FooFinisher'
+          component: finisher.clear-cache@1
           config:
             disable: 1
 ```

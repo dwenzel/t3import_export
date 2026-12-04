@@ -51,43 +51,43 @@ import:
 
       # Optional: Initialize before processing
       initializers:
-        - class: "Initializer\\ClassName"
+        - component: "initializer identifier or class name"
           config:
             # initializer-specific configuration
 
       # Required: Data source
       source:
-        class: "DataSource\\ClassName"
+        component: "source identifier or class name"
         config:
           # source-specific configuration
 
       # Optional: Transform data before conversion
       preProcessors:
-        - class: "PreProcessor\\ClassName"
+        - component: "pre-processor identifier or class name"
           config:
             # preprocessor-specific configuration
 
       # Optional: Convert data format
       converters:
-        - class: "Converter\\ClassName"
+        - component: "converter identifier or class name"
           config:
             # converter-specific configuration
 
       # Required: Data target
       target:
-        class: "DataTarget\\ClassName"
+        component: "target identifier or class name"
         config:
           # target-specific configuration
 
       # Optional: Enhance objects after conversion
       postProcessors:
-        - class: "PostProcessor\\ClassName"
+        - component: "post-processor identifier or class name"
           config:
             # postprocessor-specific configuration
 
       # Optional: Finalize after processing
       finishers:
-        - class: "Finisher\\ClassName"
+        - component: "finisher identifier or class name"
           config:
             # finisher-specific configuration
 
@@ -109,7 +109,7 @@ export:
 
 ```yaml
 source:
-  class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+  component: source.csv@1
   config:
     file: "fileadmin/imports/data.csv"          # Required: File path
     delimiter: ","                              # Optional: Field delimiter (default: ,)
@@ -123,7 +123,7 @@ source:
 
 ```yaml
 source:
-  class: "CPSIT\\ImportExportCore\\File\\DataSourceXML"
+  component: source.xml@1
   config:
     file: "fileadmin/imports/data.xml"          # Required: File path (or url)
     element: "record"                           # Name of the record elements (or expression)
@@ -162,7 +162,7 @@ are still read, but deprecated; see
 
 ```yaml
 source:
-  class: "CPSIT\\T3importExport\\Persistence\\DataSourceDynamicRepository"
+  component: source.extbase-repository@1
   config:
     class: "Vendor\\Extension\\Domain\\Model\\Item"  # Required: domain model; its repository is used
     storagePids: "12,13"                        # Optional: storage pages
@@ -194,7 +194,7 @@ A record with `__identity` updates the row with this `uid`. Fields such as
 
 ```yaml
 target:
-  class: "CPSIT\\ImportExportCore\\File\\DataTargetCSV"
+  component: target.csv@1
   config:
     file: "fileadmin/exports/data.csv"          # Required: Output file path, replaced if it exists
     fields: "uid,title"                         # Optional: fields to write (default: fields of the first record)
@@ -210,7 +210,7 @@ See [DataTargetCSV](./Persistence/DataTargetCSV.md).
 
 ```yaml
 target:
-  class: "CPSIT\\T3importExport\\Persistence\\DataTargetXMLStream"
+  component: target.xml-stream@1
   config:
     output: "file"                              # write to a temporary file (default: the output)
     rootNodeName: "data"                        # Optional: Root element name (default: rows)
@@ -228,16 +228,20 @@ storage, `DownloadFileStream` sends it to the browser.
 
 ## Component Configuration Examples
 
-The examples reference components by their class names. Components can also
-be referenced by identifiers, e.g. `class: processor.set-values@1`; see
-[Components](./COMPONENT.md#identifiers).
+The examples reference components by their identifiers with `component`,
+e.g. `component: processor.set-values@1`. A class name can be used instead,
+and `class` is a synonym of `component`. The TYPO3 database adapters
+`DataSourceDB` and `DataTargetDB` and deprecated classes have no identifier
+and are referenced by class name. See
+[Components](./COMPONENT.md#identifiers); the command
+`t3import-export:components` lists the registered identifiers.
 
 ### Initializers
 
 #### Truncate Tables
 ```yaml
 initializers:
-  - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+  - component: initializer.truncate-tables@1
     config:
       tables: "table1,table2"                   # Comma-separated table names
 ```
@@ -245,7 +249,7 @@ initializers:
 #### Delete from Table
 ```yaml
 initializers:
-  - class: "CPSIT\\T3importExport\\Component\\Initializer\\DeleteFromTable"
+  - component: initializer.delete-from-table@1
     config:
       table: "target_table"
       where: "pid = 123 AND sys_language_uid = 0" # SQL, used as it is
@@ -258,7 +262,7 @@ Pre-processors of `cpsit/import-export-core`, see [Deprecations](./DEPRECATIONS.
 for the replacements of the pre-processors removed in 4.0.
 ```yaml
 preProcessors:
-  - class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+  - component: processor.value-rules@1
     config:
       rules:
         - {rule: copy, field: new_title, from: source_title}
@@ -270,7 +274,7 @@ preProcessors:
 #### Database Lookup
 ```yaml
 preProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
+  - component: processor.lookup-db@1
     config:
       targetField: "category_uid"               # Removed from the record if nothing is found
       select:
@@ -292,7 +296,7 @@ constraint and the other options.
 #### String to Time Conversion
 ```yaml
 preProcessors:
-  - class: "CPSIT\\ImportExportCore\\Processor\\StringToTimePreProcessor"
+  - component: processor.string-to-time@1
     config:
       fields: "publish_date,update_date"        # Comma-separated field names, parsed with strtotime()
       multipleRowFields: "dates"                # Optional: fields with a list of child rows
@@ -301,7 +305,7 @@ preProcessors:
 #### Set Field Values
 ```yaml
 preProcessors:
-  - class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+  - component: processor.set-values@1
     config:
       values:                                   # existing values are replaced
         pid: 123
@@ -312,7 +316,7 @@ preProcessors:
 #### Generate File Reference
 ```yaml
 postProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\GenerateFileReference"
+  - component: post-processor.file-reference@1
     config:
       sourceField: "image_id"                   # Field with the uid of the file (sys_file)
       targetField: "image"                      # Field for the file reference
@@ -325,7 +329,7 @@ for array records.
 #### Set Localization Parent
 ```yaml
 postProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent"
+  - component: post-processor.l10n-parent@1
     config:
       subject:
         parentField: "l10n_parent"              # Field with the value to match
@@ -338,7 +342,7 @@ postProcessors:
 #### Recreate Slug
 ```yaml
 postProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\RecreateSlug"
+  - component: post-processor.recreate-slug@1
     config:
       tableName: "tx_news_domain_model_news"    # Optional: table (default: pages)
       slugField: "path_segment"                 # Optional: slug field (default: slug)
@@ -351,7 +355,7 @@ The slug is generated from the fields set in the TCA of the slug field.
 #### Clear Cache
 ```yaml
 finishers:
-  - class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+  - component: finisher.clear-cache@1
     config:
       pages: "1,3,5"                            # Comma-separated page IDs
       # all: 1                                  # or clear the caches of all pages
@@ -360,7 +364,7 @@ finishers:
 #### Validate XML
 ```yaml
 finishers:
-  - class: "CPSIT\\ImportExportCore\\File\\ValidateXMLFinisher"
+  - component: finisher.validate-xml@1
     config:
       file: "fileadmin/exports/data.xml"        # File to validate (or url)
       schema:
@@ -370,7 +374,7 @@ finishers:
 #### Move File
 ```yaml
 finishers:
-  - class: "CPSIT\\T3importExport\\Component\\Finisher\\MoveFile"
+  - component: finisher.move-file@1
     config:
       source:
         name: "data.csv"                        # File in the storage
@@ -398,7 +402,7 @@ import:
     baseTask:
       label: "Base Import Task"
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           delimiter: ","
           enclosure: "\""
@@ -432,7 +436,7 @@ import:
         config:
           table: "target_table"
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+        - component: initializer.truncate-tables@1
           config:
             tables: "target_table"
 ```
@@ -448,19 +452,19 @@ import:
 
       # Clear target before import
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+        - component: initializer.truncate-tables@1
           config:
             tables: "target_table"
 
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/complex-data.csv"
 
       preProcessors:
         # Step 1: Trim values
         10:
-          class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+          component: processor.value-rules@1
           config:
             rules:
               - {rule: trim, field: name}
@@ -468,7 +472,7 @@ import:
 
         # Step 2: Map field names
         20:
-          class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+          component: processor.value-rules@1
           config:
             rules:
               - {rule: rename, field: title, from: name}
@@ -477,13 +481,13 @@ import:
 
         # Step 3: Convert dates with strtotime()
         30:
-          class: "CPSIT\\ImportExportCore\\Processor\\StringToTimePreProcessor"
+          component: processor.string-to-time@1
           config:
             fields: "publish_date"
 
         # Step 4: Lookup categories
         40:
-          class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
+          component: processor.lookup-db@1
           config:
             targetField: "category_uid"
             select:
@@ -500,12 +504,12 @@ import:
 
         # Step 5: Set default values and remove fields
         50:
-          class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+          component: processor.set-values@1
           config:
             values:
               pid: 123
         60:
-          class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+          component: processor.value-rules@1
           config:
             rules:
               - {rule: remove, fields: [category_name]}
@@ -518,7 +522,7 @@ import:
       postProcessors:
         # Generate URL slugs
         10:
-          class: "CPSIT\\T3importExport\\Component\\PostProcessor\\RecreateSlug"
+          component: post-processor.recreate-slug@1
           config:
             tableName: "tx_news_domain_model_news"
             slugField: "path_segment"
@@ -526,7 +530,7 @@ import:
       finishers:
         # Clear the caches of the news pages
         10:
-          class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+          component: finisher.clear-cache@1
           config:
             pages: "123"
 ```
@@ -545,14 +549,14 @@ import:
       label: "Invalid Task"
       # ERROR: Missing 'source' and 'target'
 
-# Invalid: Wrong class name
+# Invalid: Unknown identifier or class name
 import:
   tasks:
     invalidTask:
       source:
-        class: "NonExistentClass"              # ERROR: Class doesn't exist
+        component: "source.unknown@1"          # ERROR: not registered; the message lists the identifiers of the role
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: "NonExistentClass"          # ERROR: Class doesn't exist
 
 # Invalid: Malformed configuration of a component
 import:
@@ -627,7 +631,7 @@ import:
 
       # Clear target table to ensure clean state
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+        - component: initializer.truncate-tables@1
           config:
             tables: "crm_contacts"
 ```
@@ -641,7 +645,7 @@ import:
       label: "Import with skipped rows"
 
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/data.csv"
           # false (default): rows with a wrong number of values are skipped

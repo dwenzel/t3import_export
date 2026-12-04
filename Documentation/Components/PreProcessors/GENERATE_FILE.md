@@ -1,6 +1,11 @@
 GenerateFileResource and GenerateUploadFile
 ===========================================
 
+| Identifier | Class |
+|---|---|
+| `processor.file-resource@1` | `CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource` |
+| `processor.upload-file@1` | `CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile` |
+
 Both pre-processors copy files into a storage of TYPO3. The source of the
 files is taken from a field of the record.
 
@@ -15,8 +20,9 @@ files is taken from a field of the record.
 ## Configuration
 
 ### Required
-* **class** *string*
-  *CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource* or
+* **component** (or **class**) *string*
+  `processor.file-resource@1` or `processor.upload-file@1`, or the class names
+  *CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource* and
   *CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile*
 * **config.sourceField** *string* field which contains the file (one or more
   paths or URLs, separated by `config.separator`)
@@ -142,7 +148,7 @@ before they are served from a public directory.
 
 ```yaml
 preProcessors:
-  - class: 'CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource'
+  - component: processor.file-resource@1
     config:
       sourceField: 'image'
       targetField: 'image'

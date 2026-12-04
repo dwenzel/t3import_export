@@ -1,6 +1,10 @@
 XMLMapperPreProcessor
 =====================
 
+| Identifier | Class |
+|---|---|
+| `processor.xml-mapper@1` | `CPSIT\ImportExportCore\Processor\XMLMapperPreProcessor` |
+
 Marks fields of a record for writing as XML with `DataTargetXMLStream`: as
 attribute, as text or CDATA section of the parent element, under another
 element name, or as separate row.
@@ -16,7 +20,7 @@ Use `CPSIT\ImportExportCore\Processor\XMLMapperPreProcessor` of
 ```yaml
 preProcessors:
   10:
-    class: "CPSIT\\ImportExportCore\\Processor\\XMLMapperPreProcessor"
+    component: processor.xml-mapper@1
     config:
       fields:
         id: "@attribute"
