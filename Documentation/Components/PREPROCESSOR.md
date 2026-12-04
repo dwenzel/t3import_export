@@ -22,6 +22,12 @@ Available PreProcessors:
 * [UnsetEmptyFields](./PreProcessors/UnsetEmptyFields.md)
 * [XMLMapper](./PreProcessors/XML_MAPPER.md)
 
+The PreProcessor `ValidateXML` validates the XML of the fields in `config.fields`,
+optionally against a schema from `config.schema.file` or `config.schema.url`.
+A schema URL is loaded only with `http` and `https` and only from a host listed in
+`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+(no host by default, see [URLs](./PreProcessors/GENERATE_FILE.md#urls)).
+
 You may add your own PreProcessors. They **must** implement the PreProcessorInterface and **may** inherit from AbstractInitializer.
 
 PreProcessors for import tasks are configured at the TypoScript path:
