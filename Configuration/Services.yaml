@@ -3,6 +3,15 @@ services:
         autowire: true
         autoconfigure: true
         public: false
+    # Components of the extension are public, so that Typo3Instantiator
+    # (makeInstance) gets them with their dependencies, and not shared:
+    # the instantiator clones them, but the clone is shallow, so objects in
+    # their properties would be shared between tasks (test:
+    # ComponentIdentifierTest). Applies to the services of this file only.
+    _instanceof:
+        CPSIT\ImportExportCore\Component\ComponentInterface:
+            public: true
+            shared: false
     CPSIT\T3importExport\:
         resource: '../Classes/*'
         exclude: '../Classes/Persistence/Query/*'

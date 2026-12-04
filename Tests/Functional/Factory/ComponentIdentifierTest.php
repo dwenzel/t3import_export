@@ -331,6 +331,21 @@ class ComponentIdentifierTest extends FunctionalTestCase
     }
 
     /**
+     * Components of the extension are not shared: the clone of
+     * Typo3Instantiator is shallow (#230)
+     *
+     * @param class-string $className
+     */
+    #[Test]
+    #[DataProvider('componentsOfTheExtensionDataProvider')]
+    public function componentsOfTheExtensionAreNotShared(string $className): void
+    {
+        $container = $this->getContainer();
+
+        self::assertNotSame($container->get($className), $container->get($className), $className . ' is shared');
+    }
+
+    /**
      * Consumers can list the registered identifiers through the public
      * registry services.
      */
