@@ -87,7 +87,8 @@ class ValidateConfigurationCommand extends Command
                 . ' The tasks are read from the configured directories (yamlConfigurationDirectories) and the files given with --yaml-config.'
                 . ' Components without identifier or schema, e.g. of other packages, are listed as not checked.'
                 . ' A component referenced by class name gets a notice with its identifier.'
-                . ' Exit code 0 if no errors were found, 1 with errors, 2 if the check could not be done (e.g. without opis/json-schema).'
+                . ' An identifier of --task without task is an error.'
+                . ' Exit code 0 if no errors were found, 1 with errors, 2 if nothing was checked (no tasks found, without opis/json-schema, or a file that cannot be loaded).'
             );
     }
 
@@ -110,20 +111,23 @@ class ValidateConfigurationCommand extends Command
             }
         }
 
-        $onlyTasks = array_values(array_map(strval(...), (array)$input->getOption(self::OPTION_TASK)));
-        $results = $this->check->check($configurationHandler->getTasks(), $this->createValidator(), $onlyTasks);
+        $onlyTasks = array_values(array_unique(array_map(strval(...), (array)$input->getOption(self::OPTION_TASK))));
+        $tasks = $configurationHandler->getTasks();
+        $unknownTasks = array_values(array_diff($onlyTasks, $this->taskIdentifiers($tasks)));
+        $results = $this->check->check($tasks, $this->createValidator(), $onlyTasks);
         if ($results === []) {
-            $io->warning($onlyTasks === [] ? 'No tasks found.' : 'No tasks with these identifiers found.');
-            return Command::SUCCESS;
+            $io->error($onlyTasks === [] ? 'No tasks found.' : sprintf('No tasks with these identifiers found: %s', implode(', ', $onlyTasks)));
+            return self::EXIT_NOT_CHECKED;
         }
 
-        return $this->render($io, $results);
+        return $this->render($io, $results, $unknownTasks);
     }
 
     /**
      * @param list<ComponentCheckResult> $results
+     * @param list<string> $unknownTasks identifiers given with --task that are not found
      */
-    protected function render(SymfonyStyle $io, array $results): int
+    protected function render(SymfonyStyle $io, array $results, array $unknownTasks = []): int
     {
         $tasks = [];
         $errors = 0;
@@ -131,6 +135,10 @@ class ValidateConfigurationCommand extends Command
         $notices = 0;
         $components = 0;
         $lines = [];
+        foreach ($unknownTasks as $task) {
+            $lines[] = sprintf('<error>[ERROR]</error> --task %s: There is no import or export task with this identifier.', $task);
+            $errors++;
+        }
         foreach ($results as $result) {
             $tasks[$result->type . '.' . $result->task] = true;
             if ($result->location !== '') {
@@ -178,6 +186,22 @@ class ValidateConfigurationCommand extends Command
         $io->success($summary);
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * @param array<array-key, mixed> $tasks tasks by type and identifier
+     * @return list<string>
+     */
+    protected function taskIdentifiers(array $tasks): array
+    {
+        $identifiers = [];
+        foreach ($tasks as $tasksOfType) {
+            if (is_array($tasksOfType)) {
+                array_push($identifiers, ...array_map(strval(...), array_keys($tasksOfType)));
+            }
+        }
+
+        return $identifiers;
     }
 
     protected function describeComponent(ComponentCheckResult $result): string
