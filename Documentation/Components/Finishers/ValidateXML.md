@@ -40,11 +40,23 @@ module.tx_t3importexport.settings.import.tasks.exampleTask {
 
 \* **config.url** or **config.file** One of them must be set (see below)
 
-URLs are loaded only with `http` and `https` and only from a host listed in
+URLs are loaded only with `http` and `https` and only from a host (and port)
+listed in
 `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
-(no host by default, see [URLs](../PreProcessors/GENERATE_FILE.md#urls)).
-Redirects are checked the same way. Other URLs stop the task (exception code
-1795400203 or 1795400204).
+(no host by default, see [URLs](../PreProcessors/GENERATE_FILE.md#urls)). The
+target of each redirect is checked the same way. A URL or redirect target which
+is not allowed stops the task (exception code 1795400203 or 1795400204). A URL
+which cannot be loaded (HTTP error, more than 5 redirects, redirect from https
+to http) is logged as error 1508914547.
+
+Files (`config.file`, `config.schema.file`) are read only from the directories
+listed in
+`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+(default: `fileadmin/` of the public directory and `import/` of the `var`
+directory, see [Local files](../PreProcessors/GENERATE_FILE.md#local-files)),
+also for `EXT:` paths; symbolic links are resolved. Other files stop the task
+(exception code 1795400201 or 1795400202). A value of `config.file` with a
+scheme (`scheme://...`) is treated as URL and checked like `config.url`.
 
 ### Validation
 

@@ -24,9 +24,17 @@ Available PreProcessors:
 
 The PreProcessor `ValidateXML` validates the XML of the fields in `config.fields`,
 optionally against a schema from `config.schema.file` or `config.schema.url`.
-A schema URL is loaded only with `http` and `https` and only from a host listed in
+A schema URL is loaded only with `http` and `https` and only from a host (and
+port) listed in
 `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
-(no host by default, see [URLs](./PreProcessors/GENERATE_FILE.md#urls)).
+(no host by default, see [URLs](./PreProcessors/GENERATE_FILE.md#urls)); the
+target of each redirect is checked the same way. A schema file is read only
+from the directories listed in
+`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+(default: `fileadmin/` and `var/import/`, see
+[Local files](./PreProcessors/GENERATE_FILE.md#local-files)), also for `EXT:`
+paths. A URL, redirect target or file which is not allowed stops the task; a
+schema which cannot be loaded throws exception 1646301113.
 
 You may add your own PreProcessors. They **must** implement the PreProcessorInterface and **may** inherit from AbstractInitializer.
 
