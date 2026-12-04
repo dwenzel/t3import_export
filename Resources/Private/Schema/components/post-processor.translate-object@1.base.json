@@ -1,0 +1,35 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:post-processor.translate-object@1.base",
+	"title": "Translate object",
+	"description": "Makes the converted domain object a translation of the record whose UID is in `parentField` of the source record, in the language `language` (class `CPSIT\\T3importExport\\Component\\PostProcessor\\TranslateObject`). If the field is empty or no record is found, the object is not changed. The domain model must declare a property for the translation origin field of its table.",
+	"type": "object",
+	"required": [
+		"parentField",
+		"language"
+	],
+	"properties": {
+		"parentField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Field of the source record with the UID of the parent."
+		},
+		"language": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"description": "Language UID of the translation."
+		},
+		"mapping": {
+			"type": "object",
+			"deprecated": true,
+			"description": "Has no effect; `targetClass` in it is only checked (the class must exist)."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"parentField": "parent_import_id",
+			"language": 1
+		}
+	]
+}

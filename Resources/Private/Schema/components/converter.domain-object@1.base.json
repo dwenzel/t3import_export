@@ -1,0 +1,68 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:converter.domain-object@1.base",
+	"title": "Domain object",
+	"description": "Converts the record into a domain object of `targetClass` with the property mapper of Extbase (class `CPSIT\\T3importExport\\Component\\Converter\\ArrayToDomainObject`). A record with `__identity` updates the object with this UID if it exists. Without mapping options, all properties are mapped and objects may be created and modified. Not expressed by the schema: `targetClass` must exist.",
+	"type": "object",
+	"required": [
+		"targetClass"
+	],
+	"properties": {
+		"targetClass": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/className",
+			"description": "Class of the domain object, e.g. `Vendor\\Extension\\Domain\\Model\\Item`."
+		},
+		"allowProperties": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/allowProperties"
+		},
+		"allowAllProperties": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/allowAllProperties"
+		},
+		"properties": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/mappedProperties"
+		},
+		"typeConverter": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/typeConverter"
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"targetClass": "Vendor\\Extension\\Domain\\Model\\Event"
+		},
+		{
+			"targetClass": "Vendor\\Extension\\Domain\\Model\\Event",
+			"allowProperties": "headline,performances,genre",
+			"properties": {
+				"performances": {
+					"allowAllProperties": 1,
+					"children": {
+						"maxItems": 5,
+						"allowProperties": "date",
+						"properties": {
+							"date": {
+								"typeConverter": {
+									"class": "TYPO3\\CMS\\Extbase\\Property\\TypeConverter\\DateTimeConverter",
+									"options": {
+										"dateFormat": "U"
+									}
+								}
+							}
+						}
+					}
+				},
+				"genre": {
+					"allowAllProperties": true
+				}
+			},
+			"typeConverter": {
+				"options": {
+					"IGNORE_ENABLE_FIELDS": 1,
+					"STORAGE_PAGE_IDS": "3,5,9"
+				}
+			}
+		}
+	]
+}

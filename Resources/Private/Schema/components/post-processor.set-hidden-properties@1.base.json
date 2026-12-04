@@ -1,0 +1,77 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:post-processor.set-hidden-properties@1.base",
+	"title": "Set hidden properties",
+	"description": "Sets protected properties of the converted domain object which the property mapper cannot set, e.g. `_languageUid`: for each field in `fields`, the property with `_` in front of its name gets the value of the field of the record (class `CPSIT\\T3importExport\\Component\\PostProcessor\\SetHiddenProperties`). `children` sets the properties also on related objects.",
+	"type": "object",
+	"required": [
+		"fields"
+	],
+	"properties": {
+		"fields": {
+			"type": "object",
+			"minProperties": 1,
+			"description": "Fields of the record by name. The value only has to be non-empty, e.g. `1`.",
+			"additionalProperties": {
+				"not": {
+					"enum": [
+						null,
+						false,
+						0,
+						"",
+						"0",
+						[],
+						{}
+					]
+				}
+			}
+		},
+		"children": {
+			"$ref": "#/$defs/children"
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"$defs": {
+		"children": {
+			"type": "object",
+			"description": "Properties of the object with related objects (an object or an ObjectStorage) that get the fields as well, by property name. The value is `1` or a map with `children` for the next level.",
+			"additionalProperties": {
+				"anyOf": [
+					{
+						"type": [
+							"boolean",
+							"integer",
+							"string"
+						]
+					},
+					{
+						"type": "object",
+						"additionalProperties": false,
+						"properties": {
+							"children": {
+								"$ref": "#/$defs/children"
+							}
+						}
+					}
+				]
+			}
+		}
+	},
+	"examples": [
+		{
+			"fields": {
+				"languageUid": 1
+			}
+		},
+		{
+			"fields": {
+				"languageUid": 1
+			},
+			"children": {
+				"performances": 1
+			}
+		}
+	]
+}

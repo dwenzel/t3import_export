@@ -1,0 +1,64 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:post-processor.file-reference@1.base",
+	"title": "File reference",
+	"description": "Creates a file reference for the file whose UID is in `sourceField` (class `CPSIT\\T3importExport\\Component\\PostProcessor\\GenerateFileReference`). A domain object gets a `FileReference` in the property `targetField`, replacing a reference to another file. A record converted to an array gets a row in `sys_file_reference` with `tableName`, `fieldName`, `crop` and `targetPage`, unless such a reference exists; the UID of the record is read from `identityField` and `targetField` is set to `1`. Not expressed by the schema: the file must exist in `sys_file`.",
+	"type": "object",
+	"required": [
+		"sourceField",
+		"targetField"
+	],
+	"properties": {
+		"sourceField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Field of the record with the UID of the file in `sys_file`."
+		},
+		"targetField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Property of the domain object or field of the converted record for the reference."
+		},
+		"targetPage": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"default": 0,
+			"description": "Page ID of the reference."
+		},
+		"identityField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"default": "__identity",
+			"description": "Field of the converted record with its UID. Records without it get no reference row."
+		},
+		"tableName": {
+			"type": "string",
+			"default": "",
+			"description": "Table of the record (`tablenames` of the reference)."
+		},
+		"fieldName": {
+			"type": "string",
+			"default": "",
+			"description": "Field of the record (`fieldname` of the reference)."
+		},
+		"crop": {
+			"type": "string",
+			"default": "",
+			"description": "Crop configuration of the reference; only for records converted to arrays."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"sourceField": "image",
+			"targetField": "importedImage",
+			"targetPage": 52
+		},
+		{
+			"sourceField": "imageId",
+			"targetField": "image",
+			"identityField": "uid",
+			"tableName": "tt_content",
+			"fieldName": "image",
+			"targetPage": "52"
+		}
+	]
+}

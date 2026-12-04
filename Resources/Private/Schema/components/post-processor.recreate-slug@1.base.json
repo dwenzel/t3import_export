@@ -1,0 +1,34 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:post-processor.recreate-slug@1.base",
+	"title": "Recreate slug",
+	"description": "Generates the slug of the converted record (an array with `pid`) with the slug configuration of its TCA field, unique in the site (class `CPSIT\\T3importExport\\Component\\PostProcessor\\RecreateSlug`).",
+	"type": "object",
+	"properties": {
+		"tableName": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/table",
+			"default": "pages",
+			"description": "Table of the record."
+		},
+		"slugField": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/column",
+			"default": "slug",
+			"description": "Field of type `slug` in the TCA of the table."
+		},
+		"siteId": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"deprecated": true,
+			"description": "Has no effect: the site is determined by `pid` of the record."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{},
+		{
+			"tableName": "tx_news_domain_model_news",
+			"slugField": "path_segment"
+		}
+	]
+}

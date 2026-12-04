@@ -31,6 +31,7 @@
     "friendsofphp/php-cs-fixer": "^3.57",
     "helhum/typo3-console": "^8.2 || ^9.0",
     "mikey179/vfsstream": "^1.6",
+    "opis/json-schema": "^2.4",
     "phpstan/extension-installer": "^1.2",
     "phpstan/phpstan": "^2.1",
     "phpunit/phpcov": "^11.0",
@@ -42,6 +43,9 @@
     "typo3/cms-frontend": "^14.3",
     "typo3/coding-standards": "^0.8.0",
     "typo3/testing-framework": "^9.7"
+  },
+  "suggest": {
+    "opis/json-schema": "Required for the command t3import-export:config:validate, which checks task configurations against the JSON schemas of the components (^2.4)"
   },
   "autoload": {
     "psr-4": {

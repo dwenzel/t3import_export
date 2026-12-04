@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:initializer.truncate-tables@1.base",
+	"title": "Truncate tables",
+	"description": "Empties tables before the records are read (class `CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables`). Uses the connection that each table is mapped to in TYPO3.",
+	"type": "object",
+	"required": [
+		"tables"
+	],
+	"properties": {
+		"tables": {
+			"type": "string",
+			"pattern": "[^,\\s]",
+			"description": "Tables, comma-separated, e.g. `tx_news_domain_model_news,tx_news_domain_model_link`. A list is not accepted."
+		},
+		"identifier": {
+			"deprecated": true,
+			"description": "Has no effect: the connection of the table mapping is used."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"tables": "tx_news_domain_model_news"
+		},
+		{
+			"tables": "tx_news_domain_model_news, tx_news_domain_model_link",
+			"disable": true
+		}
+	]
+}

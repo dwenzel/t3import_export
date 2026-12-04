@@ -1,0 +1,65 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:initializer.insert-multiple@1.base",
+	"title": "Insert rows",
+	"description": "Inserts rows into a table before the records are read (class `CPSIT\\T3importExport\\Component\\Initializer\\InsertMultiple`). Uses the connection that the table is mapped to in TYPO3. Not expressed by the schema: each row must have as many values as `fields`.",
+	"type": "object",
+	"required": [
+		"table",
+		"fields",
+		"rows"
+	],
+	"properties": {
+		"table": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/table",
+			"description": "Table to insert the rows into."
+		},
+		"fields": {
+			"type": "string",
+			"pattern": "[^,\\s]",
+			"description": "Columns, comma-separated, e.g. `uid,pid,title`. A list is not accepted."
+		},
+		"rows": {
+			"description": "Rows to insert: a list or a map of strings, each with the values of a row, comma-separated, in the order of `fields`. Values cannot contain commas.",
+			"anyOf": [
+				{
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": {
+						"type": "string"
+					}
+				}
+			]
+		},
+		"identifier": {
+			"deprecated": true,
+			"description": "Has no effect: the connection of the table mapping is used."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"table": "sys_category",
+			"fields": "uid,pid,title,parent",
+			"rows": [
+				"15,10,Urgent,0",
+				"16,10,Cool,15"
+			]
+		},
+		{
+			"table": "sys_category",
+			"fields": "pid, title",
+			"rows": {
+				"10": "10,Urgent",
+				"20": "10,Cool"
+			}
+		}
+	]
+}

@@ -1,0 +1,106 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:source.extbase-repository@1.base",
+	"title": "Extbase repository source",
+	"description": "Reads domain objects with the Extbase repository of the model `class` and returns their properties as records (class `CPSIT\\T3importExport\\Persistence\\DataSourceDynamicRepository`). The repository class is derived from the model class: `\\Model\\` is replaced by `\\Repository\\` and `Repository` is appended. Not expressed by the schema: the repository must exist.",
+	"type": "object",
+	"required": [
+		"class"
+	],
+	"properties": {
+		"class": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/className",
+			"description": "Class of the domain model, e.g. `Vendor\\Extension\\Domain\\Model\\Item`."
+		},
+		"constraints": {
+			"$ref": "#/$defs/constraints"
+		},
+		"storagePids": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerList",
+			"description": "Storage page IDs, comma-separated. Without it, the storage page is not respected."
+		},
+		"languageId": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"description": "Language UID of the objects; without it (or with `0`), the language of the context is respected."
+		},
+		"limit": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"description": "Maximum number of objects; `0` for no limit."
+		},
+		"offset": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"description": "Number of objects to skip."
+		}
+	},
+	"$defs": {
+		"constraints": {
+			"type": "object",
+			"description": "Constraints of the query, combined with `and` unless the map has only `and` or `or`. `and`, `or` and `not` take constraints; the comparisons take a map of property names to operands. Operands are strings; `now`, `today`, `yesterday` and `tomorrow` are replaced by timestamps. Names are compared without case; the schema accepts the spellings listed in `propertyNames`.",
+			"propertyNames": {
+				"enum": [
+					"and",
+					"or",
+					"not",
+					"AND",
+					"OR",
+					"NOT",
+					"equals",
+					"like",
+					"contains",
+					"in",
+					"greaterthan",
+					"lessthan",
+					"greaterthanorequals",
+					"lessthanorequals",
+					"greaterThan",
+					"lessThan",
+					"greaterThanOrEquals",
+					"lessThanOrEquals"
+				]
+			},
+			"patternProperties": {
+				"^(and|or|not|AND|OR|NOT)$": {
+					"$ref": "#/$defs/constraints"
+				},
+				"^(equals|like|contains|greaterthan|lessthan|greaterthanorequals|lessthanorequals|greaterThan|lessThan|greaterThanOrEquals|lessThanOrEquals)$": {
+					"type": "object",
+					"minProperties": 1,
+					"additionalProperties": {
+						"type": "string"
+					}
+				},
+				"^in$": {
+					"type": "object",
+					"minProperties": 1,
+					"description": "Comma-separated integers by property name.",
+					"additionalProperties": {
+						"type": "string",
+						"pattern": "^\\s*[0-9]+\\s*(,\\s*[0-9]+\\s*)*$"
+					}
+				}
+			}
+		}
+	},
+	"examples": [
+		{
+			"class": "Vendor\\Extension\\Domain\\Model\\Item",
+			"storagePids": "12,13",
+			"languageId": 1,
+			"limit": 100,
+			"offset": 0
+		},
+		{
+			"class": "Vendor\\Extension\\Domain\\Model\\Event",
+			"constraints": {
+				"greaterThan": {
+					"date": "now"
+				},
+				"not": {
+					"equals": {
+						"hidden": "1"
+					}
+				}
+			}
+		}
+	]
+}

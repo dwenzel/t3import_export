@@ -1,0 +1,75 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:target.xml-stream@1.base",
+	"title": "XML stream target",
+	"description": "Writes the content of data streams, e.g. converted by `converter.xml-stream@1`, into an XML document: a header and a root element, or the parts of a template before and after `{{CONTENT}}` (class `CPSIT\\T3importExport\\Persistence\\DataTargetXMLStream`). With `output: file`, the document is written into a temporary file in `transient/t3import_export/` of the var directory, which is put into the info of the task result, e.g. for `finisher.write-file@1`; otherwise to the standard output.",
+	"type": "object",
+	"properties": {
+		"output": {
+			"const": "file",
+			"description": "`file` writes a temporary file; without it, the document is written to the standard output."
+		},
+		"header": {
+			"type": "string",
+			"default": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+			"description": "Written before the root element. Not used with `template`."
+		},
+		"rootNodeName": {
+			"type": "string",
+			"minLength": 1,
+			"default": "rows",
+			"description": "Name of the root element. Not used with `template`."
+		},
+		"rootAttributes": {
+			"type": "object",
+			"additionalProperties": {
+				"type": [
+					"string",
+					"number"
+				]
+			},
+			"description": "Attributes of the root element by name. Not used with `template`."
+		},
+		"template": {
+			"type": "string",
+			"pattern": "\\S",
+			"description": "Location of a template with the placeholder `{{CONTENT}}` for the records, read with the resource loader (see Documentation/Persistence/Files.md). If the file does not exist, the header and root element are written."
+		},
+		"templateReplace": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "string"
+			},
+			"description": "Replacements of other placeholders of the template, e.g. `{DATE: NOW}` for `{{DATE}}`; `NOW` is replaced by the current time (W3C format). The names are used in a regular expression."
+		},
+		"flush": {
+			"enum": [
+				true,
+				1,
+				"1"
+			],
+			"description": "Empties the stream of each record after it was written. The component flushes if the option is set at all, also with `false`; the schema accepts only `true`, `1` and `'1'`."
+		}
+	},
+	"examples": [
+		{
+			"output": "file",
+			"rootNodeName": "news"
+		},
+		{
+			"output": "file",
+			"rootNodeName": "data",
+			"rootAttributes": {
+				"version": "1.0"
+			},
+			"header": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+		},
+		{
+			"output": "file",
+			"template": "EXT:my_sitepackage/Resources/Private/Export/feed.xml",
+			"templateReplace": {
+				"DATE": "NOW"
+			}
+		}
+	]
+}

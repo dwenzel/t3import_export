@@ -1,0 +1,136 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:t3import-export:common:v1",
+	"title": "Shared definitions of the component schemas of t3import_export",
+	"description": "Definitions used by several component schemas of the TYPO3 extension t3import_export: values read as booleans or integers, IDs, SQL, class names and the options of the Extbase property mapping. The definitions of the core (`urn:cpsit:import-export:common:v1`), e.g. table and column names and `disable`, are referenced directly.",
+	"$defs": {
+		"booleanLike": {
+			"description": "`true` or `false`; `1`, `0`, `'1'` and `'0'` are read as booleans as well.",
+			"anyOf": [
+				{
+					"type": "boolean"
+				},
+				{
+					"enum": [
+						0,
+						1,
+						"0",
+						"1"
+					]
+				}
+			]
+		},
+		"integerLike": {
+			"description": "A non-negative integer, also as a string of digits, e.g. `7` or `'7'`.",
+			"anyOf": [
+				{
+					"type": "integer",
+					"minimum": 0
+				},
+				{
+					"type": "string",
+					"pattern": "^[0-9]+$"
+				}
+			]
+		},
+		"integerList": {
+			"description": "IDs: one integer, or integers separated by commas, e.g. `'1,3,5'`.",
+			"anyOf": [
+				{
+					"type": "integer",
+					"minimum": 0
+				},
+				{
+					"type": "string",
+					"pattern": "^\\s*[0-9]+\\s*(,\\s*[0-9]+\\s*)*$"
+				}
+			]
+		},
+		"field": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Name of a field of the record."
+		},
+		"sql": {
+			"type": "string",
+			"pattern": "\\S",
+			"description": "SQL, used as it is. The configuration must come from trusted sources."
+		},
+		"className": {
+			"type": "string",
+			"pattern": "^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$",
+			"description": "Fully qualified PHP class name, e.g. `Vendor\\Extension\\Domain\\Model\\Item`. The class must exist; this is not checked by the schema."
+		},
+		"allowProperties": {
+			"type": "string",
+			"description": "Properties that are mapped, comma-separated, e.g. `title,teaser`. Spaces are removed. Properties that are not allowed are skipped."
+		},
+		"allowAllProperties": {
+			"$ref": "#/$defs/booleanLike",
+			"description": "Maps all properties; `allowProperties` is not needed then."
+		},
+		"mappedProperties": {
+			"type": "object",
+			"description": "Mapping of single properties, by property name: the same options as on the top level (`allowProperties`, `allowAllProperties`, `properties`, `typeConverter`) and `children` for the items of a relation (ObjectStorage). Only properties in `allowProperties` are configured.",
+			"additionalProperties": {
+				"$ref": "#/$defs/propertyMapping"
+			}
+		},
+		"typeConverter": {
+			"type": "object",
+			"description": "Type converter of the property mapper. Without `class`, `CPSIT\\T3importExport\\Property\\TypeConverter\\PersistentObjectConverter`; the options `CONFIGURATION_CREATION_ALLOWED` and `CONFIGURATION_MODIFICATION_ALLOWED` are `true` unless set in `options`.",
+			"additionalProperties": false,
+			"properties": {
+				"class": {
+					"$ref": "#/$defs/className",
+					"description": "Class of the type converter."
+				},
+				"options": {
+					"type": "object",
+					"description": "Options of the type converter; they depend on its class, e.g. `dateFormat` of `DateTimeConverter` or `STORAGE_PAGE_IDS` of the `PersistentObjectConverter` of the extension."
+				}
+			}
+		},
+		"propertyMappingOptions": {
+			"type": "object",
+			"properties": {
+				"allowProperties": {
+					"$ref": "#/$defs/allowProperties"
+				},
+				"allowAllProperties": {
+					"$ref": "#/$defs/allowAllProperties"
+				},
+				"properties": {
+					"$ref": "#/$defs/mappedProperties"
+				},
+				"typeConverter": {
+					"$ref": "#/$defs/typeConverter"
+				}
+			}
+		},
+		"propertyMapping": {
+			"description": "Mapping of a property: the options of the top level and `children`.",
+			"$ref": "#/$defs/propertyMappingOptions",
+			"properties": {
+				"children": {
+					"$ref": "#/$defs/childrenMapping"
+				}
+			},
+			"unevaluatedProperties": false
+		},
+		"childrenMapping": {
+			"description": "Mapping of the items of a relation (ObjectStorage): the options of a property and `maxItems`, the number of items that are configured.",
+			"$ref": "#/$defs/propertyMappingOptions",
+			"required": [
+				"maxItems"
+			],
+			"properties": {
+				"maxItems": {
+					"$ref": "#/$defs/integerLike",
+					"description": "Number of items that get this mapping; items after it are mapped with the defaults."
+				}
+			},
+			"unevaluatedProperties": false
+		}
+	}
+}
