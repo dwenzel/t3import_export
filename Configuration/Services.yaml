@@ -25,11 +25,18 @@ services:
         $yamlLoader: '@CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader'
 
     # Factories and processor of the core
+    # Public, so that consumers can list the registered identifiers
     CPSIT\ImportExportCore\Factory\ComponentRegistry:
+      public: true
       calls:
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'CPSIT\T3importExport\Persistence\DataSourceDB']
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'CPSIT\T3importExport\Persistence\DataTargetRepository']
-    CPSIT\ImportExportCore\Factory\ComponentRegistryInterface: '@CPSIT\ImportExportCore\Factory\ComponentRegistry'
+    CPSIT\ImportExportCore\Factory\ComponentRegistryInterface:
+      alias: CPSIT\ImportExportCore\Factory\ComponentRegistry
+      public: true
+    CPSIT\ImportExportCore\Factory\ComponentIdentifierRegistryInterface:
+      alias: CPSIT\ImportExportCore\Factory\ComponentRegistry
+      public: true
     CPSIT\ImportExportCore\Factory\InstantiatorInterface: '@CPSIT\T3importExport\Factory\Typo3Instantiator'
     CPSIT\ImportExportCore\Factory\ComponentFactory: ~
     CPSIT\ImportExportCore\Factory\ComponentFactoryInterface: '@CPSIT\ImportExportCore\Factory\ComponentFactory'
@@ -73,38 +80,17 @@ services:
         - '@CPSIT\ImportExportCore\Resource\FileResourceLoader'
         - '@CPSIT\ImportExportCore\Resource\HttpResourceLoader'
     CPSIT\ImportExportCore\Resource\ResourceLoaderInterface: '@CPSIT\ImportExportCore\Resource\DelegatingResourceLoader'
-    CPSIT\ImportExportCore\File\DataSourceCSV:
-      public: true
-    CPSIT\ImportExportCore\File\DataSourceXML:
-      public: true
-    CPSIT\ImportExportCore\File\DataTargetCSV:
-      public: true
-      arguments:
-        $pathResolver: '@t3import_export.target_path_resolver'
-    # XML components: schemas (and the schemas they include or import) and
-    # the file of the finisher are loaded with the resource loader above.
-    # Not shared: the factory clones the service, and clones of the
-    # pre-processor would share its loaded schemas (XmlSchema), so two
-    # pre-processors with different schemas need their own instances. For the
-    # finisher, which loads the schema in each run, this is defensive.
-    CPSIT\ImportExportCore\Processor\ValidateXMLPreProcessor:
-      public: true
-      shared: false
-    CPSIT\ImportExportCore\File\ValidateXMLFinisher:
-      public: true
-      shared: false
+    # The components of the core (files, XML, database, ID map) are defined
+    # in Services.php: public and not shared. XML schemas (and the schemas
+    # they include or import) and the file of ValidateXMLFinisher are loaded
+    # with the resource loader above. Clones of a shared ValidateXMLPreProcessor
+    # would share its loaded schemas (XmlSchema).
 
     # Database: the DBAL components of the core use the connections of
     # TYPO3; the connection `default` is the TYPO3 connection `Default`
     CPSIT\T3importExport\Dbal\Typo3ConnectionProvider:
       public: true
     CPSIT\ImportExportCore\Dbal\ConnectionProviderInterface: '@CPSIT\T3importExport\Dbal\Typo3ConnectionProvider'
-    CPSIT\ImportExportCore\Dbal\DataSourceDBAL:
-      public: true
-    CPSIT\ImportExportCore\Dbal\DataTargetDBAL:
-      public: true
-    CPSIT\ImportExportCore\Dbal\RelationListPreProcessor:
-      public: true
 
     # Queue of the core on the table tx_t3importexport_queue_item, with the
     # connection of the table mapping
@@ -130,12 +116,6 @@ services:
       public: true
       factory: ['@CPSIT\T3importExport\Dbal\IdMapFactory', 'create']
     CPSIT\ImportExportCore\State\IdMapInterface: '@CPSIT\ImportExportCore\Dbal\State\DbalIdMap'
-    CPSIT\ImportExportCore\State\Component\TargetIdPreProcessor:
-      public: true
-    CPSIT\ImportExportCore\State\Component\ResolveReferencePreProcessor:
-      public: true
-    CPSIT\ImportExportCore\State\Component\UnchangedRecordFilter:
-      public: true
 
     CPSIT\T3importExport\Domain\Factory\TransferSetFactory:
       public: true

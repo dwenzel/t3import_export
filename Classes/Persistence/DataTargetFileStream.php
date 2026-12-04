@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Domain\Model\DataStreamInterface;
@@ -16,6 +17,7 @@ use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 
+#[AsComponent('target.file-stream@1')]
 class DataTargetFileStream extends DataTargetRepository implements ConfigurableInterface
 {
     use ConfigurableTrait;

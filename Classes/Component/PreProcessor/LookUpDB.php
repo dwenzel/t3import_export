@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Component\PreProcessor;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\T3importExport\DatabaseTrait;
@@ -36,6 +37,7 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
  *
  * Configuration @see SelectQuery, SelectJoinQuery
  */
+#[AsComponent('processor.lookup-db@1')]
 class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
 {
     use DatabaseTrait;

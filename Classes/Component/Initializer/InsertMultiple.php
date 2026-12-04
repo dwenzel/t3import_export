@@ -14,6 +14,7 @@ namespace CPSIT\T3importExport\Component\Initializer;
  * The TYPO3 project - inspiring people to share!
  */
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\T3importExport\Component\AbstractComponent;
 use CPSIT\T3importExport\DatabaseTrait;
@@ -23,6 +24,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * Class InsertMultiple
  * Inserts predefined rows into a table
  */
+#[AsComponent('initializer.insert-multiple@1')]
 class InsertMultiple extends AbstractComponent implements InitializerInterface
 {
     use DatabaseTrait;

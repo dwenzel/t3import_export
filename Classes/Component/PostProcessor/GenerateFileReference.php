@@ -21,6 +21,7 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  * This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\LoggingInterface;
 use CPSIT\ImportExportCore\LoggingTrait;
@@ -39,6 +40,7 @@ use TYPO3\CMS\Extbase\Reflection\ObjectAccess;
 /**
  * Class GenerateFileReference
  */
+#[AsComponent('post-processor.file-reference@1')]
 class GenerateFileReference extends AbstractPostProcessor implements PostProcessorInterface, LoggingInterface
 {
     use LoggingTrait;

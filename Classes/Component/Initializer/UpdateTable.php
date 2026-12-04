@@ -22,6 +22,7 @@ namespace CPSIT\T3importExport\Component\Initializer;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\T3importExport\DatabaseTrait;
 use TYPO3\CMS\Core\Database\Connection;
@@ -30,6 +31,7 @@ use TYPO3\CMS\Core\Database\Connection;
  * Class UpdateTable
  * Updates records from a database table.
  */
+#[AsComponent('initializer.update-table@1')]
 class UpdateTable extends AbstractInitializer implements InitializerInterface
 {
     use DatabaseTrait;

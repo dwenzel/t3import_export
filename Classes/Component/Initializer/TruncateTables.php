@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Component\Initializer;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\T3importExport\DatabaseTrait;
@@ -39,6 +40,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * truncates given tables either from default database or a
  * database registered with DatabaseConnectionService by identifier
  */
+#[AsComponent('initializer.truncate-tables@1')]
 class TruncateTables extends AbstractInitializer implements InitializerInterface
 {
     use ConfigurableTrait;

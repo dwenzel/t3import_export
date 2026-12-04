@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Component\Finisher;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\Domain\Model\ResultInterface;
@@ -27,6 +28,7 @@ use TYPO3\CMS\Extbase\Service\CacheService;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+#[AsComponent('finisher.clear-cache@1')]
 class ClearCache extends AbstractFinisher implements FinisherInterface, ConfigurableInterface
 {
     /**

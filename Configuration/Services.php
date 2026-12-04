@@ -17,17 +17,68 @@
  ***************************************************************/
 
 use Composer\InstalledVersions;
+use CPSIT\ImportExportCore\DependencyInjection\ComponentPass;
+use CPSIT\ImportExportCore\DependencyInjection\CoreComponentTagPass;
+use CPSIT\ImportExportCore\DependencyInjection\CoreServices;
+use CPSIT\ImportExportCore\File\DataTargetCSV;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+
+/**
+ * Services of cpsit/import-export-core, which is not a TYPO3 extension.
+ *
+ * Components are registered in the ComponentRegistry of the core by their
+ * identifiers (`#[AsComponent]`, e.g. `processor.set-values@1`) while the
+ * container is built: the attribute is mapped to the tag of the core for
+ * autoconfigured services, CoreComponentTagPass tags the components of the
+ * core, ComponentPass registers the tagged classes.
+ *
+ * The services of the extension are defined in Services.yaml, which TYPO3
+ * loads after this file. Definitions of core components there would replace
+ * those below; define them here.
+ */
+return static function (ContainerConfigurator $containerConfigurator, ContainerBuilder $containerBuilder): void {
+    ComponentPass::registerAttributeForAutoconfiguration($containerBuilder);
+    $containerBuilder->addCompilerPass(
+        new CoreComponentTagPass(),
+        PassConfig::TYPE_BEFORE_OPTIMIZATION,
+        CoreComponentTagPass::PRIORITY
+    );
+    $containerBuilder->addCompilerPass(new ComponentPass());
+
     $corePath = InstalledVersions::getInstallPath('cpsit/import-export-core');
+    $services = $containerConfigurator->services();
+    // Not public: many classes of the core are no services (value objects,
+    // messages); private definitions that nothing uses are removed.
+    $services->defaults()
+        ->autowire()
+        ->autoconfigure();
+    // Not services: Attribute/, DependencyInjection/ (CoreServices defines
+    // services of its own and is not used), Exception/.
     // Schema/: validating component configurations needs opis/json-schema,
     // which the extension does not require; without the service, the
     // component factory of the core validates no configurations.
-    $containerConfigurator->services()->load(
+    $services->load(
         'CPSIT\\ImportExportCore\\',
         $corePath . '/Classes/*',
     )->exclude([
+        $corePath . '/Classes/Attribute',
+        $corePath . '/Classes/DependencyInjection',
+        $corePath . '/Classes/Exception',
         $corePath . '/Classes/Schema',
     ]);
+
+    // Components of the core are public, for Typo3Instantiator, and not
+    // shared, as with CoreServices: each task gets its own instance.
+    foreach (CoreServices::COMPONENTS as $className) {
+        $services->get($className)->public()->share(false);
+    }
+
+    // Files: the resolver of the targets checks the names of written files,
+    // see Services.yaml and Documentation/Persistence/Files.md
+    $services->get(DataTargetCSV::class)
+        ->arg('$pathResolver', service('t3import_export.target_path_resolver'));
 };

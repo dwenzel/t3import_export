@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Component\Finisher;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\Domain\Model\ResultInterface;
 
@@ -24,6 +25,7 @@ use CPSIT\ImportExportCore\Domain\Model\ResultInterface;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+#[AsComponent('finisher.download-file@1')]
 class DownloadFileStream extends AbstractFinisher implements FinisherInterface
 {
     /** @noinspection ReferencingObjectsInspection */

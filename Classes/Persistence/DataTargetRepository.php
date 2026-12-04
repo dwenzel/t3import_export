@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
@@ -40,6 +41,7 @@ use TYPO3\CMS\Extbase\Persistence\RepositoryInterface;
  *
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+#[AsComponent('target.extbase-repository@1')]
 class DataTargetRepository implements DataTargetInterface, ConfigurableInterface
 {
     use ConfigurableTrait;

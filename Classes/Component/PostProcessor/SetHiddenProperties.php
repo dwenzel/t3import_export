@@ -21,6 +21,7 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
@@ -31,6 +32,7 @@ use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
  * which are not settable via PropertyMapper.
  * I.e. _languageUid, _localizedUid, $_versionedUid
  */
+#[AsComponent('post-processor.set-hidden-properties@1')]
 class SetHiddenProperties extends AbstractPostProcessor implements PostProcessorInterface
 {
     #[\Override]

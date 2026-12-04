@@ -16,6 +16,7 @@ namespace CPSIT\T3importExport\Component\PreProcessor;
  *
  * The TYPO3 project - inspiring people to share!
  */
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
 
 /**
@@ -23,6 +24,7 @@ use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
  * Generates a file path for a TYPO3 upload file field
  * (where the file name is stored and a path is prefixed - usually something like 'uploads/<extensionName>')
  */
+#[AsComponent('processor.upload-file@1')]
 class GenerateUploadFile extends AbstractPreProcessor implements PreProcessorInterface
 {
     use GenerateFileTrait;

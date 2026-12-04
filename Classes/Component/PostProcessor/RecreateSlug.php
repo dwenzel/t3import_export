@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Component\PostProcessor;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\T3importExport\Utility\TcaUtility;
 use TYPO3\CMS\Core\DataHandling\Model\RecordState;
@@ -17,6 +18,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  * Class RecreateSlug
  * Generates a slug for a given record.
  */
+#[AsComponent('post-processor.recreate-slug@1')]
 class RecreateSlug extends AbstractPostProcessor implements PostProcessorInterface
 {
     public const string KEY_TABLE_NAME = 'tableName';
