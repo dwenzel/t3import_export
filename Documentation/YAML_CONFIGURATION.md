@@ -228,6 +228,10 @@ storage, `DownloadFileStream` sends it to the browser.
 
 ## Component Configuration Examples
 
+The examples reference components by their class names. Components can also
+be referenced by identifiers, e.g. `class: processor.set-values@1`; see
+[Components](./COMPONENT.md#identifiers).
+
 ### Initializers
 
 #### Truncate Tables

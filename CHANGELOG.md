@@ -14,6 +14,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ### Added
 
+* Components can be referenced by identifiers in tasks, e.g.
+  `processor.set-values@1`, besides class names. The components of the core
+  and of the extension are registered by their identifiers
+  (`#[AsComponent]`) when the container is built; see
+  [Components](Documentation/COMPONENT.md#identifiers)
+  ([#229](https://github.com/dwenzel/t3import_export/issues/229))
+
 * `DataTargetDB` accepts the options `mode` (`upsert`, `update-only`) and
   `targetIdField` of `DataTargetDBAL` of the core
 * The queue repository is also registered as
@@ -40,6 +47,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * Values of `mode` of `DataTargetDB` other than `upsert` and `update-only`
   are deprecated; they had no effect
 * The services of the core are loaded without `Schema/`
+* The components of the core are public and not shared services, defined in
+  `Configuration/Services.php`; each task gets its own instance
 
 ## 4.0.1 - 2026-12-02
 
