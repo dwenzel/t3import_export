@@ -537,9 +537,11 @@ import:
 
 ## Configuration Validation
 
-There is no schema for the YAML files. Most components ignore unknown keys;
-some reject them, e.g. the rules of `ValueRulesPreProcessor`. When a task
-is created, the following cases throw an `InvalidConfigurationException`:
+The options of the components are described by JSON schemas; the command
+`t3import-export:config:validate` checks the tasks against them and reports
+unknown options, which most components ignore, see [Schemas](./Schemas.md).
+When a task is created, the following cases throw an
+`InvalidConfigurationException`:
 
 ```yaml
 # Invalid: Missing required fields

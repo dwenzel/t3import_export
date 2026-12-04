@@ -280,6 +280,9 @@ Available commands:
 - `t3import-export:queue:status` - Show the number of queue items by status,
   see [Queue](./Documentation/Persistence/Queue.md#commands)
 - `t3import-export:queue:release` - Set queue items in processing back to new
+- `t3import-export:config:validate` - Check the tasks against the JSON
+  schemas of the components (requires `opis/json-schema`), see
+  [Schemas](./Documentation/Schemas.md)
 - `t3import-export:convert-typoscript` - Convert tasks and sets from
   TypoScript to YAML (command line only)
 - `t3import-export:components` - List the registered component identifiers

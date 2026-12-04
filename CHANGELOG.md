@@ -38,6 +38,19 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `TransferService` (commands and backend modules) reads all records in
   advance (`buildQueue()`), so there the claimed items of a failed task are
   still marked as failed
+* JSON schemas (draft 2020-12) for the options of the 22 components of the
+  extension with an identifier, in `Resources/Private/Schema/`, with the
+  conventions and `$id`s of the schemas of the core; see
+  [Schemas](Documentation/Schemas.md)
+  ([#232](https://github.com/dwenzel/t3import_export/issues/232))
+* Command `t3import-export:config:validate`: checks the tasks against the
+  schemas of the components of the core and the extension, reports errors
+  per task, component and option, components that cannot be checked, and
+  the identifiers of components referenced by class name. Requires
+  `opis/json-schema` (suggested, not required)
+* `ComponentSchemaRegistry` of the core is a public service with the schemas
+  of the core and of the extension. Configurations are still not validated
+  when tasks are created.
 
 ### Changed
 
@@ -62,6 +75,14 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * The services of the core are loaded without `Schema/`
 * The components of the core are public and not shared services, defined in
   `Configuration/Services.php`; each task gets its own instance
+
+### Deprecated
+
+* Options that the components accept without effect are marked as
+  deprecated in the schemas: `identifier` of the table initializers,
+  `siteId` of `RecreateSlug`, `mapping` of `TranslateObject`, and `fields`
+  and the mapping options of `ArrayToXMLStream`; see
+  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#options-without-effect)
 
 ### Fixed
 

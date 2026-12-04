@@ -284,8 +284,10 @@ The extension validates the configuration of tasks and sets:
 5. **Sets**: A set that refers to an undefined task throws an
    `InvalidConfigurationException`
 
-There is no schema for the YAML files. Most components ignore unknown keys;
-some reject them, e.g. the rules of `ValueRulesPreProcessor`.
+Most components ignore unknown keys; some reject them, e.g. the rules of
+`ValueRulesPreProcessor`. The command `t3import-export:config:validate`
+checks the options of the components against their JSON schemas and reports
+unknown options as well, see [Schemas](./Schemas.md).
 
 ## Environment-Specific Configuration
 
