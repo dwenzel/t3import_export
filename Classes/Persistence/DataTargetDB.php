@@ -126,6 +126,8 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     public function isConfigurationValid(array $configuration): bool
     {
         $configuration = $this->withoutLegacyMode($configuration, false);
+        // the default ID field, as in persist()
+        $configuration[self::KEY_ID_FIELD] ??= self::UID_FIELD;
         if (!isset($configuration[self::FIELD_TABLE])) {
             return false;
         }
@@ -205,7 +207,10 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         $object = $this->unsetKeys($object, $configuration);
         $record = $object;
         unset($record[self::DEFAULT_IDENTITY_FIELD]);
-        $identity = empty($object[self::DEFAULT_IDENTITY_FIELD]) ? null : $object[self::DEFAULT_IDENTITY_FIELD];
+        // in mode `update-only`, `targetIdField` identifies the row, not `__identity`
+        $identity = empty($object[self::DEFAULT_IDENTITY_FIELD]) || self::isUpdateOnlyMode($configuration)
+            ? null
+            : $object[self::DEFAULT_IDENTITY_FIELD];
         $configuration[self::KEY_CONNECTION] = $this->getConnectionName($configuration);
         $configuration[self::KEY_ID_FIELD] ??= self::UID_FIELD;
         // a connection that is not configured is a configuration error, not
@@ -266,6 +271,9 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         $configuration = $this->withoutLegacyMode($configuration, false);
         if ($this->isDisabledByConfiguration($configuration, $record, $result)) {
             return true;
+        }
+        if (!self::isUpdateOnlyMode($configuration)) {
+            return false;
         }
         if (isset($configuration[self::FIELD_TABLE]) && \is_string($configuration[self::FIELD_TABLE])) {
             // the connection and the ID field as in persist()
@@ -459,11 +467,27 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         if (!isset($configuration[self::FIELD_UNSET_KEYS])) {
             return $record;
         }
-        foreach (GeneralUtility::trimExplode(',', (string)$configuration[self::FIELD_UNSET_KEYS], true) as $key) {
+        $keys = GeneralUtility::trimExplode(',', (string)$configuration[self::FIELD_UNSET_KEYS], true);
+        if (self::isUpdateOnlyMode($configuration)) {
+            // the core needs them to find the row and leaves them out of the UPDATE
+            $keys = array_diff($keys, [
+                $configuration[self::KEY_ID_FIELD] ?? self::UID_FIELD,
+                $configuration[self::KEY_TARGET_ID_FIELD] ?? null,
+            ]);
+        }
+        foreach ($keys as $key) {
             unset($record[$key]);
         }
 
         return $record;
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     */
+    private static function isUpdateOnlyMode(array $configuration): bool
+    {
+        return ($configuration[self::KEY_MODE] ?? null) === self::MODE_UPDATE_ONLY;
     }
 
     /**

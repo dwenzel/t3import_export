@@ -366,6 +366,54 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
         self::assertSame([], $this->deprecations);
     }
 
+    /**
+     * @return array<string, array{array<string, mixed>, array<string, mixed>}>
+     */
+    public static function updateOnlyRecordsDataProvider(): array
+    {
+        return [
+            'unsetKeys with the ID field' => [
+                ['table' => self::TABLE, 'mode' => 'update-only', 'unsetKeys' => 'uid'],
+                ['uid' => 1, 'header' => 'Updated'],
+            ],
+            'unsetKeys with the target ID field' => [
+                ['table' => self::TABLE, 'mode' => 'update-only', 'targetIdField' => 'targetUid', 'unsetKeys' => 'targetUid'],
+                ['targetUid' => 1, 'header' => 'Updated'],
+            ],
+            '__identity is ignored' => [
+                ['table' => self::TABLE, 'mode' => 'update-only', 'targetIdField' => 'targetUid'],
+                ['__identity' => 2, 'targetUid' => 1, 'header' => 'Updated'],
+            ],
+            'key with the ID field' => [
+                ['table' => self::TABLE, 'mode' => 'update-only', 'key' => ['uid']],
+                ['uid' => 1, 'header' => 'Updated'],
+            ],
+        ];
+    }
+
+    /**
+     * In mode `update-only`, `unsetKeys` keeps the ID field and the target ID
+     * field, which identify the row, and `__identity` is not used.
+     *
+     * @param array<string, mixed> $configuration
+     * @param array<string, mixed> $record
+     */
+    #[Test]
+    #[DataProvider('updateOnlyRecordsDataProvider')]
+    public function updateOnlyModeUpdatesTheRowOfTheTargetId(array $configuration, array $record): void
+    {
+        $expected = $this->rows();
+        $subject = $this->get(DataTargetDB::class);
+
+        self::assertTrue($subject->isConfigurationValid($configuration));
+        self::assertFalse($subject->isDisabled($configuration, $record));
+        self::assertTrue($subject->persist($record, $configuration));
+        $subject->persistAll();
+
+        $expected[0]['header'] = 'Updated';
+        self::assertSame($expected, $this->rows());
+    }
+
     #[Test]
     public function tableMappingSelectsTheConnection(): void
     {
