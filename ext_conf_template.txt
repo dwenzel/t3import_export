@@ -1,0 +1,2 @@
+# cat=basic; type=boolean; label=Allow class names of components: Tasks may reference components by class name. When off, tasks reference components only by identifier (e.g. processor.set-values@1) or by a registered short name.
+allowClassNames = 1

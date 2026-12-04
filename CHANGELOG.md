@@ -26,6 +26,20 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `--role` and `--format` (`table`, `json`); see
   [Components](Documentation/COMPONENT.md#listing-the-components)
   ([#231](https://github.com/dwenzel/t3import_export/issues/231))
+* Other extensions register their components with `#[AsComponent]` or the
+  tag `import_export.component` in their own `Services.yaml`, with
+  identifiers of the form `<role>.<vendor>.<name>@<major>`; an identifier
+  registered by two classes fails when the container is built. See
+  [Components of other extensions](Documentation/Developer/Components.md)
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
+* Extension setting `allowClassNames` (default on). When off, tasks
+  reference components only by identifier or registered short name; class
+  names fail with code 1794230048
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
+* The adapters `DataSourceDB`, `DataTargetDB`, `DataSourceQueue` and
+  `DataTargetQueue` are registered under these short names, e.g.
+  `class: DataSourceDB`
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
 * `ComponentRegistry` of the core is a public service, also as
   `ComponentRegistryInterface` and `ComponentIdentifierRegistryInterface`,
   e.g. to list the registered identifiers

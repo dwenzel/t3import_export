@@ -25,12 +25,22 @@ services:
         $yamlLoader: '@CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader'
 
     # Factories and processor of the core
-    # Public, so that consumers can list the registered identifiers
+    # Public, so that consumers can list the registered identifiers.
+    # The factory applies the extension setting allowClassNames.
+    # Identifiers are added by ComponentPass (#[AsComponent], tag
+    # import_export.component); do not register identifiers here.
+    # The adapters of the extension have no identifier; their short names
+    # keep them usable when allowClassNames is off.
     CPSIT\ImportExportCore\Factory\ComponentRegistry:
       public: true
+      factory: ['@CPSIT\T3importExport\Factory\ComponentRegistryFactory', 'create']
       calls:
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'CPSIT\T3importExport\Persistence\DataSourceDB']
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'CPSIT\T3importExport\Persistence\DataTargetRepository']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'DataSourceDB', 'CPSIT\T3importExport\Persistence\DataSourceDB']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'DataTargetDB', 'CPSIT\T3importExport\Persistence\DataTargetDB']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'DataSourceQueue', 'CPSIT\T3importExport\Persistence\DataSourceQueue']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'DataTargetQueue', 'CPSIT\T3importExport\Persistence\DataTargetQueue']
     CPSIT\ImportExportCore\Factory\ComponentRegistryInterface:
       alias: CPSIT\ImportExportCore\Factory\ComponentRegistry
       public: true
