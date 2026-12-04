@@ -351,9 +351,12 @@ import:
    `condition` of `LookUpDB`, and the deprecated `where` string, `join` and
    `groupBy` of `DataSourceDB`) is used as it is, so configurations must come from trusted
    sources
-3. **Components**: With the extension setting `allowClassNames` off, tasks
-   can only use registered components (identifiers and short names), not
-   any class; see [Components of other extensions](./Developer/Components.md#extension-setting-allowclassnames)
+3. **Components**: With the extension setting `allowClassNames` off, the
+   keys `class` and `component` accept only registered components
+   (identifiers and short names). This is a hardening switch, not a
+   security boundary: options such as `targetClass` still take class names,
+   and registered components can write into any table or file; see
+   [Components of other extensions](./Developer/Components.md#extension-setting-allowclassnames)
 4. **Validation**: Always validate external data before processing
 5. **Logging**: Enable appropriate logging for audit trails
 

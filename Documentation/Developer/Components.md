@@ -100,11 +100,16 @@ services:
     shared: false
 ```
 
-Components are created with `GeneralUtility::makeInstance()` and cloned.
-Define them `public: true`, so that `makeInstance()` gets them from the
-container with their dependencies (a private service with constructor
-arguments cannot be created), and `shared: false`, so that no state is
-shared with other tasks.
+Components are created by `Typo3Instantiator`, which calls
+`GeneralUtility::makeInstance()` and clones the result. Define them
+
+* `public: true`, so that `makeInstance()` gets them from the container with
+  their dependencies; a private service with constructor arguments cannot
+  be created by `makeInstance()`;
+* `shared: false`, so that every task starts from a new object. The clone
+  is shallow: without `shared: false`, all tasks would clone the same shared
+  service, and objects in its properties (e.g. a cache or loaded data)
+  would be shared between the tasks.
 
 The attribute can be repeated, e.g. for `@1` and `@2` of a component. Its
 arguments `replace` and `deprecated` are described below.
@@ -242,14 +247,23 @@ With the setting off, `class` and `component` accept only
 
 A class name fails with an `InvalidConfigurationException` (code
 1794230048) when the task is created; the message lists the identifiers
-and short names of the role. Class names in options, e.g. `targetClass` of
-`converter.domain-object@1` and `target.extbase-repository@1`, are not
-affected.
+and short names of the role.
 
-The setting restricts the classes that a configuration can create to the
-registered components. It does not make other options safe: SQL in options
-is still used as it is (see
-[Security Considerations](../CONFIGURATION.md#security-considerations)).
+The setting only applies to the keys `class` and `component`. It is a
+hardening switch, not a security boundary:
+
+* Options of components still take class names, e.g. `targetClass` of
+  `converter.domain-object@1`, `converter.xml-stream@1` (created with
+  `makeInstance()`, only checked with `class_exists()`) and
+  `target.extbase-repository@1`, or the repository class of
+  `source.extbase-repository@1`.
+* The registered components themselves are powerful: `DataTargetDB` and
+  `target.database@1` write into any table, the initializers delete,
+  update or truncate tables, `finisher.write-file@1` writes files, and SQL
+  in options is used as it is.
+
+Configurations must come from trusted sources with or without the setting
+(see [Security Considerations](../CONFIGURATION.md#security-considerations)).
 
 ### Classes of the extension without identifier
 
@@ -271,6 +285,14 @@ source:
   config:
     table: pages
 ```
+
+These short names are reserved for this extension; other extensions use
+identifiers. Registering one of them for another class fails with an
+`InvalidArgumentException` (code 1794230042) when the registry is created,
+i.e. when the first task is created, not when the container is built.
+`DataSourceQueue` and `DataTargetQueue` are the adapters of the extension,
+not the components `source.queue@1` and `target.queue@1` of the core, which
+have other options (see [Queue](../Persistence/Queue.md)).
 
 The deprecated classes (`DataSourceCSV`, `DataSourceXML`, `DataTargetCSV`,
 `DataSourceDummy` and `DataTargetDummy` of the extension, the pre-processors
