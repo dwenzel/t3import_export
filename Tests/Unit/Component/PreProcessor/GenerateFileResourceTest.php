@@ -88,6 +88,24 @@ class GenerateFileResourceTest extends TestCase
     }
 
 
+    /**
+     * The storage is set from the configuration; before, the constructor
+     * created a ResourceStorage without arguments (ArgumentCountError)
+     */
+    public function testConstructorWithoutStorageDoesNotCreateStorage(): void
+    {
+        $subject = new GenerateFileResource(
+            $this->fileIndexRepository,
+            null,
+            $this->filePathFactory,
+            $this->messageContainer
+        );
+
+        $resourceStorage = new \ReflectionProperty($subject, 'resourceStorage');
+        $resourceStorage->setAccessible(true);
+        self::assertNull($resourceStorage->getValue($subject));
+    }
+
     public function testGetFileReturnsExistingFileFromResourceStorage(): void
     {
         $mockFile = $this->getMockBuilder(File::class)->disableOriginalConstructor()->getMock();
