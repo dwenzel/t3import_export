@@ -1,0 +1,18 @@
+import:
+  tasks:
+    news:
+      source:
+        component: source.null@1
+      preProcessors:
+        10:
+          component: processor.set-values@1
+          config:
+            values:
+              pid: 12
+      target:
+        component: target.null@1
+      finishers:
+        10:
+          class: CPSIT\T3importExport\Component\Finisher\ClearCache
+          config:
+            pages: '1,3'

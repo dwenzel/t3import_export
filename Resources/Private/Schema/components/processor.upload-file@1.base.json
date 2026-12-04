@@ -1,0 +1,67 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:processor.upload-file@1.base",
+	"title": "Upload file",
+	"description": "Copies the files named in a field of the record into a directory of a TYPO3 storage and sets their paths (base path of the storage, `targetDirectoryPath` and file name) in the target field (class `CPSIT\\T3importExport\\Component\\PreProcessor\\GenerateUploadFile`); `''` if a file could not be copied. Local files are read only below `sourcePath` and from the allowed directories, URLs only from the allowed hosts; written names must be allowed (see Documentation/Persistence/Files.md). Not expressed by the schema: the storage `storageId` and the directory `targetDirectoryPath` in it must exist.",
+	"type": "object",
+	"required": [
+		"sourceField",
+		"targetField",
+		"storageId",
+		"targetDirectoryPath"
+	],
+	"properties": {
+		"sourceField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Field of the record with the files: paths or URLs, separated by `separator`."
+		},
+		"targetField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Field of the record that gets the result."
+		},
+		"storageId": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+			"description": "UID of the storage to copy the files into."
+		},
+		"targetDirectoryPath": {
+			"type": "string",
+			"description": "Directory in the storage, e.g. `user_upload/images/`. Must exist."
+		},
+		"sourcePath": {
+			"type": "string",
+			"description": "Prefix of each value of the source field, e.g. `fileadmin/import/images/`, `EXT:my_sitepackage/Resources/Private/Import/` or `https://data.example.org/images/`. Local files are read only below its directory; without `sourcePath` the values can only be URLs."
+		},
+		"separator": {
+			"type": "string",
+			"minLength": 1,
+			"default": ",",
+			"description": "Separator of several values in the source field."
+		},
+		"multipleRows": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/booleanLike",
+			"default": false,
+			"description": "Copies all values of the source field and sets a list in the target field; otherwise only the first value."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"sourceField": "image",
+			"targetField": "image",
+			"storageId": 1,
+			"targetDirectoryPath": "user_upload/images/",
+			"sourcePath": "fileadmin/import/images/"
+		},
+		{
+			"sourceField": "images",
+			"targetField": "images",
+			"storageId": "1",
+			"targetDirectoryPath": "user_upload/images/",
+			"sourcePath": "https://data.example.org/images/",
+			"separator": "|",
+			"multipleRows": true
+		}
+	]
+}

@@ -1,0 +1,59 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:converter.xml-stream@1.base",
+	"title": "XML stream",
+	"description": "Converts the record into an XML element (class `CPSIT\\T3importExport\\Component\\Converter\\ArrayToXMLStream`). Keys of the record become child elements; `@attribute`, `@mapTo`, `@value`, `@cdata` and `@separateRow` in the record control attributes, names, text and repeated elements. If `targetClass` implements the data stream interface of the core, the XML is written into the stream of a new object of this class, e.g. for `target.xml-stream@1`; otherwise the XML string is the converted record. Not expressed by the schema: `targetClass` must exist.",
+	"type": "object",
+	"required": [
+		"targetClass"
+	],
+	"properties": {
+		"targetClass": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/className",
+			"description": "Class of the converted record, usually `CPSIT\\ImportExportCore\\Domain\\Model\\DataStream`. `CPSIT\\T3importExport\\Domain\\Model\\DataStream` is deprecated."
+		},
+		"nodeName": {
+			"type": "string",
+			"minLength": 1,
+			"default": "row",
+			"description": "Name of the element of a record, unless the record has `@mapTo`."
+		},
+		"fields": {
+			"type": "object",
+			"deprecated": true,
+			"description": "Has no effect."
+		},
+		"allowProperties": {
+			"deprecated": true,
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/allowProperties",
+			"description": "Has no effect; only checked like the option of `converter.domain-object@1`."
+		},
+		"allowAllProperties": {
+			"deprecated": true,
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/allowAllProperties",
+			"description": "Has no effect."
+		},
+		"properties": {
+			"deprecated": true,
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/mappedProperties",
+			"description": "Has no effect; only checked like the option of `converter.domain-object@1`."
+		},
+		"typeConverter": {
+			"deprecated": true,
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/typeConverter",
+			"description": "Has no effect."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"targetClass": "CPSIT\\ImportExportCore\\Domain\\Model\\DataStream",
+			"nodeName": "item"
+		},
+		{
+			"targetClass": "CPSIT\\ImportExportCore\\Domain\\Model\\DataStream"
+		}
+	]
+}

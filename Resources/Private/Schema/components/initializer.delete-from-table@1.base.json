@@ -1,0 +1,41 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:initializer.delete-from-table@1.base",
+	"title": "Delete rows",
+	"description": "Deletes the rows of a table that match an SQL condition, before the records are read (class `CPSIT\\T3importExport\\Component\\Initializer\\DeleteFromTable`). Uses the connection that the table is mapped to in TYPO3. The restrictions of TYPO3 (`deleted`, `hidden`) are not applied. Not expressed by the schema: the table must exist.",
+	"type": "object",
+	"required": [
+		"table",
+		"where"
+	],
+	"properties": {
+		"table": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/table",
+			"description": "Table to delete rows from."
+		},
+		"where": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/sql",
+			"description": "SQL condition of the rows to delete, e.g. `pid = 12`. Used as it is; the configuration must come from trusted sources. Must not be empty: the component accepts `''`, which would delete all rows."
+		},
+		"identifier": {
+			"deprecated": true,
+			"description": "Has no effect: the connection of the table mapping is used."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"table": "sys_category",
+			"where": "pid = 12"
+		},
+		{
+			"table": "tx_news_domain_model_news",
+			"where": "pid = 12 AND sys_language_uid = 0",
+			"disable": {
+				"expression": "result != null and result.hasMessageWithId(1508776068)"
+			}
+		}
+	]
+}

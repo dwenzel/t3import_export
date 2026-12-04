@@ -1,0 +1,8 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:initializer.update-table@1",
+	"title": "Update rows",
+	"description": "Configuration of `initializer.update-table@1`: the options of the base schema `urn:cpsit:import-export:component:initializer.update-table@1.base` and no others.",
+	"$ref": "urn:cpsit:import-export:component:initializer.update-table@1.base",
+	"unevaluatedProperties": false
+}

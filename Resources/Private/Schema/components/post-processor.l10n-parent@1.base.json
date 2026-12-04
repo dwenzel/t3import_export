@@ -1,0 +1,86 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:post-processor.l10n-parent@1.base",
+	"title": "Localization parent",
+	"description": "Sets `l10n_parent` of the converted record (an array) to the UID of its localization parent (class `CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent`): the value of `subject.parentField`, with `parent.prefix` in front of it, is looked up in `parent.matchField` of `parent.table`. If the value is empty or no parent is found, the record is not changed. The query uses the connection of the table mapping and the default restrictions of TYPO3.",
+	"type": "object",
+	"required": [
+		"subject",
+		"parent"
+	],
+	"properties": {
+		"subject": {
+			"type": "object",
+			"required": [
+				"parentField"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"parentField": {
+					"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+					"description": "Field of the converted record with the value to look up."
+				}
+			}
+		},
+		"parent": {
+			"type": "object",
+			"required": [
+				"table",
+				"matchField",
+				"identityField"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"table": {
+					"$ref": "urn:cpsit:import-export:common:v1#/$defs/table",
+					"description": "Table of the localization parent."
+				},
+				"matchField": {
+					"$ref": "urn:cpsit:import-export:common:v1#/$defs/column",
+					"description": "Column compared with the value."
+				},
+				"identityField": {
+					"$ref": "urn:cpsit:import-export:common:v1#/$defs/column",
+					"description": "Column of the parent row written to `l10n_parent`, e.g. `uid`."
+				},
+				"prefix": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Put in front of the value before the lookup."
+				}
+			}
+		},
+		"setL10nSource": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/booleanLike",
+			"default": false,
+			"description": "Sets `l10n_source` as well."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"subject": {
+				"parentField": "l10n_parent"
+			},
+			"parent": {
+				"table": "tx_myext_record",
+				"matchField": "import_id",
+				"identityField": "uid"
+			}
+		},
+		{
+			"subject": {
+				"parentField": "l10n_parent"
+			},
+			"parent": {
+				"table": "tx_foo_bar",
+				"identityField": "uid",
+				"matchField": "import_id",
+				"prefix": "RECORD_DE-"
+			},
+			"setL10nSource": true
+		}
+	]
+}

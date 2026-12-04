@@ -1,0 +1,82 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:initializer.update-table@1.base",
+	"title": "Update rows",
+	"description": "Sets fields of the rows of a table that match an SQL condition, before the records are read (class `CPSIT\\T3importExport\\Component\\Initializer\\UpdateTable`), e.g. to hide all records before an import shows the imported ones again. Uses the connection that the table is mapped to in TYPO3. The restrictions of TYPO3 (`deleted`, `hidden`) are not applied.",
+	"type": "object",
+	"required": [
+		"table",
+		"where",
+		"setFields"
+	],
+	"properties": {
+		"table": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/table",
+			"description": "Table to update."
+		},
+		"where": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/sql",
+			"description": "SQL condition of the rows to update, e.g. `pid = 12`. Used as it is; the configuration must come from trusted sources."
+		},
+		"setFields": {
+			"type": "object",
+			"minProperties": 1,
+			"description": "Values by column, e.g. `{hidden: 1}`. Values are passed as parameters, as strings unless `types` names another type.",
+			"propertyNames": {
+				"$ref": "urn:cpsit:import-export:common:v1#/$defs/column"
+			},
+			"additionalProperties": {
+				"type": [
+					"string",
+					"number",
+					"boolean",
+					"null"
+				]
+			}
+		},
+		"types": {
+			"type": "object",
+			"description": "Parameter type by column of `setFields`: `int`, `bool` or `null`. Columns without a type are bound as strings.",
+			"propertyNames": {
+				"$ref": "urn:cpsit:import-export:common:v1#/$defs/column"
+			},
+			"additionalProperties": {
+				"enum": [
+					"int",
+					"bool",
+					"null"
+				]
+			}
+		},
+		"identifier": {
+			"deprecated": true,
+			"description": "Has no effect: the connection of the table mapping is used."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"table": "pages",
+			"where": "pid = 1",
+			"setFields": {
+				"hidden": 1
+			},
+			"types": {
+				"hidden": "int"
+			}
+		},
+		{
+			"table": "tx_news_domain_model_news",
+			"where": "pid = 12",
+			"setFields": {
+				"hidden": "1",
+				"archive": null
+			},
+			"types": {
+				"archive": "null"
+			}
+		}
+	]
+}

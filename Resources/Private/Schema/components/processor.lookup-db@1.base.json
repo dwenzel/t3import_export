@@ -1,0 +1,272 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:processor.lookup-db@1.base",
+	"title": "Database lookup",
+	"description": "Looks up rows in a database table for each record and sets the mapped columns in the record (class `CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB`). Without `select.singleRow`, `targetField` gets a list of the mapped rows; with it, the mapped columns of the first row are set in the record itself. If no row is found, `targetField` is removed from the record. The query uses the connection that `select.table` is mapped to in TYPO3 and does not apply the restrictions of TYPO3. Conditions and joins are SQL; the configuration must come from trusted sources.",
+	"type": "object",
+	"required": [
+		"targetField",
+		"select"
+	],
+	"properties": {
+		"targetField": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Field of the record for the result. Without `select.singleRow` it gets a list of the mapped rows."
+		},
+		"select": {
+			"$ref": "#/$defs/select"
+		},
+		"fields": {
+			"type": "object",
+			"description": "Mapping of the columns of the found rows, by column: `mapTo` is the field that gets the value.",
+			"additionalProperties": {
+				"type": "object",
+				"required": [
+					"mapTo"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"mapTo": {
+						"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+						"description": "Field that gets the value of the column."
+					}
+				}
+			}
+		},
+		"childRecords": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+			"description": "Field with a list of child records; the lookup is done for each child record instead of the record."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"$defs": {
+		"select": {
+			"type": "object",
+			"description": "The query.",
+			"required": [
+				"table"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"table": {
+					"$ref": "urn:cpsit:import-export:common:v1#/$defs/table",
+					"description": "Table to look in."
+				},
+				"type": {
+					"enum": [
+						"select",
+						"selectJoin"
+					],
+					"default": "select",
+					"description": "`selectJoin` adds the left join of `leftJoin`."
+				},
+				"fields": {
+					"type": "string",
+					"pattern": "\\S",
+					"default": "*",
+					"description": "Columns to read, comma-separated (SQL)."
+				},
+				"where": {
+					"description": "Conditions: a map with the keys `AND`, `OR` and `IN`, joined in the order of the configuration without parentheses, or SQL used as it is.",
+					"anyOf": [
+						{
+							"$ref": "#/$defs/constraints"
+						},
+						{
+							"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/sql"
+						}
+					]
+				},
+				"groupBy": {
+					"type": "string",
+					"description": "GROUP BY (SQL). With `groupBy`, `IN.keepOrder` has no effect."
+				},
+				"orderBy": {
+					"type": "string",
+					"description": "Order, comma-separated, each a column and optionally `ASC` or `DESC`, e.g. `sorting DESC, uid`."
+				},
+				"limit": {
+					"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",
+					"description": "Maximum number of rows; `0` for no limit."
+				},
+				"singleRow": {
+					"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/booleanLike",
+					"default": false,
+					"description": "Uses only the first row; its mapped columns are set in the record itself."
+				},
+				"alias": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Alias of `table` (type `select`), and the table that `join` joins from."
+				},
+				"join": {
+					"type": "object",
+					"description": "Inner join.",
+					"required": [
+						"table",
+						"condition"
+					],
+					"additionalProperties": false,
+					"properties": {
+						"table": {
+							"$ref": "urn:cpsit:import-export:common:v1#/$defs/table"
+						},
+						"alias": {
+							"type": "string",
+							"minLength": 1
+						},
+						"condition": {
+							"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/sql",
+							"description": "Join condition (SQL)."
+						}
+					}
+				},
+				"leftJoin": {
+					"type": "object",
+					"description": "Left join of the type `selectJoin`; `fromAlias` is the alias of `table`.",
+					"required": [
+						"fromAlias",
+						"table",
+						"alias",
+						"condition"
+					],
+					"additionalProperties": false,
+					"properties": {
+						"fromAlias": {
+							"type": "string",
+							"minLength": 1
+						},
+						"table": {
+							"$ref": "urn:cpsit:import-export:common:v1#/$defs/table"
+						},
+						"alias": {
+							"type": "string",
+							"minLength": 1
+						},
+						"condition": {
+							"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/sql",
+							"description": "Join condition (SQL)."
+						}
+					}
+				}
+			}
+		},
+		"constraints": {
+			"type": "object",
+			"minProperties": 1,
+			"additionalProperties": false,
+			"properties": {
+				"AND": {
+					"$ref": "#/$defs/condition"
+				},
+				"OR": {
+					"$ref": "#/$defs/condition"
+				},
+				"IN": {
+					"type": "object",
+					"description": "Rows whose column `field` has one of the values of the record field `values.field` (a list), joined with AND. An empty list matches nothing.",
+					"required": [
+						"field",
+						"values"
+					],
+					"additionalProperties": false,
+					"properties": {
+						"field": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Column of the table."
+						},
+						"keepOrder": {
+							"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/booleanLike",
+							"default": false,
+							"description": "Returns the rows in the order of the values; no effect with `groupBy`."
+						},
+						"values": {
+							"type": "object",
+							"required": [
+								"field"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"field": {
+									"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+									"description": "Field of the record with the list of values."
+								},
+								"prefix": {
+									"type": "string",
+									"description": "Put in front of each value."
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"condition": {
+			"type": "object",
+			"description": "SQL condition; with `value`, the quoted value of this record field (with `prefix` in front of it) is appended, e.g. `condition: 'title='`.",
+			"required": [
+				"condition"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"condition": {
+					"type": "string",
+					"description": "SQL."
+				},
+				"value": {
+					"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/field",
+					"description": "Field of the record whose value is appended."
+				},
+				"prefix": {
+					"type": "string",
+					"description": "Put in front of the value."
+				}
+			}
+		}
+	},
+	"examples": [
+		{
+			"targetField": "category_uid",
+			"select": {
+				"table": "sys_category",
+				"fields": "uid",
+				"where": {
+					"AND": {
+						"condition": "title=",
+						"value": "category_name"
+					}
+				},
+				"singleRow": true
+			},
+			"fields": {
+				"uid": {
+					"mapTo": "category_uid"
+				}
+			}
+		},
+		{
+			"targetField": "categories",
+			"select": {
+				"table": "sys_category",
+				"fields": "uid",
+				"where": {
+					"IN": {
+						"field": "title",
+						"keepOrder": 1,
+						"values": {
+							"field": "categoryTitles"
+						}
+					}
+				}
+			},
+			"fields": {
+				"uid": {
+					"mapTo": "uid"
+				}
+			}
+		}
+	]
+}

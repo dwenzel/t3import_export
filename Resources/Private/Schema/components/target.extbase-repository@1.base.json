@@ -1,0 +1,21 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:target.extbase-repository@1.base",
+	"title": "Extbase repository target",
+	"description": "Adds or updates domain objects, e.g. converted by `converter.domain-object@1`, with the Extbase repository of `targetClass` and persists them after the task (class `CPSIT\\T3importExport\\Persistence\\DataTargetRepository`). The repository class is derived from `targetClass`: `Model` is replaced by `Repository` and `Repository` is appended. Not expressed by the schema: the repository must exist.",
+	"type": "object",
+	"required": [
+		"targetClass"
+	],
+	"properties": {
+		"targetClass": {
+			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/className",
+			"description": "Class of the domain model, e.g. `Vendor\\Extension\\Domain\\Model\\Item`."
+		}
+	},
+	"examples": [
+		{
+			"targetClass": "Vendor\\Extension\\Domain\\Model\\Item"
+		}
+	]
+}

@@ -78,6 +78,7 @@
 ### 🔌 Services & Utilities
 - [Database Connection Service](./Service/DatabaseConnectionService.md)
 - [Configuration Validation](./CONFIGURATION.md#configuration-validation)
+- [JSON schemas and configuration check](./Schemas.md)
 
 ### 🚀 Execution Methods
 - [Backend Module](#backend-module)
@@ -297,6 +298,9 @@ Available commands:
   list items with `--queue` or `--status`
 - `t3import-export:queue:release --queue <queue>` (or `--all`) - Set queue
   items in processing back to new, see [Queue](./Persistence/Queue.md#commands)
+- `t3import-export:config:validate` - Check the tasks against the JSON
+  schemas of the components (requires `opis/json-schema`), see
+  [Schemas](./Schemas.md)
 - `t3import-export:convert-typoscript` - Convert tasks and sets from
   TypoScript to YAML (command line only), see
   [Deprecations](./DEPRECATIONS.md#converting-typoscript-settings-to-yaml)

@@ -84,8 +84,24 @@ Changes that concern tasks and code of the extension:
   and `RelationListPreProcessor` rejects a `where` condition on
   `localField`. See the core UPGRADE.md for the migration.
 * The services of the core are loaded without `Schema/`: component
-  configurations are not validated against the JSON schemas of the core,
-  which needs `opis/json-schema`.
+  configurations are not validated against the JSON schemas of the core
+  when tasks are created, which needs `opis/json-schema`. The schema
+  registry is a service; the command `t3import-export:config:validate`
+  checks the configuration on demand, see [Schemas](./Schemas.md).
+
+### Options without effect
+
+The components accept these options, but they have no effect. The JSON
+schemas of the components mark them as deprecated (`deprecated: true`, see
+[Schemas](./Schemas.md#deprecated-options)); the components do not write
+to the deprecation log. Remove them from the configuration.
+
+| Component | Options |
+|---|---|
+| `DeleteFromTable`, `InsertMultiple`, `TruncateTables`, `UpdateTable` | `identifier` (the connection of the table mapping is used) |
+| `RecreateSlug` | `siteId` (the site is determined by the `pid` of the record) |
+| `TranslateObject` | `mapping` |
+| `ArrayToXMLStream` | `fields`, `allowProperties`, `allowAllProperties`, `properties`, `typeConverter` |
 
 ## Removed in 4.0
 

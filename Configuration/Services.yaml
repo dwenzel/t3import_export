@@ -242,3 +242,5 @@ services:
       public: true
     CPSIT\T3importExport\Command\ListComponentsCommand:
       public: true
+    CPSIT\T3importExport\Command\ValidateConfigurationCommand:
+      public: true

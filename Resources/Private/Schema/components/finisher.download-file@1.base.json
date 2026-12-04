@@ -1,0 +1,37 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:finisher.download-file@1.base",
+	"title": "Download file",
+	"description": "Sends the file of the task result (its info, e.g. set by `target.file-stream@1` or by `target.xml-stream@1` with `output: file`) to the browser and ends the request (class `CPSIT\\T3importExport\\Component\\Finisher\\DownloadFileStream`). Meant for export tasks in the backend module; finishers after it are not run. Without such a file nothing is sent.",
+	"type": "object",
+	"properties": {
+		"type": {
+			"type": "string",
+			"pattern": "^[^\\r\\n]+$",
+			"default": "application/octet-stream",
+			"description": "Content type of the response."
+		},
+		"filename": {
+			"type": "string",
+			"pattern": "^[^\\r\\n\"]+$",
+			"description": "File name without extension; default `file_` and the time."
+		},
+		"fileExt": {
+			"type": "string",
+			"pattern": "^[^\\r\\n\"]+$",
+			"default": ".dat",
+			"description": "File extension, with or without leading dot."
+		},
+		"disable": {
+			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
+		}
+	},
+	"examples": [
+		{
+			"type": "application/xml",
+			"filename": "news_feed",
+			"fileExt": "xml"
+		},
+		{}
+	]
+}

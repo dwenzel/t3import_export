@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:cpsit:import-export:component:target.file-stream@1.base",
+	"title": "File stream target",
+	"description": "Appends the content of data streams, e.g. converted by `converter.xml-stream@1`, to a temporary file in `transient/t3import_export/` of the var directory and puts the file into the info of the task result, e.g. for `finisher.write-file@1` (class `CPSIT\\T3importExport\\Persistence\\DataTargetFileStream`). Other records are ignored.",
+	"type": "object",
+	"properties": {
+		"flush": {
+			"enum": [
+				true,
+				1,
+				"1"
+			],
+			"description": "Empties the stream of each record after it was written. The component flushes if the option is set at all, also with `false`; the schema accepts only `true`, `1` and `'1'`."
+		}
+	},
+	"examples": [
+		{},
+		{
+			"flush": true
+		}
+	]
+}
