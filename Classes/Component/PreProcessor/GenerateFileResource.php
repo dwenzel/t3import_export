@@ -19,6 +19,7 @@ namespace CPSIT\T3importExport\Component\PreProcessor;
  * This copyright notice MUST APPEAR in all copies of the script!
  */
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
 use CPSIT\ImportExportCore\LoggingInterface;
 use CPSIT\T3importExport\Factory\FilePathFactory;
@@ -44,6 +45,7 @@ use TYPO3\CMS\Core\Utility\PathUtility;
  * the record. Fields with single file references and object
  * storage of file references are handled.
  */
+#[AsComponent('processor.file-resource@1')]
 class GenerateFileResource extends AbstractPreProcessor implements PreProcessorInterface, LoggingInterface
 {
     use FileIndexRepositoryTrait;

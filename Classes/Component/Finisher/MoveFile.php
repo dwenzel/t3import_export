@@ -22,6 +22,7 @@ namespace CPSIT\T3importExport\Component\Finisher;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
 use CPSIT\ImportExportCore\LoggingInterface;
@@ -37,6 +38,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
 /**
  * Class MoveFileFromStream
  */
+#[AsComponent('finisher.move-file@1')]
 class MoveFile extends AbstractFinisher implements FinisherInterface, LoggingInterface
 {
     use LoggingTrait;

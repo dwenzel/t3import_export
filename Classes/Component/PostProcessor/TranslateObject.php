@@ -22,6 +22,7 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
@@ -35,6 +36,7 @@ use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
  * Class TranslateObject
  * Translates
  */
+#[AsComponent('post-processor.translate-object@1')]
 class TranslateObject extends AbstractPostProcessor implements PostProcessorInterface
 {
     public function __construct(

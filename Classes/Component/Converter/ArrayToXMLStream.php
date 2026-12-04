@@ -28,6 +28,7 @@ namespace CPSIT\T3importExport\Component\Converter;
  *
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Converter\ConverterInterface;
 use CPSIT\ImportExportCore\Domain\Model\DataStreamInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
@@ -44,6 +45,7 @@ use XMLWriter;
 /**
  * Class ArrayToXMLStream
  */
+#[AsComponent('converter.xml-stream@1')]
 class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
 {
     final public const string DEFAULT_NODE_NAME = 'row';

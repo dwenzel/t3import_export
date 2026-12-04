@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\T3importExport\Resource\ResourceTrait;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 
+#[AsComponent('target.xml-stream@1')]
 class DataTargetXMLStream extends DataTargetFileStream
 {
     use ResourceTrait;

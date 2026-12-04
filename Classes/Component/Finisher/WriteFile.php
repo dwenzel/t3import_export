@@ -21,6 +21,7 @@ namespace CPSIT\T3importExport\Component\Finisher;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
@@ -39,6 +40,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
 /**
  * Class WriteFileFromStream
  */
+#[AsComponent('finisher.write-file@1')]
 class WriteFile extends AbstractFinisher implements FinisherInterface
 {
     use ResourceStorageTrait;

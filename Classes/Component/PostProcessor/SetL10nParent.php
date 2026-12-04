@@ -21,6 +21,7 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
@@ -35,6 +36,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * Class TranslateObject
  * Translates
  */
+#[AsComponent('post-processor.l10n-parent@1')]
 class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterface
 {
     use DatabaseTrait;

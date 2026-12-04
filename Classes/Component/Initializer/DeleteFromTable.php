@@ -17,6 +17,7 @@ namespace CPSIT\T3importExport\Component\Initializer;
  * The TYPO3 project - inspiring people to share!
  */
 
+use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\T3importExport\DatabaseTrait;
 
@@ -26,6 +27,7 @@ use CPSIT\T3importExport\DatabaseTrait;
  * database registered with DatabaseConnectionService by identifier.
  * Records to delete are determined by a where clause
  */
+#[AsComponent('initializer.delete-from-table@1')]
 class DeleteFromTable extends AbstractInitializer implements InitializerInterface
 {
     use DatabaseTrait;
