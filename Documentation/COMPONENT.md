@@ -84,7 +84,11 @@ The components of `cpsit/import-export-core` have identifiers such as
 The classes are in the namespace `CPSIT\T3importExport\`. Adapters on
 components of the core (`DataSourceDB`, `DataTargetDB`, `DataSourceQueue`,
 `DataTargetQueue`) and deprecated classes have no identifier; reference
-them by class name.
+them by class name. The adapters are also registered under their short
+class names (`DataSourceDB`, `DataTargetDB`, `DataSourceQueue`,
+`DataTargetQueue`), which work when class names are not allowed (extension
+setting `allowClassNames`, see
+[Components of other extensions](Developer/Components.md#extension-setting-allowclassnames)).
 
 The TYPO3 database adapters `DataSourceDB` and `DataTargetDB` are not the
 same as the core components `source.database@1` and `target.database@1`
@@ -109,8 +113,11 @@ core. Other extensions and packages must use a vendor segment, e.g.
 `#[AsComponent('processor.acme.my-processor@1')]`, so that their
 identifiers do not collide with others. The attribute
 works for classes that are services of the TYPO3 container with
-`autoconfigure: true` (the default in `Services.yaml` of most extensions).
+`autoconfigure: true` (the default in `Services.yaml` of most extensions);
+classes without the attribute get the tag `import_export.component`.
 An identifier that is registered twice fails when the container is built.
+See [Components of other extensions](Developer/Components.md) for the
+registration, the identifier format and the versioning rule.
 
 ## Listing the components
 

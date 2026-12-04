@@ -89,6 +89,7 @@
 - [Development Guide](./DEVELOPMENT.md)
 - [Components and the core library](./CORE_MIGRATION.md)
 - [Creating Custom Components](./COMPONENT.md)
+- [Components of other extensions](./Developer/Components.md): registering, identifiers, versioning, setting `allowClassNames`
 - [Testing](./DEVELOPMENT.md#testing)
 - [Contributing](#contributing)
 

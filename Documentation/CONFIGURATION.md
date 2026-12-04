@@ -351,8 +351,11 @@ import:
    `condition` of `LookUpDB`, and the deprecated `where` string, `join` and
    `groupBy` of `DataSourceDB`) is used as it is, so configurations must come from trusted
    sources
-3. **Validation**: Always validate external data before processing
-4. **Logging**: Enable appropriate logging for audit trails
+3. **Components**: With the extension setting `allowClassNames` off, tasks
+   can only use registered components (identifiers and short names), not
+   any class; see [Components of other extensions](./Developer/Components.md#extension-setting-allowclassnames)
+4. **Validation**: Always validate external data before processing
+5. **Logging**: Enable appropriate logging for audit trails
 
 ### Performance Optimization
 
