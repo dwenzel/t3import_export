@@ -88,7 +88,13 @@ services:
     CPSIT\ImportExportCore\Resource\FileResourceLoader: ~
     CPSIT\T3importExport\Resource\AllowedHosts:
       factory: ['CPSIT\T3importExport\Resource\AllowedHosts', 'fromConfiguration']
+    # Public: the components get ResourceAccess with makeInstance()
+    # (ResourceTrait), with the HTTP resource loader of the container; a
+    # ResourceAccess created without loader gets it from ResourceLoaderFactory
+    CPSIT\T3importExport\Resource\ResourceAccess:
+      public: true
     CPSIT\T3importExport\Resource\ResourceLoaderFactory:
+      public: true
       arguments:
         $client: '@Psr\Http\Client\ClientInterface'
         $requestFactory: '@TYPO3\CMS\Core\Http\RequestFactory'
