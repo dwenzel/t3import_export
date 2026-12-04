@@ -82,9 +82,9 @@ class ValidateXMLTest extends TestCase
                 parent::__construct($document, $pathConfigurationValidator, $messageContainer);
             }
 
-            protected function getAbsoluteFilePath($path)
+            protected function resolveResourceFile(string $path): ?string
             {
-                return $this->test->schemaFile;
+                return is_file($this->test->schemaFile) ? $this->test->schemaFile : null;
             }
         };
     }
@@ -341,9 +341,9 @@ class ValidateXMLTest extends TestCase
                 parent::__construct($document, $pathConfigurationValidator, $messageContainer);
             }
 
-            protected function getAbsoluteFilePath($path)
+            protected function resolveResourceFile(string $path): ?string
             {
-                return $this->test->schemaFile;
+                return is_file($this->test->schemaFile) ? $this->test->schemaFile : null;
             }
         };
         $xml = '<?xml version="1.0"?><!DOCTYPE item [<!ENTITY e SYSTEM "file://' . $this->directory . '/schemas/secret.xsd">]>'

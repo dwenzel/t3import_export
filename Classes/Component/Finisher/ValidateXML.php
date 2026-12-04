@@ -24,6 +24,7 @@ use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\LoggingInterface;
 use CPSIT\ImportExportCore\LoggingTrait;
 use CPSIT\ImportExportCore\Messaging\MessageContainer;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
 use CPSIT\T3importExport\Resource\ResourceTrait;
 use CPSIT\T3importExport\Resource\XmlSchema;
 use CPSIT\T3importExport\Validation\Configuration\ResourcePathConfigurationValidator;
@@ -135,8 +136,10 @@ class ValidateXML extends AbstractFinisher
         $schemaLoader = new XmlSchema();
         $schemaUri = null;
         if (!empty($configuration['schema']['file'])) {
-            $schemaFile = (string)$this->getAbsoluteFilePath($configuration['schema']['file']);
-            $schemaContent = $schemaFile !== '' && is_file($schemaFile) ? file_get_contents($schemaFile) : false;
+            $schemaFile = FileSourceGuard::isUrl((string)$configuration['schema']['file'])
+                ? null
+                : $this->resolveResourceFile((string)$configuration['schema']['file']);
+            $schemaContent = $schemaFile !== null ? file_get_contents($schemaFile) : false;
             if ($schemaContent === false || trim($schemaContent) === '') {
                 $this->logError(1_508_914_547, null, [$configuration['schema']]);
 

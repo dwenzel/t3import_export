@@ -47,7 +47,7 @@ class DataSourceXMLTest extends TestCase
         $this->subject = new class () extends DataSourceXML {
             public string $file = '';
 
-            protected function getAbsoluteFilePath($path)
+            protected function resolveResourceFile(string $path): ?string
             {
                 return $this->file;
             }
@@ -274,5 +274,34 @@ class DataSourceXMLTest extends TestCase
             libxml_clear_errors();
             libxml_use_internal_errors($useInternalErrors);
         }
+    }
+
+    #[Test]
+    public function getRecordsDoesNotLoadExternalEntities(): void
+    {
+        $secretFile = (string)tempnam(sys_get_temp_dir(), 'secret');
+        file_put_contents($secretFile, 'secret-content');
+        $loaded = [];
+        $previousLoader = libxml_get_external_entity_loader();
+        libxml_set_external_entity_loader(static function (?string $publicId, ?string $systemId) use (&$loaded) {
+            $loaded[] = $systemId;
+
+            return null;
+        });
+        $this->useXml(
+            '<?xml version="1.0"?><!DOCTYPE courses SYSTEM "file://' . $secretFile . '" ['
+            . '<!ENTITY secret SYSTEM "file://' . $secretFile . '">]>'
+            . '<courses><course><title>&secret;</title></course></courses>'
+        );
+
+        try {
+            $records = $this->subject->getRecords(['file' => 'EXT:foo/courses.xml', 'expression' => '//course']);
+        } finally {
+            libxml_set_external_entity_loader($previousLoader);
+            unlink($secretFile);
+        }
+
+        self::assertStringNotContainsString('secret-content', (string)json_encode($records));
+        self::assertSame([], $loaded);
     }
 }
