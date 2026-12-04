@@ -322,6 +322,51 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function modeOfEarlierVersionsHasNoEffectAndIsDeprecated(): void
+    {
+        $configuration = ['table' => self::TABLE, 'mode' => 'insert'];
+        $subject = $this->get(DataTargetDB::class);
+
+        self::assertTrue($subject->isConfigurationValid($configuration));
+        self::assertFalse($subject->isDisabled($configuration, ['header' => 'New']));
+        self::assertTrue($subject->persist(['header' => 'New'], $configuration));
+        $subject->persistAll();
+
+        self::assertSame('New', $this->rows()[array_key_last($this->rows())]['header']);
+        self::assertCount(1, $this->deprecations);
+        self::assertStringContainsString('"mode" of DataTargetDB', $this->deprecations[0]);
+    }
+
+    /**
+     * Mode `update-only` of the core (0.8): records without target ID or
+     * without row are not written; `persist()` returns false for them.
+     */
+    #[Test]
+    public function updateOnlyModeOfTheCoreWritesOnlyExistingRows(): void
+    {
+        $configuration = ['table' => self::TABLE, 'mode' => 'update-only', 'targetIdField' => 'targetUid'];
+        $existing = ['targetUid' => 1, 'header' => 'Updated'];
+        $missing = ['targetUid' => 999, 'header' => 'Missing'];
+        $withoutId = ['header' => 'Without ID'];
+        $expected = $this->rows();
+        $subject = $this->get(DataTargetDB::class);
+
+        self::assertTrue($subject->isConfigurationValid($configuration));
+        self::assertTrue($subject->isDisabled($configuration, $missing));
+        self::assertTrue($subject->isDisabled($configuration, $withoutId));
+        self::assertTrue($subject->isDisabled(['disable' => 1] + $configuration, $existing));
+        self::assertFalse($subject->isDisabled($configuration, $existing));
+        self::assertTrue($subject->persist($existing, $configuration));
+        self::assertFalse($subject->persist($missing, $configuration));
+        self::assertFalse($subject->persist($withoutId, $configuration));
+        $subject->persistAll();
+
+        $expected[0]['header'] = 'Updated';
+        self::assertSame($expected, $this->rows());
+        self::assertSame([], $this->deprecations);
+    }
+
+    #[Test]
     public function tableMappingSelectsTheConnection(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][self::SECOND_CONNECTION]
@@ -509,21 +554,36 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
     }
 
     /**
-     * A skipped record has no ID; the processor asks for it nevertheless.
+     * Since core 0.8, a record skipped by `skip` (`persist()` returns false)
+     * is counted as skipped and gets no ID mapping; the task does not fail.
      */
     #[Test]
-    public function idMapWithSkipThrowsAClearException(): void
+    public function idMapSkipsRecordsSkippedBySkip(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/dataSourceDBPages.csv');
         $task = $this->get(TransferTaskFactory::class)->create('idMapWithSkip', [
-            'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'fields' => 'uid,pid', 'orderBy' => 'uid', 'limit' => 2]],
+            'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'fields' => 'uid,pid,title', 'orderBy' => 'uid', 'limit' => 2]],
             'idMap' => ['namespace' => 'pages', 'sourceIdField' => 'uid'],
-            'target' => ['class' => DataTargetDB::class, 'config' => ['table' => self::TABLE, 'unsetKeys' => 'uid', 'skip' => ['ifEmpty' => ['field' => 'header']]]],
+            'preProcessors' => [
+                10 => [
+                    'class' => 'CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor',
+                    'config' => ['rules' => [['rule' => 'rename', 'field' => 'header', 'from' => 'title']]],
+                ],
+            ],
+            'target' => ['class' => DataTargetDB::class, 'config' => ['table' => self::TABLE, 'unsetKeys' => 'uid', 'skip' => ['ifEmpty' => ['field' => 'pid']]]],
         ]);
 
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionCode(DataTargetDB::SKIPPED_RECORD_HAS_NO_ID_EXCEPTION_CODE);
-
         $this->get(TransferService::class)->run([$task]);
+
+        $rows = $this->rows();
+        self::assertSame(['Subpage 1'], \array_slice(array_column($rows, 'header'), 3));
+        self::assertSame(
+            [
+                ['source_id' => '2', 'target_id' => (string)$rows[3]['uid']],
+            ],
+            $this->get(ConnectionPool::class)->getConnectionForTable(IdMapFactory::TABLE)
+                ->select(['source_id', 'target_id'], IdMapFactory::TABLE, ['namespace' => 'pages'], [], ['source_id' => 'ASC'])
+                ->fetchAllAssociative()
+        );
     }
 }

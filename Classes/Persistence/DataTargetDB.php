@@ -55,10 +55,16 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * Neither the core nor the fallback use the DataHandler: system fields such
  * as `tstamp`, `crdate` or `pid` are not set, as before 4.0.
+ *
+ * The options `mode` and `targetIdField` are those of the core (`upsert`,
+ * `update-only`). Other values of `mode`, which had no effect before, are
+ * ignored (deprecated).
  */
 class DataTargetDB extends DataTargetDBAL implements DisableableInterface
 {
-    use DisableableTrait;
+    use DisableableTrait {
+        isDisabled as private isDisabledByConfiguration;
+    }
 
     /**
      * @deprecated since 4.0, not used any more. A connection that is not
@@ -119,6 +125,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
      */
     public function isConfigurationValid(array $configuration): bool
     {
+        $configuration = $this->withoutLegacyMode($configuration, false);
         if (!isset($configuration[self::FIELD_TABLE])) {
             return false;
         }
@@ -160,13 +167,14 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
      *
      * @param array<array-key, mixed>|object $object
      * @param array<array-key, mixed>|null $configuration
-     * @return bool false if the record was skipped (`skip`), otherwise true
+     * @return bool false if the record was not written: skipped (`skip`), or
+     *   in mode `update-only` without target ID or row; otherwise true
      * @throws InvalidConfigurationException if the configuration is invalid
      * @throws PersistenceException if the record cannot be written
      */
     public function persist(array|object $object, ?array $configuration = null): bool
     {
-        $configuration ??= $this->configuration;
+        $configuration = $this->withoutLegacyMode($configuration ?? $this->configuration, true);
         if (!$this->isConfigurationValid($configuration)) {
             throw new InvalidConfigurationException(
                 'Invalid configuration of DataTargetDB.',
@@ -205,10 +213,11 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         $connection = $this->typo3ConnectionProvider->getConnection($configuration[self::KEY_CONNECTION]);
         $table = (string)$configuration[self::KEY_TABLE];
 
+        $written = true;
         try {
             if ($identity === null) {
                 $record = $this->convertValues($connection, $table, $record);
-                parent::persist($record, $configuration);
+                $written = parent::persist($record, $configuration);
             } elseif ($this->changesUid($record, $identity)) {
                 $record = $this->convertValues($connection, $table, $record);
                 $this->changeUidWithFallback($record, $identity, $configuration);
@@ -222,7 +231,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
                 $record[self::UID_FIELD] = $uid;
                 $configuration[self::KEY_KEY] = [self::UID_FIELD];
                 $this->identity = \is_scalar($identity) ? (string)$identity : null;
-                parent::persist($record, $configuration);
+                $written = parent::persist($record, $configuration);
             }
         } catch (\Exception $exception) {
             throw new PersistenceException(
@@ -236,6 +245,9 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         } finally {
             $this->identity = null;
         }
+        if (!$written) {
+            return false;
+        }
         // the processor asks for the ID with the record it gave to persist()
         $last = array_key_last($this->written);
         if ($last !== null && $this->written[$last][0] === $record) {
@@ -243,6 +255,25 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         }
 
         return true;
+    }
+
+    /**
+     * Tells if the target is disabled for the record: by `disable`, or in
+     * mode `update-only` of the core for a record without target ID or row.
+     */
+    public function isDisabled(array $configuration, array $record = [], ?ResultInterface $result = null): bool
+    {
+        $configuration = $this->withoutLegacyMode($configuration, false);
+        if ($this->isDisabledByConfiguration($configuration, $record, $result)) {
+            return true;
+        }
+        if (isset($configuration[self::FIELD_TABLE]) && \is_string($configuration[self::FIELD_TABLE])) {
+            // the connection and the ID field as in persist()
+            $configuration[self::KEY_CONNECTION] = $this->getConnectionName($configuration);
+            $configuration[self::KEY_ID_FIELD] ??= self::UID_FIELD;
+        }
+
+        return parent::isDisabled($configuration, $record, $result);
     }
 
     /**
@@ -433,6 +464,32 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         }
 
         return $record;
+    }
+
+    /**
+     * Removes values of `mode` other than those of the core. Earlier
+     * versions showed e.g. `mode: insert` in examples, which had no effect.
+     *
+     * @param array<array-key, mixed> $configuration
+     * @return array<array-key, mixed>
+     */
+    protected function withoutLegacyMode(array $configuration, bool $notify): array
+    {
+        if (!isset($configuration[self::KEY_MODE])
+            || \in_array($configuration[self::KEY_MODE], [self::MODE_UPSERT, self::MODE_UPDATE_ONLY], true)
+        ) {
+            return $configuration;
+        }
+        if ($notify) {
+            DeprecationUtility::trigger(
+                'The option "mode" of DataTargetDB with values other than "upsert" and "update-only" has no effect'
+                . ' and will not be accepted in 5.0. Remove it from the configuration.',
+                DeprecationUtility::DATABASE_ISSUE_URL
+            );
+        }
+        unset($configuration[self::KEY_MODE]);
+
+        return $configuration;
     }
 
     /**

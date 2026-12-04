@@ -20,9 +20,9 @@
   "require": {
     "php": ">=8.3",
     "ext-xmlreader": "*",
-    "cpsit/import-export-core": "^0.7.1",
+    "cpsit/import-export-core": "^0.8",
     "dwenzel/t3extension-tools": "^6.2",
-    "symfony/expression-language": "^7.1",
+    "symfony/expression-language": "^7.2",
     "typo3/cms-core": "^14.3"
   },
   "require-dev": {

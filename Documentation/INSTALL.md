@@ -11,7 +11,7 @@ Installation
 
 ### Dependencies
 Installed by Composer:
-* **Import-Export-Core**: cpsit/import-export-core ^0.7.1
+* **Import-Export-Core**: cpsit/import-export-core ^0.8
 * **Extension tools**: dwenzel/t3extension-tools
 * **Symfony Components**: symfony/expression-language
 

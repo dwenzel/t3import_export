@@ -20,8 +20,14 @@ use Composer\InstalledVersions;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
+    $corePath = InstalledVersions::getInstallPath('cpsit/import-export-core');
+    // Schema/: validating component configurations needs opis/json-schema,
+    // which the extension does not require; without the service, the
+    // component factory of the core validates no configurations.
     $containerConfigurator->services()->load(
         'CPSIT\\ImportExportCore\\',
-        InstalledVersions::getInstallPath('cpsit/import-export-core') . '/Classes/*',
-    );
+        $corePath . '/Classes/*',
+    )->exclude([
+        $corePath . '/Classes/Schema',
+    ]);
 };

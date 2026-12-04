@@ -37,12 +37,11 @@ versions and writes the same rows
   `__identity` is not converted.
 * With an ID map (`idMap` of the task), the processor asks for the `uid` of
   each written record; it gets it for inserted and updated records, also
-  with `unsetKeys`. A record skipped by `skip` has no `uid`, and the task
-  fails (`LogicException`, code 1796600002). The processor asks for the IDs
-  after `flushBatch()`, so the batch with the skipped record is already
-  committed when the task fails. Use `disable` instead of `skip` in tasks
-  with an ID map. See [ID map and state components](./IdMap.md) for
-  updating the records of earlier runs.
+  with `unsetKeys`. A record skipped by `skip` is counted as skipped and
+  gets no mapping (since core 0.8; before, the task failed with a
+  `LogicException`, code 1796600002). See
+  [ID map and state components](./IdMap.md) for updating the records of
+  earlier runs.
 
 ## Configuration
 
@@ -60,15 +59,25 @@ versions and writes the same rows
 | **config.connection**          | string          | name of the connection in `$GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']`; default: the connection of the table mapping, see below |
 | **config.key**                 | list of strings | option of the core: fields that identify an existing row for records without `__identity`, e.g. `[import_source, import_id]`. A record with the same values updates the row, other records are inserted. Without `key`, records without `__identity` are inserted |
 | **config.idField**             | string          | option of the core: primary key column, default `uid` |
+| **config.mode**                | string          | option of the core: `upsert` (default) or `update-only`. In mode `update-only`, records are only written into existing rows, found by `targetIdField` |
+| **config.targetIdField**       | string          | option of the core, only in mode `update-only`: field of the record that holds the `idField` value of the row to update. Records without it or without row are skipped |
 | **config.disable**             |                 | disables the target for a record, see [Components](../COMPONENT.md#disable-components) |
 
-`persist()` returns `false` for a record that is skipped and `true` for a
-record that is inserted or updated.
+`persist()` returns `false` for a record that is not written (`skip`, or in
+mode `update-only` a record without target ID or row) and `true` for a
+record that is inserted or updated. Since core 0.8, the processor counts the
+records for which it returns `false` as skipped; they are not collected in
+the result and get no ID mapping.
 
 The options `identifier` (in `config`), `pid`, `mode` and `updateField` were
 shown in examples of the documentation but never had an effect. They are
-still ignored; `identifier` writes a message to the deprecation log, since
-it will not be accepted in 5.0.
+still ignored; `identifier` and values of `mode` other than `upsert` and
+`update-only` (the modes of the core since 0.8) write a message to the
+deprecation log, since they will not be accepted in 5.0.
+
+In mode `update-only` of the core, the options `targetIdField` and `idField`
+refer to the record as it is passed to the target, before `unsetKeys`.
+`__identity` is not a target ID in this mode.
 
 ### Database connection
 
