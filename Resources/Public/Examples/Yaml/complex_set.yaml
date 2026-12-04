@@ -39,7 +39,7 @@ import:
               pid: 42
 
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_tag"
 
@@ -68,7 +68,7 @@ import:
               pid: 42
 
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 

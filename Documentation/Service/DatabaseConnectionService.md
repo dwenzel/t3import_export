@@ -37,7 +37,7 @@ import:
     exampleTask:
       # [...]
       source:
-        class: "CPSIT\\T3importExport\\Persistence\\DataSourceDB"
+        component: DataSourceDB
         config:
           table: seminars
           connection: xyz

@@ -89,6 +89,7 @@
 - [Development Guide](./DEVELOPMENT.md)
 - [Components and the core library](./CORE_MIGRATION.md)
 - [Creating Custom Components](./COMPONENT.md)
+- [Components of other extensions](./Developer/Components.md): registering, identifiers, versioning, setting `allowClassNames`
 - [Testing](./DEVELOPMENT.md#testing)
 - [Contributing](#contributing)
 
@@ -153,7 +154,7 @@ import:
               - {rule: copy, field: headline, from: title}
               - {rule: copy, field: content, from: bodytext}
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 ```
@@ -359,7 +360,7 @@ import:
               - {rule: copy, field: product_price, from: price}
               - {rule: copy, field: product_desc, from: description}
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_shop_domain_model_product"
 ```
@@ -370,7 +371,7 @@ export:
   tasks:
     newsExport:
       source:
-        class: "CPSIT\\T3importExport\\Persistence\\DataSourceDB"
+        component: DataSourceDB
         config:
           table: "tx_news_domain_model_news"
           where:

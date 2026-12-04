@@ -187,7 +187,7 @@ import:
 
       # Target configuration
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 
@@ -217,7 +217,7 @@ import:
         config:
           file: "fileadmin/imports/categories.csv"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "sys_category"
 
@@ -228,7 +228,7 @@ import:
         config:
           file: "fileadmin/imports/news.csv"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 
@@ -323,7 +323,7 @@ import:
           # absolute path in an allowed directory (default: var/import/)
           file: "/var/www/html/var/import/production-data.csv"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "target_table"
       finishers:
@@ -351,8 +351,14 @@ import:
    `condition` of `LookUpDB`, and the deprecated `where` string, `join` and
    `groupBy` of `DataSourceDB`) is used as it is, so configurations must come from trusted
    sources
-3. **Validation**: Always validate external data before processing
-4. **Logging**: Enable appropriate logging for audit trails
+3. **Components**: With the extension setting `allowClassNames` off, the
+   keys `class` and `component` accept only registered components
+   (identifiers and short names). This is a hardening switch, not a
+   security boundary: options such as `targetClass` still take class names,
+   and registered components can write into any table or file; see
+   [Components of other extensions](./Developer/Components.md#extension-setting-allowclassnames)
+4. **Validation**: Always validate external data before processing
+5. **Logging**: Enable appropriate logging for audit trails
 
 ### Performance Optimization
 

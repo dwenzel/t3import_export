@@ -86,6 +86,14 @@ chown -R www-data:www-data fileadmin/imports fileadmin/exports
 chmod -R 755 fileadmin/imports fileadmin/exports
 ```
 
+### 5. Extension Settings
+Admin Tools > Settings > Extension Configuration > `t3import_export`:
+
+- `allowClassNames` (default on): tasks may reference components by class
+  name. When off, only component identifiers (e.g. `processor.set-values@1`)
+  and registered short names are accepted. See
+  [Components of other extensions](./Developer/Components.md#extension-setting-allowclassnames).
+
 ## Environment-Specific Configuration
 
 ### Production Environment

@@ -94,16 +94,16 @@ class ListComponentsCommandTest extends FunctionalTestCase
         $defaults = array_values(array_filter($rows, static fn(array $row): bool => $row['default'] === true));
         self::assertSame(
             [
-                ['source', null, DataSourceDB::class],
-                ['target', 'target.extbase-repository@1', DataTargetRepository::class],
+                ['source', 'DataSourceDB', DataSourceDB::class, true],
+                ['target', 'target.extbase-repository@1', DataTargetRepository::class, false],
             ],
-            array_map(static fn(array $row): array => [$row['role'], $row['name'], $row['class']], $defaults)
+            array_map(static fn(array $row): array => [$row['role'], $row['name'], $row['class'], $row['shortName']], $defaults)
         );
 
         $tester = $this->createTester();
         $tester->execute(['--role' => ['source']]);
         self::assertMatchesRegularExpression(
-            '/\|\s+source\s+\|\s+source\s+\|\s+-\s+\|\s+' . preg_quote(DataSourceDB::class, '/') . '\s+\|\s+default\s+\|/',
+            '/\|\s+source\s+\|\s+source\s+\|\s+DataSourceDB\s+\|\s+' . preg_quote(DataSourceDB::class, '/') . '\s+\|\s+default; short name\s+\|/',
             $tester->getDisplay()
         );
     }

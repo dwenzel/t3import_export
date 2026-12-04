@@ -20,7 +20,8 @@ DataTargetQueue
 
 Writes the field `data` of each record into a queue.
 
-* **class**: `CPSIT\T3importExport\Persistence\DataTargetQueue`
+* **component** (or **class**): `DataTargetQueue` (short name) or
+  `CPSIT\T3importExport\Persistence\DataTargetQueue`
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -49,7 +50,7 @@ Writes the field `data` of each record into a queue.
 
 ```yaml
 target:
-  class: CPSIT\T3importExport\Persistence\DataTargetQueue
+  component: DataTargetQueue
   config:
     identifier: import.events
 ```
@@ -61,7 +62,8 @@ Reads new items of a queue and claims them (status processing). After the
 task the claimed items are marked as finished. If the task fails, they are
 marked as failed.
 
-* **class**: `CPSIT\T3importExport\Persistence\DataSourceQueue`
+* **component** (or **class**): `DataSourceQueue` (short name) or
+  `CPSIT\T3importExport\Persistence\DataSourceQueue`
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -84,7 +86,7 @@ marked as failed.
 
 ```yaml
 source:
-  class: CPSIT\T3importExport\Persistence\DataSourceQueue
+  component: DataSourceQueue
   config:
     identifier: import.events
     limit: 50

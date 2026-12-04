@@ -3,6 +3,15 @@ services:
         autowire: true
         autoconfigure: true
         public: false
+    # Components of the extension are public, so that Typo3Instantiator
+    # (makeInstance) gets them with their dependencies, and not shared:
+    # the instantiator clones them, but the clone is shallow, so objects in
+    # their properties would be shared between tasks (test:
+    # ComponentIdentifierTest). Applies to the services of this file only.
+    _instanceof:
+        CPSIT\ImportExportCore\Component\ComponentInterface:
+            public: true
+            shared: false
     CPSIT\T3importExport\:
         resource: '../Classes/*'
         exclude: '../Classes/Persistence/Query/*'
@@ -25,12 +34,22 @@ services:
         $yamlLoader: '@CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader'
 
     # Factories and processor of the core
-    # Public, so that consumers can list the registered identifiers
+    # Public, so that consumers can list the registered identifiers.
+    # The factory applies the extension setting allowClassNames.
+    # Identifiers are added by ComponentPass (#[AsComponent], tag
+    # import_export.component); do not register identifiers here.
+    # The adapters of the extension have no identifier; their short names
+    # keep them usable when allowClassNames is off.
     CPSIT\ImportExportCore\Factory\ComponentRegistry:
       public: true
+      factory: ['@CPSIT\T3importExport\Factory\ComponentRegistryFactory', 'create']
       calls:
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'CPSIT\T3importExport\Persistence\DataSourceDB']
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'CPSIT\T3importExport\Persistence\DataTargetRepository']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'DataSourceDB', 'CPSIT\T3importExport\Persistence\DataSourceDB']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'DataTargetDB', 'CPSIT\T3importExport\Persistence\DataTargetDB']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'DataSourceQueue', 'CPSIT\T3importExport\Persistence\DataSourceQueue']
+        - register: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'DataTargetQueue', 'CPSIT\T3importExport\Persistence\DataTargetQueue']
     CPSIT\ImportExportCore\Factory\ComponentRegistryInterface:
       alias: CPSIT\ImportExportCore\Factory\ComponentRegistry
       public: true

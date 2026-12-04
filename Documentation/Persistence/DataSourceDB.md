@@ -11,7 +11,9 @@ options of earlier versions
 ## Configuration
 
 ### Required
-* **class** *CPSIT\T3importExport\Persistence\DataSourceDB*
+* **component** (or **class**) *DataSourceDB*: the short name, or the class
+  name `CPSIT\T3importExport\Persistence\DataSourceDB`; without a
+  component, `DataSourceDB` is used as default source
 * **config.table** *string* table name
 
 ### Options of the core
@@ -34,7 +36,7 @@ must be plain names (letters, digits, underscore).
 
 ```yaml
 source:
-  class: 'CPSIT\T3importExport\Persistence\DataSourceDB'
+  component: DataSourceDB
   config:
     table: 'tx_news_domain_model_news'
     fields: ['uid', 'title', 'datetime']
@@ -139,7 +141,7 @@ fallback.
 
 ```yaml
 source:
-  class: 'CPSIT\T3importExport\Persistence\DataSourceDB'
+  component: DataSourceDB
   config:
     table: 'tx_news_domain_model_news'
     where:
@@ -151,7 +153,7 @@ With the options of the core, use a relative date in `filter` instead:
 
 ```yaml
 source:
-  class: 'CPSIT\T3importExport\Persistence\DataSourceDB'
+  component: DataSourceDB
   config:
     table: 'tx_news_domain_model_news'
     where:

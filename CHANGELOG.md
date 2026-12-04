@@ -26,6 +26,20 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `--role` and `--format` (`table`, `json`); see
   [Components](Documentation/COMPONENT.md#listing-the-components)
   ([#231](https://github.com/dwenzel/t3import_export/issues/231))
+* Other extensions register their components with `#[AsComponent]` or the
+  tag `import_export.component` in their own `Services.yaml`, with
+  identifiers of the form `<role>.<vendor>.<name>@<major>`; an identifier
+  registered by two classes fails when the container is built. See
+  [Components of other extensions](Documentation/Developer/Components.md)
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
+* Extension setting `allowClassNames` (default on). When off, tasks
+  reference components only by identifier or registered short name; class
+  names fail with code 1794230048
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
+* The adapters `DataSourceDB`, `DataTargetDB`, `DataSourceQueue` and
+  `DataTargetQueue` are registered under these short names, e.g.
+  `class: DataSourceDB`
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
 * `ComponentRegistry` of the core is a public service, also as
   `ComponentRegistryInterface` and `ComponentIdentifierRegistryInterface`,
   e.g. to list the registered identifiers
@@ -43,8 +57,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 * The documentation and the examples in `Resources/Public/Examples/Yaml`
   reference components by identifier (`component: processor.set-values@1`);
-  class names are mentioned as the alternative. The TYPO3 database adapters
-  and deprecated classes are still referenced by class name
+  class names are mentioned as the alternative. The adapters `DataSourceDB`,
+  `DataTargetDB`, `DataSourceQueue` and `DataTargetQueue` are referenced by
+  their short names (#230), deprecated classes by class name
   ([#231](https://github.com/dwenzel/t3import_export/issues/231))
 * Requires `cpsit/import-export-core` ^0.8 and `symfony/expression-language`
   ^7.2; see
@@ -62,6 +77,10 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * The services of the core are loaded without `Schema/`
 * The components of the core are public and not shared services, defined in
   `Configuration/Services.php`; each task gets its own instance
+* The components of the extension are not shared services any more
+  (`_instanceof` of `ComponentInterface` in `Services.yaml`): every task gets
+  a new instance, since the clone of `Typo3Instantiator` is shallow
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
 
 ### Fixed
 
