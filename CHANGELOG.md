@@ -79,6 +79,14 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   the example configurations,
   [#231](https://github.com/dwenzel/t3import_export/issues/231))
 
+* URLs from the allowed hosts (`allowedHosts`) can be loaded by the
+  components that read files themselves, e.g. `GenerateFileResource`,
+  `GenerateUploadFile` and the deprecated `ValidateXML`. Before, creating the
+  HTTP resource loader failed with an `ArgumentCountError`. `ResourceAccess`
+  and `ResourceLoaderFactory` are public services now; the components get
+  `ResourceAccess` from the container
+  ([#255](https://github.com/dwenzel/t3import_export/issues/255))
+
 ## 4.0.1 - 2026-12-02
 
 ### Added
