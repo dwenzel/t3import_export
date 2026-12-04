@@ -14,8 +14,10 @@ use CPSIT\T3importExport\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource;
 use CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile;
 use CPSIT\T3importExport\Component\PreProcessor\PreProcessorInterface;
+use CPSIT\T3importExport\Component\PreProcessor\ValidateXML;
 use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\TransferTask;
+use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\Persistence\DataSourceInterface;
 use CPSIT\T3importExport\Persistence\DataTargetInterface;
 use TYPO3\CMS\Core\Cache\CacheManager;
@@ -176,6 +178,54 @@ class PublicComponentsTest extends FunctionalTestCase
         self::assertInstanceOf(ClearCache::class, $finisher);
         self::assertTrue($finisher->process(['all' => 1], $records, $result));
         self::assertFalse($pageCache->has('t3import_export_test'));
+    }
+
+    /**
+     * @test
+     */
+    public function messagesOfATaskThatCannotBeCreatedDoNotReachTheNextTask(): void
+    {
+        try {
+            $this->createTask([
+                'preProcessors' => [
+                    10 => [
+                        'class' => GenerateUploadFile::class,
+                        'config' => ['fieldName' => 'image', 'targetDirectoryPath' => 'import/'],
+                    ],
+                ],
+                'finishers' => [
+                    10 => ['class' => MoveFile::class, 'config' => ['source' => ['name' => 'a.txt']]],
+                ],
+            ]);
+            self::fail('The task was created with an invalid configuration.');
+        } catch (InvalidConfigurationException $exception) {
+            // GenerateUploadFile logged an error
+        }
+        try {
+            $this->createTask([
+                'finishers' => [
+                    10 => ['class' => MoveFile::class, 'config' => ['source' => ['name' => 'a.txt']]],
+                ],
+            ]);
+            self::fail('The task was created with an invalid configuration.');
+        } catch (InvalidConfigurationException $exception) {
+            // MoveFile logged an error
+        }
+
+        $task = $this->createTask([
+            'preProcessors' => [
+                10 => ['class' => ValidateXML::class, 'config' => ['fields' => 'title']],
+            ],
+            'finishers' => [
+                10 => [
+                    'class' => MoveFile::class,
+                    'config' => ['source' => ['name' => 'a.txt'], 'target' => ['name' => 'b.txt']],
+                ],
+            ],
+        ]);
+
+        self::assertSame([], $task->getPreProcessors()[10]->getAndPurgeMessages());
+        self::assertSame([], $task->getFinishers()[10]->getAndPurgeMessages());
     }
 
     private function createTask(array $settings): TransferTask

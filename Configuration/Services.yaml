@@ -34,6 +34,11 @@ services:
     public: true
     shared: false
 
+  # Each component that gets the message container from the container has
+  # its own one; messages of a component must not reach other components
+  CPSIT\T3importExport\Messaging\MessageContainer:
+    shared: false
+
   CPSIT\T3importExport\Command\ImportSetCommand:
     tags:
       - name: 'console.command'
