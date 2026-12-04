@@ -17,6 +17,10 @@ In order to keep the configuration lean a few defaults are assumed.
 * **class** fully qualified class name, i.e. *CPSIT\T3importExport\Persistence\DataSourceCSV*
 * **config.url** or **config.file** One of them must be set (see below)
 * **config.url** *string* URL where to fetch CSV file from. Protocol must be present.
+  Only `http` and `https` URLs are loaded, and only from a host listed in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+  (no host by default, see [URLs](../Components/PreProcessors/GENERATE_FILE.md#urls)). Redirects are checked
+  the same way. Other URLs stop the task (exception code 1795400203 or 1795400204).
 * **config.file** *string* Path to CSV file. Allowed are absolute and relative paths which can be reached by the script. 
 `EXT:extension_name/path` expressions are evaluated.
 

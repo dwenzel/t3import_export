@@ -15,6 +15,8 @@ namespace CPSIT\T3importExport\Resource;
  * The TYPO3 project - inspiring people to share!
  */
 
+use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 trait ResourceTrait
@@ -35,8 +37,14 @@ trait ResourceTrait
     /**
      * Loads a resource from file or URL
      *
+     * URLs are loaded only with http and https and only from hosts in
+     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+     * (see `FileSourceGuard`). Redirects are followed by the `UrlSourceLoader`,
+     * which checks every target.
+     *
      * @param array $configuration Must contain a file or url key as resource path
      * @return mixed|null Loaded resource
+     * @throws InvalidArgumentException if the URL or a redirect is not allowed
      */
     public function loadResource(array $configuration)
     {
@@ -50,11 +58,20 @@ trait ResourceTrait
             $resourcePath = $configuration['url'];
         }
 
+        $resourcePath = (string)$resourcePath;
+        if (FileSourceGuard::isUrl($resourcePath)) {
+            // only http(s) URLs of allowed hosts; every redirect is checked
+            $stream = (new UrlSourceLoader(
+                GeneralUtility::makeInstance(RequestFactory::class),
+                new FileSourceGuard()
+            ))->open($resourcePath);
+
+            return $stream === null ? null : $stream->getContents();
+        }
+
         $absoluteFilePath = $this->getAbsoluteFilePath($resourcePath);
-        if (is_file($absoluteFilePath) === true) {
+        if ($absoluteFilePath && is_file($absoluteFilePath) === true) {
             $resource = file_get_contents($absoluteFilePath);
-        } elseif (GeneralUtility::isValidUrl($resourcePath) === true) {
-            $resource = GeneralUtility::getURL($resourcePath);
         }
 
         return $resource;
