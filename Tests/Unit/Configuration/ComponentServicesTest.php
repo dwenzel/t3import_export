@@ -91,16 +91,38 @@ class ComponentServicesTest extends TestCase
     }
 
     /**
+     * Components that get the message container from the container must not
+     * share it: messages of one component would reach the others
+     *
+     * @test
+     */
+    public function messageContainerIsNotSharedService(): void
+    {
+        $services = Yaml::parseFile(__DIR__ . '/../../../Configuration/Services.yaml')['services'] ?? [];
+
+        self::assertFalse(
+            $services['CPSIT\\T3importExport\\Messaging\\MessageContainer']['shared'] ?? true,
+            'MessageContainer is a shared service in Configuration/Services.yaml'
+        );
+    }
+
+    /**
      * @test
      * @dataProvider componentsOfTheExtensionDataProvider
      */
-    public function componentIsPublicService(string $className): void
+    public function componentIsPublicAndNotSharedService(string $className): void
     {
         $services = Yaml::parseFile(__DIR__ . '/../../../Configuration/Services.yaml')['services'] ?? [];
 
         self::assertTrue(
             ($services[$className]['public'] ?? false) === true,
             $className . ' is not a public service in Configuration/Services.yaml'
+        );
+        // the factories clone the components; clones of a shared instance
+        // would share its message container
+        self::assertFalse(
+            $services[$className]['shared'] ?? true,
+            $className . ' is a shared service in Configuration/Services.yaml'
         );
     }
 }

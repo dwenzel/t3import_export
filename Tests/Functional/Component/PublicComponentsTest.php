@@ -8,23 +8,27 @@ use CPSIT\T3importExport\Component\Converter\ArrayToXMLStream;
 use CPSIT\T3importExport\Component\Converter\ConverterInterface;
 use CPSIT\T3importExport\Component\Finisher\ClearCache;
 use CPSIT\T3importExport\Component\Finisher\FinisherInterface;
+use CPSIT\T3importExport\Component\Finisher\MoveFile;
 use CPSIT\T3importExport\Component\Initializer\DeleteFromTable;
 use CPSIT\T3importExport\Component\Initializer\InitializerInterface;
 use CPSIT\T3importExport\Component\Initializer\InsertMultiple;
 use CPSIT\T3importExport\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile;
 use CPSIT\T3importExport\Component\PreProcessor\PreProcessorInterface;
+use CPSIT\T3importExport\Component\PreProcessor\ValidateXML;
 use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\DataStream;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
 use CPSIT\T3importExport\Domain\Model\TaskResult;
 use CPSIT\T3importExport\Domain\Model\TransferTask;
+use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\Persistence\DataSourceCSV;
 use CPSIT\T3importExport\Persistence\DataSourceInterface;
 use CPSIT\T3importExport\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Persistence\DataTargetXMLStream;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -207,16 +211,62 @@ class PublicComponentsTest extends FunctionalTestCase
     /**
      * @test
      */
-    public function uploadFileProcessorOfTheFactoryHasItsStorageRepository(): void
+    public function generateUploadFileOfTheFactoryUsesTheConfiguredStorage(): void
     {
-        $processor = GeneralUtility::makeInstance(GenerateUploadFile::class);
+        GeneralUtility::mkdir_deep(Environment::getPublicPath() . '/fileadmin/import/');
+        $storageId = GeneralUtility::makeInstance(StorageRepository::class)
+            ->createLocalStorage('fileadmin', 'fileadmin/', 'relative');
+        $configuration = [
+            'sourceField' => 'image',
+            'targetField' => 'image',
+            'targetDirectoryPath' => 'import/',
+            'storageId' => $storageId,
+        ];
 
+        $task = $this->createTask([
+            'preProcessors' => [
+                10 => ['class' => GenerateUploadFile::class, 'config' => $configuration],
+            ],
+        ]);
+        $processor = $task->getPreProcessors()[10];
+
+        self::assertInstanceOf(GenerateUploadFile::class, $processor);
         self::assertInstanceOf(StorageRepository::class, $processor->getStorageRepository());
-        // reads the storage from the injected repository; there is no storage with this uid
-        $processor->initializeStorage(['storageId' => 4711]);
         $resourceStorage = new \ReflectionProperty($processor, 'resourceStorage');
         $resourceStorage->setAccessible(true);
-        self::assertNull($resourceStorage->getValue($processor));
+        $storage = $resourceStorage->getValue($processor);
+        self::assertInstanceOf(ResourceStorage::class, $storage);
+        self::assertSame($storageId, $storage->getUid());
+    }
+
+    /**
+     * @test
+     */
+    public function messagesOfATaskThatCannotBeCreatedDoNotReachTheNextTask(): void
+    {
+        // Message passes the severity as integer, which TYPO3 12 reports as
+        // deprecated; the deprecation is not the subject of this test
+        set_error_handler(static fn(): bool => true, E_USER_DEPRECATED);
+        try {
+            $this->createTasksThatCannotBeCreated();
+        } finally {
+            restore_error_handler();
+        }
+
+        $task = $this->createTask([
+            'preProcessors' => [
+                10 => ['class' => ValidateXML::class, 'config' => ['fields' => 'title']],
+            ],
+            'finishers' => [
+                10 => [
+                    'class' => MoveFile::class,
+                    'config' => ['source' => ['name' => 'a.txt'], 'target' => ['name' => 'b.txt']],
+                ],
+            ],
+        ]);
+
+        self::assertSame([], $task->getPreProcessors()[10]->getAndPurgeMessages());
+        self::assertSame([], $task->getFinishers()[10]->getAndPurgeMessages());
     }
 
     /**
@@ -238,6 +288,33 @@ class PublicComponentsTest extends FunctionalTestCase
         self::assertInstanceOf(ClearCache::class, $finisher);
         self::assertTrue($finisher->process(['all' => 1], $records, $result));
         self::assertFalse($pageCache->has('t3import_export_test'));
+    }
+
+    private function createTasksThatCannotBeCreated(): void
+    {
+        try {
+            $this->createTask([
+                'preProcessors' => [
+                    10 => [
+                        'class' => GenerateUploadFile::class,
+                        'config' => ['fieldName' => 'image', 'targetDirectoryPath' => 'import/'],
+                    ],
+                ],
+            ]);
+            self::fail('The task was created with an invalid configuration.');
+        } catch (InvalidConfigurationException $exception) {
+            // GenerateUploadFile logged an error
+        }
+        try {
+            $this->createTask([
+                'finishers' => [
+                    10 => ['class' => MoveFile::class, 'config' => ['source' => ['name' => 'a.txt']]],
+                ],
+            ]);
+            self::fail('The task was created with an invalid configuration.');
+        } catch (InvalidConfigurationException $exception) {
+            // MoveFile logged an error
+        }
     }
 
     private function createTask(array $settings): TransferTask
