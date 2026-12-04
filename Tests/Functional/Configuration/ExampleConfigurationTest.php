@@ -82,8 +82,11 @@ class ExampleConfigurationTest extends FunctionalTestCase
             }
             foreach ($components as $component) {
                 $className = $component['component'] ?? $component['class'] ?? null;
+                if (!is_string($className)) {
+                    continue;
+                }
                 $count++;
-                if (!is_string($className) || str_contains($className, '@')) {
+                if (str_contains($className, '@')) {
                     continue;
                 }
                 self::assertNull(

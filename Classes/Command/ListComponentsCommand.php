@@ -31,6 +31,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -82,9 +83,12 @@ class ListComponentsCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // errors go to the error output, so that the output of --format=json
+        // stays JSON
+        $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
         $format = (string)$input->getOption(self::OPTION_FORMAT);
         if (!in_array($format, [self::FORMAT_TABLE, self::FORMAT_JSON], true)) {
-            $output->writeln(sprintf('<error>Invalid format "%s". Use table or json.</error>', $format));
+            $errorOutput->writeln(sprintf('<error>Invalid format "%s". Use table or json.</error>', $format));
             return Command::INVALID;
         }
 
@@ -92,10 +96,11 @@ class ListComponentsCommand extends Command
         foreach ((array)$input->getOption(self::OPTION_ROLE) as $value) {
             $role = self::parseRole((string)$value);
             if (!$role instanceof ComponentRole) {
-                $output->writeln(sprintf(
-                    '<error>Invalid role "%s". Use one of: %s.</error>',
+                $errorOutput->writeln(sprintf(
+                    '<error>Invalid role "%s". Use one of: %s; or a task key: %s.</error>',
                     $value,
-                    implode(', ', array_map(static fn(ComponentRole $role): string => $role->prefix(), ComponentRole::cases()))
+                    implode(', ', array_map(static fn(ComponentRole $role): string => $role->prefix(), ComponentRole::cases())),
+                    implode(', ', array_map(static fn(ComponentRole $role): string => $role->taskKey(), ComponentRole::cases()))
                 ));
                 return Command::INVALID;
             }

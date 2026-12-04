@@ -154,8 +154,9 @@ class ListComponentsCommandTest extends FunctionalTestCase
     {
         $registry = $this->get(ComponentRegistry::class);
         $registry->register(ComponentRole::Finisher->interface(), 'clearCache', ClearCache::class);
+        // the fixture is no service, so its #[AsComponent] is not registered by
+        // the container; the command reads the deprecation from the attribute
         $registry->register(ComponentRole::Finisher->interface(), 'finisher.test-old@1', DeprecatedIdentifierFinisher::class);
-        $registry->deprecate(ComponentRole::Finisher->interface(), 'finisher.test-old@1', 'finisher.clear-cache@1');
 
         $rows = $this->executeJson(['--role' => ['finisher']]);
         $byName = array_column($rows, null, 'name');
@@ -179,9 +180,15 @@ class ListComponentsCommandTest extends FunctionalTestCase
     {
         $tester = $this->createTester();
 
-        self::assertSame(Command::INVALID, $tester->execute(['--role' => ['preprocessor']]));
-        self::assertStringContainsString('Invalid role "preprocessor"', $tester->getDisplay());
-        self::assertStringContainsString('initializer, source, filter, processor', $tester->getDisplay());
+        self::assertSame(
+            Command::INVALID,
+            $tester->execute(['--role' => ['preprocessor'], '--format' => 'json'], ['capture_stderr_separately' => true])
+        );
+        self::assertSame('', $tester->getDisplay());
+        $error = $tester->getErrorOutput();
+        self::assertStringContainsString('Invalid role "preprocessor"', $error);
+        self::assertStringContainsString('initializer, source, filter, processor', $error);
+        self::assertStringContainsString('initializers, source, filters, preProcessors', $error);
     }
 
     #[Test]
@@ -189,7 +196,8 @@ class ListComponentsCommandTest extends FunctionalTestCase
     {
         $tester = $this->createTester();
 
-        self::assertSame(Command::INVALID, $tester->execute(['--format' => 'xml']));
-        self::assertStringContainsString('Invalid format "xml"', $tester->getDisplay());
+        self::assertSame(Command::INVALID, $tester->execute(['--format' => 'xml'], ['capture_stderr_separately' => true]));
+        self::assertSame('', $tester->getDisplay());
+        self::assertStringContainsString('Invalid format "xml"', $tester->getErrorOutput());
     }
 }
