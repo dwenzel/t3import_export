@@ -22,7 +22,7 @@ The file is read row by row, so large files are not held in memory, see
 | `enclosure` | char | `"` | |
 | `escape` | char | `\` | `''` for none |
 | `encoding` | string | `UTF-8` | Encoding of the file, e.g. `Windows-1252`; values are converted to UTF-8 |
-| `strict` | bool | false | A row with a wrong number of values ends the task. Otherwise the row is skipped and reported with its row number. |
+| `strict` | bool | false | A row with a wrong number of values ends the task. Otherwise the row is skipped and reported with its row number. Since core 0.8, a header row with duplicate column names ends the task as well (`ParseException`, code 1795200505); a header row that is skipped (`fields` with `header: true`) is not checked. |
 | `recordNumberField` | string | – | Adds the number of the record as this field, e.g. as source ID |
 
 ## Example

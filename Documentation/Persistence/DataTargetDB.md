@@ -75,9 +75,15 @@ still ignored; `identifier` and values of `mode` other than `upsert` and
 `update-only` (the modes of the core since 0.8) write a message to the
 deprecation log, since they will not be accepted in 5.0.
 
-In mode `update-only` of the core, the options `targetIdField` and `idField`
-refer to the record as it is passed to the target, before `unsetKeys`.
-`__identity` is not a target ID in this mode.
+In mode `update-only` of the core:
+
+* the row is found by `targetIdField` (default: `idField`, i.e. `uid`) of
+  the record. `unsetKeys` does not remove `idField` and `targetIdField`;
+  the core leaves both out of the `UPDATE` anyway.
+* `__identity` is ignored and removed from the record; it does not select
+  the row and does not change the `uid`.
+* `key` may only be empty or `[uid]` (the `idField`), and must be empty with
+  `targetIdField`.
 
 ### Database connection
 

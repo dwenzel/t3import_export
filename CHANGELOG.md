@@ -19,7 +19,10 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * The queue repository is also registered as
   `ClaimAwareQueueRepositoryInterface` and
   `ClaimReleasingQueueRepositoryInterface`; a failed run of
-  `DataSourceQueue` sets items that it claimed but did not read back to new
+  `DataSourceQueue` sets items that it claimed but did not read back to new.
+  `TransferService` (commands and backend modules) reads all records in
+  advance (`buildQueue()`), so there the claimed items of a failed task are
+  still marked as failed
 
 ### Changed
 
