@@ -7,6 +7,7 @@ use CPSIT\T3importExport\Exception\MissingResourceException;
 use CPSIT\T3importExport\LoggingInterface;
 use CPSIT\T3importExport\LoggingTrait;
 use CPSIT\T3importExport\Messaging\MessageContainer;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
 use CPSIT\T3importExport\Resource\ResourceTrait;
 use CPSIT\T3importExport\Resource\XmlSchema;
 use CPSIT\T3importExport\Validation\Configuration\ResourcePathConfigurationValidator;
@@ -138,11 +139,15 @@ class ValidateXML extends AbstractPreProcessor implements
 
             // libxml loads no files or URLs itself; includes only from the directory of the schema file
             $schemaFile = null;
-            if (!isset($configuration[self::KEY_SCHEMA]['url']) && isset($configuration[self::KEY_SCHEMA]['file'])) {
-                $schemaFile = (string)$this->getAbsoluteFilePath($configuration[self::KEY_SCHEMA]['file']);
+            if (
+                !isset($configuration[self::KEY_SCHEMA]['url'])
+                && isset($configuration[self::KEY_SCHEMA]['file'])
+                && !FileSourceGuard::isUrl((string)$configuration[self::KEY_SCHEMA]['file'])
+            ) {
+                $schemaFile = $this->resolveResourceFile((string)$configuration[self::KEY_SCHEMA]['file']);
             }
             $this->schemaLoader = new XmlSchema();
-            $this->schema = $this->schemaLoader->load((string)$schema, $schemaFile === '' ? null : $schemaFile);
+            $this->schema = $this->schemaLoader->load((string)$schema, $schemaFile);
         } else {
             $this->schema = '';
         }

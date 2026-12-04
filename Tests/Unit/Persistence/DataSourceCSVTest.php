@@ -37,7 +37,7 @@ class DataSourceCSVTest extends TestCase
             ->setMethods(['isValid'])->getMock();
         $this->subject = $this->getMockBuilder(DataSourceCSV::class)
             ->setConstructorArgs([$this->configurationValidator])
-            ->setMethods(['getAbsoluteFilePath'])
+            ->setMethods(['resolveResourceFile'])
             ->getMock();
 
         vfsStreamWrapper::register();
@@ -155,7 +155,7 @@ CSV;
         [$relativePath, $configuration] = $this->mockValidCsvFileWithHeaders($csvString);
 
         $this->subject->expects($this->once())
-            ->method('getAbsoluteFilePath')
+            ->method('resolveResourceFile')
             ->with(...[$relativePath])
             ->willReturn(vfsStream::url($relativePath));
 
@@ -221,7 +221,7 @@ CSV;
         vfsStreamWrapper::getRoot()->addChild($mockFile);
 
         $this->subject->expects($this->once())
-            ->method('getAbsoluteFilePath')
+            ->method('resolveResourceFile')
             ->with(...[$relativePath])
             ->willReturn(vfsStream::url($relativePath));
 
@@ -312,7 +312,7 @@ CSV;
         vfsStreamWrapper::getRoot()->addChild($mockFile);
 
         $this->subject->expects($this->once())
-            ->method('getAbsoluteFilePath')
+            ->method('resolveResourceFile')
             ->with(...[$relativePath])
             ->willReturn(vfsStream::url($relativePath));
 

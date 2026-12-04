@@ -76,9 +76,11 @@ class ValidateXMLTest extends TestCase
             /**
              * Resolves every path to `schemas/main.xsd` of the test directory
              */
-            protected function getAbsoluteFilePath($path)
+            protected function resolveResourceFile(string $path): ?string
             {
-                return $this->directory . '/schemas/main.xsd';
+                $file = $this->directory . '/schemas/main.xsd';
+
+                return is_file($file) ? $file : null;
             }
         };
     }
