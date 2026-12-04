@@ -53,6 +53,8 @@
       "org\\bovigo\\vfs\\": ".build/vendor/mikey179/vfsstream/src/main/php"
     },
     "psr-4": {
+      "Acme\\TestComponentsDuplicate\\": "Tests/Functional/Fixtures/Extensions/test_components_duplicate/Classes/",
+      "Acme\\TestComponents\\": "Tests/Functional/Fixtures/Extensions/test_components/Classes/",
       "CPSIT\\T3importExport\\Tests\\": "Tests/"
     }
   },

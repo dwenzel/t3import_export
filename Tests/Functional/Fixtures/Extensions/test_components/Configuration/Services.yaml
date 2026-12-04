@@ -1,0 +1,19 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  # Components are public and not shared: each task gets its own instance
+  Acme\TestComponents\:
+    resource: '../Classes/*'
+    public: true
+    shared: false
+
+  # A class without the attribute, registered with the tag of the core
+  Acme\TestComponents\SuffixPreProcessor:
+    public: true
+    shared: false
+    tags:
+      - name: import_export.component
+        identifier: processor.acme.suffix@1
