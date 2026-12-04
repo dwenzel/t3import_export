@@ -34,6 +34,11 @@ class TaskResult implements \Iterator, \Countable
 {
     use MessageContainerTrait;
 
+    /**
+     * @var MessageContainer
+     */
+    protected $messageContainer;
+
 
     /**
      * @var int

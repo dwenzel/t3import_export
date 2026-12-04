@@ -44,6 +44,11 @@ class ValidateXML extends AbstractPreProcessor implements
     use ResourceTrait,
         LoggingTrait;
 
+    /**
+     * @var MessageContainer
+     */
+    protected $messageContainer;
+
     final public const KEY_FIELDS = 'fields';
     final public const KEY_IDENTIFIER = 'identifier';
     final public const KEY_SCHEMA = 'schema';

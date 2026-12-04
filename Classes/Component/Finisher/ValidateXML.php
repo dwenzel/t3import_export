@@ -36,6 +36,11 @@ class ValidateXML extends AbstractFinisher
 {
     use ResourceTrait, LoggingTrait;
 
+    /**
+     * @var MessageContainer
+     */
+    protected $messageContainer;
+
     protected ResourcePathConfigurationValidator $pathValidator;
 
     /**
