@@ -9,6 +9,7 @@ use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
+use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\Persistence\DataSourceInterface;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Component\Converter\ArrayToXMLStream;
@@ -17,6 +18,7 @@ use CPSIT\T3importExport\Component\Initializer\DeleteFromTable;
 use CPSIT\T3importExport\Component\Initializer\InsertMultiple;
 use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\DataStream;
+use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
 use CPSIT\T3importExport\Persistence\DataTargetXMLStream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -165,6 +167,53 @@ class PublicComponentsTest extends FunctionalTestCase
         self::assertInstanceOf(DeleteFromTable::class, $task->getInitializers()[10]);
         self::assertInstanceOf(InsertMultiple::class, $task->getInitializers()[20]);
         self::assertInstanceOf(ClearCache::class, $task->getFinishers()[10]);
+    }
+
+    #[Test]
+    public function xmlConverterAndXmlStreamTargetOfTheFactoryWriteAFile(): void
+    {
+        $settings = [
+            'source' => [
+                'config' => [
+                    'table' => 'pages',
+                ],
+            ],
+            'converters' => [
+                10 => [
+                    'class' => ArrayToXMLStream::class,
+                    'config' => [
+                        'targetClass' => DataStream::class,
+                    ],
+                ],
+            ],
+            'target' => [
+                'class' => DataTargetXMLStream::class,
+            ],
+        ];
+        $task = GeneralUtility::makeInstance(TransferTaskFactory::class)->get($settings, 'xmlExport');
+        $converter = $task->getConverters()[10];
+        $target = $task->getTarget();
+        self::assertInstanceOf(ArrayToXMLStream::class, $converter);
+        self::assertInstanceOf(DataTargetXMLStream::class, $target);
+        self::assertTrue($converter->isConfigurationValid(['targetClass' => DataStream::class]));
+
+        $record = ['title' => 'First'];
+        $stream = $converter->convert($record, ['targetClass' => DataStream::class]);
+        self::assertInstanceOf(DataStream::class, $stream);
+        $targetConfiguration = ['output' => 'file', 'rootNodeName' => 'pages'];
+        $target->persist($stream, $targetConfiguration);
+        $result = new TaskResult();
+        $result->add($stream);
+        $target->persistAll($result, $targetConfiguration);
+
+        $fileInfo = $result->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        $contents = (string)file_get_contents($fileInfo->getPathname());
+        unlink($fileInfo->getPathname());
+        $document = new \DOMDocument();
+        self::assertTrue($document->loadXML($contents), $contents);
+        self::assertSame('pages', $document->documentElement?->nodeName);
+        self::assertStringContainsString('First', $contents);
     }
 
     #[Test]
