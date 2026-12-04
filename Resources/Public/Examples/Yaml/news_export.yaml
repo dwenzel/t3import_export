@@ -10,7 +10,7 @@ export:
         This task demonstrates a typical export workflow.
 
       source:
-        class: "CPSIT\\T3importExport\\Persistence\\DataSourceDB"
+        component: DataSourceDB
         config:
           table: "tx_news_domain_model_news"
           where:

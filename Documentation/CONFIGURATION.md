@@ -187,7 +187,7 @@ import:
 
       # Target configuration
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 
@@ -217,7 +217,7 @@ import:
         config:
           file: "fileadmin/imports/categories.csv"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "sys_category"
 
@@ -228,7 +228,7 @@ import:
         config:
           file: "fileadmin/imports/news.csv"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 
@@ -323,7 +323,7 @@ import:
           # absolute path in an allowed directory (default: var/import/)
           file: "/var/www/html/var/import/production-data.csv"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "target_table"
       finishers:

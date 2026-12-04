@@ -46,8 +46,9 @@ preProcessors:
       values: { hidden: 0 }
 ```
 
-The examples of this documentation use identifiers. Components without an
-identifier, see below, are referenced by class name.
+The examples of this documentation use identifiers. The adapters of the
+extension have no identifier and are referenced by short name (e.g.
+`DataSourceDB`), deprecated classes by class name, see below.
 
 The command `t3import-export:components` lists the registered identifiers,
 see [Listing the components](#listing-the-components).
@@ -83,11 +84,11 @@ The components of `cpsit/import-export-core` have identifiers such as
 
 The classes are in the namespace `CPSIT\T3importExport\`. Adapters on
 components of the core (`DataSourceDB`, `DataTargetDB`, `DataSourceQueue`,
-`DataTargetQueue`) and deprecated classes have no identifier; reference
-them by class name. The adapters are also registered under their short
-class names (`DataSourceDB`, `DataTargetDB`, `DataSourceQueue`,
-`DataTargetQueue`), which work when class names are not allowed (extension
-setting `allowClassNames`, see
+`DataTargetQueue`) and deprecated classes have no identifier. The adapters
+are registered under their short class names (`DataSourceDB`,
+`DataTargetDB`, `DataSourceQueue`, `DataTargetQueue`); reference them by
+these short names or by class name. The short names also work when class
+names are not allowed (extension setting `allowClassNames`, see
 [Components of other extensions](Developer/Components.md#extension-setting-allowclassnames)).
 
 The TYPO3 database adapters `DataSourceDB` and `DataTargetDB` are not the

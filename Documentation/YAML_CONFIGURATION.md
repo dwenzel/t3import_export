@@ -140,7 +140,7 @@ See [DataSourceXML](./Persistence/DataSourceXML.md).
 
 ```yaml
 source:
-  class: "CPSIT\\T3importExport\\Persistence\\DataSourceDB"
+  component: DataSourceDB
   config:
     table: "source_table"                       # Required: Source table name
     fields: ["uid", "title"]                    # Optional: fields, default all
@@ -179,7 +179,7 @@ The records are arrays of the properties of the domain objects.
 
 ```yaml
 target:
-  class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+  component: DataTargetDB
   config:
     table: "target_table"                       # Required: Target table name
     unsetKeys: "foo,bar"                        # Optional: Fields removed before writing
@@ -231,8 +231,10 @@ storage, `DownloadFileStream` sends it to the browser.
 The examples reference components by their identifiers with `component`,
 e.g. `component: processor.set-values@1`. A class name can be used instead,
 and `class` is a synonym of `component`. The TYPO3 database adapters
-`DataSourceDB` and `DataTargetDB` and deprecated classes have no identifier
-and are referenced by class name. See
+`DataSourceDB` and `DataTargetDB` and the queue adapters `DataSourceQueue`
+and `DataTargetQueue` have no identifier; they are referenced by these
+short names (e.g. `component: DataSourceDB`) or by class name. Deprecated
+classes have neither and are referenced by class name. See
 [Components](./COMPONENT.md#identifiers); the command
 `t3import-export:components` lists the registered identifiers.
 
@@ -407,7 +409,7 @@ import:
           delimiter: ","
           enclosure: "\""
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
 ```
 
 #### Development Override (development.yaml)
@@ -515,7 +517,7 @@ import:
               - {rule: remove, fields: [category_name]}
 
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_news_domain_model_news"
 
@@ -563,7 +565,7 @@ import:
   tasks:
     invalidTask:
       source:
-        class: "CPSIT\\T3importExport\\Persistence\\DataSourceDB"
+        component: DataSourceDB
         config:
           table: ""                             # ERROR: Empty table name
 ```
@@ -653,7 +655,7 @@ import:
           strict: false
 
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tx_myext_record"
           # do not write records without title

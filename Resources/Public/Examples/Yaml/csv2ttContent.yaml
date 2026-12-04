@@ -22,6 +22,6 @@ import:
               pid: 1
 
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: "tt_content"

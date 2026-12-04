@@ -46,7 +46,8 @@ versions and writes the same rows
 ## Configuration
 
 ### Required
-* **class** *CPSIT\T3importExport\Persistence\DataTargetDB*
+* **component** (or **class**) *DataTargetDB*: the short name, or the class
+  name `CPSIT\T3importExport\Persistence\DataTargetDB`
 * **config.table** *string* table name, a plain name (letters, digits,
   underscore), optionally with schema (`schema.table`)
 
@@ -144,7 +145,7 @@ import:
   tasks:
     exampleTask:
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: tt_content
 ```
@@ -158,7 +159,7 @@ import:
   tasks:
     exampleTask:
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: tt_content
           unsetKeys: foo,bar
@@ -173,7 +174,7 @@ import:
   tasks:
     exampleTask:
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: tt_content
           skip:
@@ -188,7 +189,7 @@ import:
   tasks:
     exampleTask:
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: tt_content
           skip:
@@ -206,7 +207,7 @@ import:
   tasks:
     exampleTask:
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetDB"
+        component: DataTargetDB
         config:
           table: tx_myext_record
           connection: Legacy

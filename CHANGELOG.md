@@ -57,8 +57,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 * The documentation and the examples in `Resources/Public/Examples/Yaml`
   reference components by identifier (`component: processor.set-values@1`);
-  class names are mentioned as the alternative. The TYPO3 database adapters
-  and deprecated classes are still referenced by class name
+  class names are mentioned as the alternative. The adapters `DataSourceDB`,
+  `DataTargetDB`, `DataSourceQueue` and `DataTargetQueue` are referenced by
+  their short names (#230), deprecated classes by class name
   ([#231](https://github.com/dwenzel/t3import_export/issues/231))
 * Requires `cpsit/import-export-core` ^0.8 and `symfony/expression-language`
   ^7.2; see
@@ -76,6 +77,10 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * The services of the core are loaded without `Schema/`
 * The components of the core are public and not shared services, defined in
   `Configuration/Services.php`; each task gets its own instance
+* The components of the extension are not shared services any more
+  (`_instanceof` of `ComponentInterface` in `Services.yaml`): every task gets
+  a new instance, since the clone of `Typo3Instantiator` is shallow
+  ([#230](https://github.com/dwenzel/t3import_export/issues/230))
 
 ### Fixed
 
