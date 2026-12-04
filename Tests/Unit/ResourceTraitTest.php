@@ -45,21 +45,44 @@ class ResourceTraitTest extends TestCase
      */
     protected $subject;
 
+    /**
+     * Temporary directory with the allowed directory `allowed/` and the directory `outside/`
+     */
+    protected string $directory = '';
+
     /** @noinspection ReturnTypeCanBeDeclaredInspection */
     protected function setUp(): void
     {
         $this->subject = $this->getMockForTrait(
-            ResourceTrait::class, [], '', false, true, true, ['dummy', 'getAbsoluteFilePath']
+            ResourceTrait::class, [], '', false, true, true, ['dummy', 'resolveResourceFile']
         );
         vfsStreamWrapper::register();
+        $this->directory = sys_get_temp_dir() . '/' . uniqid('t3import-export-resource', true);
+        mkdir($this->directory . '/allowed', 0777, true);
+        mkdir($this->directory . '/outside', 0777, true);
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts'] = ['data.example.org'];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories'] = [$this->directory . '/allowed'];
     }
 
     protected function tearDown(): void
     {
         GeneralUtility::purgeInstances();
-        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']);
+        GeneralUtility::rmdir($this->directory, true);
+        unset(
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts'],
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']
+        );
         parent::tearDown();
+    }
+
+    /**
+     * A user of the trait which resolves files with the guard
+     */
+    protected function fileLoader(): object
+    {
+        return new class () {
+            use ResourceTrait;
+        };
     }
 
     /**
@@ -94,7 +117,7 @@ class ResourceTraitTest extends TestCase
         vfsStreamWrapper::getRoot()->addChild($mockFile);
 
         $this->subject->expects($this->once())
-            ->method('getAbsoluteFilePath')
+            ->method('resolveResourceFile')
             ->with(...[$relativePath])
             ->willReturn(vfsStream::url($relativePath));
 
@@ -168,5 +191,82 @@ class ResourceTraitTest extends TestCase
         $this->expectExceptionCode(FileSourceGuard::ERROR_HOST_NOT_ALLOWED);
 
         $this->subject->loadResource(['url' => 'https://data.example.org/source.csv']);
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceReturnsNullForMissingFileOfAllowedDirectory(): void
+    {
+        self::assertNull($this->fileLoader()->loadResource(['file' => $this->directory . '/allowed/missing.txt']));
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceReadsFileOfAllowedDirectory(): void
+    {
+        file_put_contents($this->directory . '/allowed/source.csv', 'content');
+
+        self::assertSame('content', $this->fileLoader()->loadResource(['file' => $this->directory . '/allowed/source.csv']));
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceRejectsFileOutsideOfAllowedDirectories(): void
+    {
+        file_put_contents($this->directory . '/outside/LocalConfiguration.php', 'content');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->fileLoader()->loadResource(['file' => $this->directory . '/outside/LocalConfiguration.php']);
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceRejectsMissingFileOutsideOfAllowedDirectories(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->fileLoader()->loadResource(['file' => $this->directory . '/outside/missing.txt']);
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceRejectsRelativePathOutsideOfAllowedDirectories(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->fileLoader()->loadResource(['file' => 'typo3conf/LocalConfiguration.php']);
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceRejectsDotDotSegments(): void
+    {
+        file_put_contents($this->directory . '/outside/.env', 'content');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_PATH_NOT_ALLOWED);
+
+        $this->fileLoader()->loadResource(['file' => $this->directory . '/allowed/../outside/.env']);
+    }
+
+    /**
+     * @test
+     */
+    public function loadResourceRejectsSymbolicLinkToFileOutsideOfAllowedDirectories(): void
+    {
+        file_put_contents($this->directory . '/outside/.env', 'content');
+        symlink($this->directory . '/outside/.env', $this->directory . '/allowed/link.csv');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->fileLoader()->loadResource(['file' => $this->directory . '/allowed/link.csv']);
     }
 }
