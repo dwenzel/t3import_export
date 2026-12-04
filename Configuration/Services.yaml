@@ -210,3 +210,5 @@ services:
       public: true
     CPSIT\T3importExport\Command\QueueReleaseCommand:
       public: true
+    CPSIT\T3importExport\Command\ListComponentsCommand:
+      public: true
