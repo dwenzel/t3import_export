@@ -19,6 +19,8 @@ module.tx_t3importexport.settings.import.tasks.exampleTask {
 ```
 ### Validate XML from URL
 
+The host (here `typo3.org`) must be an allowed host, see below.
+
 ```
 module.tx_t3importexport.settings.import.tasks.exampleTask {
   preProcessors.20 {
@@ -32,11 +34,17 @@ module.tx_t3importexport.settings.import.tasks.exampleTask {
 ### Options
 | option                    | type    | required |description         |
 | --------------------------| ------- |-----------|----------- |
-| config.url                | string  | *       | URL where to fetch XML from. Protocol must be present. |
+| config.url                | string  | *       | URL where to fetch XML from. Protocol must be present. Only `http` and `https` URLs of a host in `allowedHosts` are loaded, see below. |
 | config.file               | string  | *       | Path to XML file. Allowed are absolute and relative path which can be reached by the script. `EXT:extension_name/path` expressions are evaluated.|
 | config.schema.file        | string  |         | Path to an XML schema (XSD) to validate against. Included schemas (`xs:include`, `xs:import`) must be `xsd` files below the directory of this schema; URLs are not allowed. A missing or empty schema file is logged as error 1508914547. |
 
 \* **config.url** or **config.file** One of them must be set (see below)
+
+URLs are loaded only with `http` and `https` and only from a host listed in
+`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+(no host by default, see [URLs](../PreProcessors/GENERATE_FILE.md#urls)).
+Redirects are checked the same way. Other URLs stop the task (exception code
+1795400203 or 1795400204).
 
 ### Validation
 

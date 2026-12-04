@@ -23,6 +23,19 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   when they ran
   ([#254](https://github.com/dwenzel/t3import_export/issues/254))
 
+### Security
+
+* URLs in the configuration of `DataSourceCSV` and `DataSourceXML` (`url`),
+  of the finisher `ValidateXML` (`url`) and of the PreProcessor `ValidateXML`
+  (`schema.url`) are loaded like the URLs of `GenerateFileResource`: only with
+  http(s), only from hosts listed in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+  (no host by default), with the HTTP settings of TYPO3 and with a check of
+  every redirect. Other URLs stop the task (exception code 1795400203 or
+  1795400204). Configurations which load data or schemas from a URL need the
+  host (and a port other than the default) in `allowedHosts`, see
+  [URLs](Documentation/Components/PreProcessors/GENERATE_FILE.md#urls)
+
 ## 3.3.2 - 2026-11-30
 
 ### Security
