@@ -47,6 +47,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   the task (exception code 1795400201 or 1795400202). Configurations which
   read files from other directories (e.g. from an extension) need these
   directories in `fileSourceDirectories`; the list replaces the default list.
+* The template of `DataTargetXMLStream` (`template`) is read only from the
+  directories in `fileSourceDirectories` with the same rules (also for `EXT:`
+  paths). A template which is not allowed stops the task (exception code
+  1795400201 or 1795400202); configurations with a template in another
+  directory need this directory in `fileSourceDirectories`, see
+  [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#template)
 * `DataSourceXML` parses its XML without network access and without loading
   external entities or DTDs, independent of the defaults of libxml
 

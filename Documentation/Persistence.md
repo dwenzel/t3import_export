@@ -18,4 +18,4 @@ Please see [Overview](./OVERVIEW.md) for the general application flow and detail
     * [DataTargetCSV](./Persistence/DataTargetCSV.md)
     * DataTargetFileStream
     * DataTargetRepository
-    * DataTargetXMLStream
+    * [DataTargetXMLStream](./Persistence/DataTargetXMLStream.md)

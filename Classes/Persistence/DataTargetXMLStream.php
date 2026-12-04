@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 
 class DataTargetXMLStream extends DataTargetFileStream
@@ -204,14 +205,19 @@ class DataTargetXMLStream extends DataTargetFileStream
     }
 
     /**
+     * Real path of the template. Templates are read only from the directories in
+     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+     * (see `FileSourceGuard`), also for `EXT:` paths.
+     *
      * @param array $configuration
      * @return string
+     * @throws InvalidArgumentException if the template path is not allowed
      */
     protected function getAbsTemplatePath($configuration)
     {
         $path = '';
         if (!empty($configuration['template'])) {
-            $path = GeneralUtility::getFileAbsFileName($configuration['template']);
+            $path = (new FileSourceGuard())->resolveConfiguredFile((string)$configuration['template']);
         }
 
         return $path;
@@ -224,7 +230,7 @@ class DataTargetXMLStream extends DataTargetFileStream
     protected function existTemplate($configuration)
     {
         $path = $this->getAbsTemplatePath($configuration);
-        if (!empty($path) && file_exists($path)) {
+        if (!empty($path) && is_file($path)) {
             return true;
         }
 
