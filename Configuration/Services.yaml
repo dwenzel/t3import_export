@@ -7,6 +7,33 @@ services:
   CPSIT\T3importExport\:
     resource: '../Classes/*'
 
+  # The factories create the components with makeInstance(), which gets
+  # only public services from the container; only the container calls the
+  # inject*() methods. Components with inject*() methods are public and not
+  # shared, so that each makeInstance() returns a new instance (#254).
+  CPSIT\T3importExport\Component\Finisher\ClearCache:
+    public: true
+    shared: false
+
+  CPSIT\T3importExport\Component\Finisher\MoveFile:
+    public: true
+    shared: false
+
+  CPSIT\T3importExport\Component\Finisher\WriteFile:
+    public: true
+    shared: false
+
+  CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource:
+    public: true
+    shared: false
+    arguments:
+      # set from the configuration (storageId)
+      $resourceStorage: null
+
+  CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile:
+    public: true
+    shared: false
+
   CPSIT\T3importExport\Command\ImportSetCommand:
     tags:
       - name: 'console.command'
