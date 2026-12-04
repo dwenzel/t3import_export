@@ -145,8 +145,8 @@ services:
       public: true
     CPSIT\T3importExport\Component\PostProcessor\GenerateFileReference:
       public: true
-    # Public, so that Typo3Instantiator (makeInstance) gets them with their
-    # dependencies
+    # All components are public, so that Typo3Instantiator (makeInstance)
+    # gets them with their dependencies (test: ComponentIdentifierTest)
     CPSIT\T3importExport\Component\Converter\ArrayToDomainObject:
       public: true
     CPSIT\T3importExport\Component\Converter\ArrayToXMLStream:
@@ -170,6 +170,17 @@ services:
     CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile:
       public: true
     CPSIT\T3importExport\Persistence\DataSourceDynamicRepository:
+      public: true
+    # deprecated components
+    CPSIT\T3importExport\Component\Finisher\ValidateXML:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\ValidateXML:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\XMLMapper:
+      public: true
+    CPSIT\T3importExport\Persistence\DataSourceDummy:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetDummy:
       public: true
     CPSIT\T3importExport\Persistence\DataTargetRepository:
       public: true

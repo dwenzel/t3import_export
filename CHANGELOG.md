@@ -69,10 +69,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `Persistence\DataTargetQueue`) can be configured by class name. Before,
   their service definitions were private, and creating them failed with an
   `ArgumentCountError`.
-* All components of the extension with an identifier are public services.
-  Private ones were created by `makeInstance()` without their dependencies:
-  e.g. `ArrayToXMLStream` failed with an error, `DataTargetXMLStream` and
-  `DataTargetFileStream` with an `ArgumentCountError` (found by the test of
+* All components of the extension, including the deprecated ones, are
+  public services. Private ones were created by `makeInstance()` without
+  their dependencies: `DeleteFromTable`, `InsertMultiple`,
+  `DataTargetFileStream` and `DataTargetXMLStream` failed with an
+  `ArgumentCountError` when the task was created, `ArrayToXMLStream` failed
+  in `isConfigurationValid()`, and `ClearCache` and `GenerateUploadFile`
+  had no dependencies and failed when they were run (found by the test of
   the example configurations,
   [#231](https://github.com/dwenzel/t3import_export/issues/231))
 
