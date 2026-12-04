@@ -20,7 +20,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   (`#[AsComponent]`) when the container is built; see
   [Components](Documentation/COMPONENT.md#identifiers)
   ([#229](https://github.com/dwenzel/t3import_export/issues/229))
-
+* `ComponentRegistry` of the core is a public service, also as
+  `ComponentRegistryInterface` and `ComponentIdentifierRegistryInterface`,
+  e.g. to list the registered identifiers
 * `DataTargetDB` accepts the options `mode` (`upsert`, `update-only`) and
   `targetIdField` of `DataTargetDBAL` of the core
 * The queue repository is also registered as
@@ -49,6 +51,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * The services of the core are loaded without `Schema/`
 * The components of the core are public and not shared services, defined in
   `Configuration/Services.php`; each task gets its own instance
+
+### Fixed
+
+* The queue classes of the core (`Persistence\DataSourceQueue`,
+  `Persistence\DataTargetQueue`) can be configured by class name. Before,
+  their service definitions were private, and creating them failed with an
+  `ArgumentCountError`.
 
 ## 4.0.1 - 2026-12-02
 

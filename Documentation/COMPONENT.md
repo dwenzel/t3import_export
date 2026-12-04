@@ -72,12 +72,31 @@ documentation of the core). The components of the extension:
 
 The classes are in the namespace `CPSIT\T3importExport\`. Adapters on
 components of the core (`DataSourceDB`, `DataTargetDB`, `DataSourceQueue`,
-`DataTargetQueue`) and deprecated classes have no identifier; use their
-class names, or the identifiers of the core components they adapt.
+`DataTargetQueue`) and deprecated classes have no identifier; reference
+them by class name.
+
+The TYPO3 database adapters `DataSourceDB` and `DataTargetDB` are not the
+same as the core components `source.database@1` and `target.database@1`
+(`DataSourceDBAL`, `DataTargetDBAL`), which have other defaults and options:
+
+* the default `idField` of `DataTargetDBAL` is `id`, the one of `DataTargetDB`
+  `uid`;
+* the core uses the connection `default` unless `connection` is set; the
+  adapters use the connection of the table mapping of TYPO3;
+* only the adapters accept the options of earlier versions (e.g. SQL
+  strings in `DataSourceDB`, `unsetKeys` and `skip` in `DataTargetDB`),
+  records with `__identity`, and convert values to the types of their
+  columns.
+
+The identifiers of the extension have no vendor segment
+(`<role>.<name>@<major>`). Such identifiers are coordinated with the core:
+they are reserved for the core and for packages maintained together with
+it.
 
 Own components get an identifier with the attribute `#[AsComponent]` of the
-core, e.g. `#[AsComponent('processor.acme.my-processor@1')]` (with a vendor
-segment, so that it does not collide with other packages). The attribute
+core. Other extensions and packages must use a vendor segment, e.g.
+`#[AsComponent('processor.acme.my-processor@1')]`, so that their
+identifiers do not collide with others. The attribute
 works for classes that are services of the TYPO3 container with
 `autoconfigure: true` (the default in `Services.yaml` of most extensions).
 An identifier that is registered twice fails when the container is built.
