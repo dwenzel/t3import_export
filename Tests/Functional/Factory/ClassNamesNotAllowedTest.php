@@ -6,8 +6,11 @@ namespace CPSIT\T3importExport\Tests\Functional\Factory;
 
 use Acme\TestComponents\PrefixPreProcessor;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
+use CPSIT\ImportExportCore\Factory\ComponentIdentifierRegistryInterface;
 use CPSIT\ImportExportCore\Factory\ComponentRegistry;
+use CPSIT\ImportExportCore\Factory\ComponentRegistryInterface;
 use CPSIT\ImportExportCore\Factory\TransferTaskFactory;
+use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\ImportExportCore\Processor\SetValuesPreProcessor;
 use CPSIT\T3importExport\Component\Finisher\ClearCache;
 use CPSIT\T3importExport\Component\PreProcessor\LookUpDB;
@@ -133,5 +136,24 @@ class ClassNamesNotAllowedTest extends FunctionalTestCase
             'source' => ['class' => 'DataSourceDB', 'config' => ['table' => 'pages']],
             'target' => ['class' => DataTargetDB::class, 'config' => ['table' => 'pages']],
         ]);
+    }
+
+    /**
+     * The registry created by the factory is one instance under its service
+     * ID and both aliases.
+     */
+    #[Test]
+    public function registryAndItsAliasesAreTheSameInstance(): void
+    {
+        $container = $this->getContainer();
+        $registry = $container->get(ComponentRegistry::class);
+
+        self::assertSame($registry, $container->get(ComponentRegistryInterface::class));
+        self::assertSame($registry, $container->get(ComponentIdentifierRegistryInterface::class));
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(ComponentRegistry::CLASS_NAMES_NOT_ALLOWED_EXCEPTION_CODE);
+        $container->get(ComponentIdentifierRegistryInterface::class)
+            ->resolve(DataTargetInterface::class, DataTargetDB::class);
     }
 }
