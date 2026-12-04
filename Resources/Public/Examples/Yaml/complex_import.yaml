@@ -10,21 +10,21 @@ import:
         This task demonstrates multiple component types in action.
 
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceXML"
+        component: source.xml@1
         config:
           file: "fileadmin/imports/news_feed.xml"
           element: "item"
 
       initializers:
         10:
-          class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+          component: initializer.truncate-tables@1
           config:
             tables: "tx_news_domain_model_news"
             disable: 0
 
       preProcessors:
         10:
-          class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+          component: processor.value-rules@1
           config:
             rules:
               - {rule: copy, field: teaser, from: description}
@@ -33,18 +33,18 @@ import:
 
         20:
           # parses the date with strtotime()
-          class: "CPSIT\\ImportExportCore\\Processor\\StringToTimePreProcessor"
+          component: processor.string-to-time@1
           config:
             fields: "datetime"
 
         30:
-          class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+          component: processor.set-values@1
           config:
             values:
               pid: 42
 
         40:
-          class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
+          component: processor.lookup-db@1
           config:
             select:
               table: "sys_category"
@@ -62,13 +62,13 @@ import:
 
       converters:
         10:
-          class: "CPSIT\\T3importExport\\Component\\Converter\\ArrayToDomainObject"
+          component: converter.domain-object@1
           config:
             targetClass: "GeorgRinger\\News\\Domain\\Model\\News"
 
       postProcessors:
         10:
-          class: "CPSIT\\T3importExport\\Component\\PostProcessor\\GenerateFileReference"
+          component: post-processor.file-reference@1
           config:
             # uid of an existing sys_file record
             sourceField: "image"
@@ -80,7 +80,7 @@ import:
           # makes the news a translation of the news whose uid is in the
           # field "parent_uid" of the record (domain objects only; use
           # SetL10nParent for array records)
-          class: "CPSIT\\T3importExport\\Component\\PostProcessor\\TranslateObject"
+          component: post-processor.translate-object@1
           config:
             parentField: "parent_uid"
             language: 1
@@ -89,18 +89,18 @@ import:
               expression: "(record['parent_uid'] ?? '') == ''"
 
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetRepository"
+        component: target.extbase-repository@1
         config:
           targetClass: "GeorgRinger\\News\\Domain\\Model\\News"
 
       finishers:
         10:
-          class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+          component: finisher.clear-cache@1
           config:
             pages: "42,43"
 
         20:
-          class: "CPSIT\\ImportExportCore\\File\\ValidateXMLFinisher"
+          component: finisher.validate-xml@1
           config:
             file: "fileadmin/imports/news_feed.xml"
             schema:

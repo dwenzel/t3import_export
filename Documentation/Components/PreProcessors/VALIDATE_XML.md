@@ -1,6 +1,10 @@
 ValidateXMLPreProcessor
 =======================
 
+| Identifier | Class |
+|---|---|
+| `processor.validate-xml@1` | `CPSIT\ImportExportCore\Processor\ValidateXMLPreProcessor` |
+
 Checks that fields of a record hold well-formed XML and, with `schema`, that
 the XML is valid against an XML schema (XSD).
 
@@ -15,7 +19,7 @@ since 4.0 and will be removed in 5.0, see
 ```yaml
 preProcessors:
   10:
-    class: "CPSIT\\ImportExportCore\\Processor\\ValidateXMLPreProcessor"
+    component: processor.validate-xml@1
     config:
       fields: "body,teaser"
       identifier: "id"

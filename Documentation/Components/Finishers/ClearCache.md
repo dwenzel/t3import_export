@@ -1,5 +1,10 @@
 Finisher ClearCache
 ===================
+
+| Identifier | Class |
+|---|---|
+| `finisher.clear-cache@1` | `CPSIT\T3importExport\Component\Finisher\ClearCache` |
+
 Clears caches.
 Currently only _all_, and _pages_ cache are supported. Arbitrary caches or cache groups are not supported yet.
 **Note**: Nothing will be done, if the result is empty.
@@ -15,7 +20,7 @@ import:
     example:
       # [...]
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+        - component: finisher.clear-cache@1
           config:
             all: 1
 ```
@@ -28,7 +33,7 @@ import:
     example:
       # [...]
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+        - component: finisher.clear-cache@1
           config:
             pages: '1,3,5'
 ```
@@ -41,7 +46,7 @@ import:
     example:
       # [...]
       finishers:
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\ClearCache"
+        - component: finisher.clear-cache@1
           config:
             classes:
               NameSpaced\ClassName\OfResult:

@@ -1,13 +1,17 @@
 PostProcessor TranslateObject
 =============================
 
+| Identifier | Class |
+|---|---|
+| `post-processor.translate-object@1` | `CPSIT\T3importExport\Component\PostProcessor\TranslateObject` |
+
 Makes the converted domain object a translation of an existing record.
 
 ### Configuration Example
 
 ```yaml
 postProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PostProcessor\\TranslateObject"
+  - component: post-processor.translate-object@1
     config:
       parentField: "parent_import_id"   # field of the source record with the parent's uid
       language: 1                       # language uid of the translation

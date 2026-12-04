@@ -1,6 +1,10 @@
 ValidateXMLFinisher
 ===================
 
+| Identifier | Class |
+|---|---|
+| `finisher.validate-xml@1` | `CPSIT\ImportExportCore\File\ValidateXMLFinisher` |
+
 Validates an XML file after the task, e.g. the file written by the target,
 and optionally against an XML schema (XSD). The finisher does **not** stop
 the task or change the file if the validation fails. Instead a message is
@@ -22,7 +26,7 @@ import:
     exampleTask:
       finishers:
         10:
-          class: "CPSIT\\ImportExportCore\\File\\ValidateXMLFinisher"
+          component: finisher.validate-xml@1
           config:
             file: fileadmin/foo/bar/Export.xml
             schema:
@@ -39,7 +43,7 @@ import:
     exampleTask:
       finishers:
         10:
-          class: "CPSIT\\ImportExportCore\\File\\ValidateXMLFinisher"
+          component: finisher.validate-xml@1
           config:
             url: https://typo3.org/xml-feeds/rss.xml
 ```

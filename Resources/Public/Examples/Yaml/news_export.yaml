@@ -22,7 +22,7 @@ export:
 
       preProcessors:
         10:
-          class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+          component: processor.value-rules@1
           config:
             rules:
               - {rule: copy, field: pubDate, from: datetime}
@@ -31,14 +31,14 @@ export:
       converters:
         10:
           # converts each record into an XML element <item>
-          class: "CPSIT\\T3importExport\\Component\\Converter\\ArrayToXMLStream"
+          component: converter.xml-stream@1
           config:
             targetClass: "CPSIT\\ImportExportCore\\Domain\\Model\\DataStream"
             nodeName: "item"
 
       target:
         # writes the elements into a temporary file with the root element <feed>
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetXMLStream"
+        component: target.xml-stream@1
         config:
           output: "file"
           rootNodeName: "feed"
@@ -46,7 +46,7 @@ export:
       finishers:
         # stores the temporary file as fileadmin/exports/news_feed.xml (storage 1)
         10:
-          class: "CPSIT\\T3importExport\\Component\\Finisher\\WriteFile"
+          component: finisher.write-file@1
           config:
             target:
               name: "news_feed.xml"
@@ -54,7 +54,7 @@ export:
               conflictMode: "replace"
 
         20:
-          class: "CPSIT\\ImportExportCore\\File\\ValidateXMLFinisher"
+          component: finisher.validate-xml@1
           config:
             file: "fileadmin/exports/news_feed.xml"
             schema:
@@ -65,7 +65,7 @@ export:
         # In the backend module, the finisher DownloadFileStream can send the
         # temporary file to the browser instead of WriteFile:
         # 10:
-        #   class: "CPSIT\\T3importExport\\Component\\Finisher\\DownloadFileStream"
+        #   component: finisher.download-file@1
         #   config:
         #     type: "application/xml"
         #     filename: "news_feed"

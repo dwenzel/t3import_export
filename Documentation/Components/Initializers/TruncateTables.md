@@ -1,13 +1,17 @@
 TruncateTables
 ==============
 
+| Identifier | Class |
+|---|---|
+| `initializer.truncate-tables@1` | `CPSIT\T3importExport\Component\Initializer\TruncateTables` |
+
 Truncates (empties) database tables.
 
 ## Configuration
 
 ### required
 
-* **class** fully qualified class name, i.e. *CPSIT\T3importExport\Component\Initializer\TruncateTables*
+* **component** (or **class**) identifier `initializer.truncate-tables@1` or class name *CPSIT\T3importExport\Component\Initializer\TruncateTables*
 * **config.tables** comma separated list of table names
     All tables will be truncated.
 
@@ -29,7 +33,7 @@ import:
   tasks:
     exampleTask:
       initializers:
-        - class: "CPSIT\\T3importExport\\Component\\Initializer\\TruncateTables"
+        - component: initializer.truncate-tables@1
           config:
             # initializer is disabled if the expression is true
             disable:

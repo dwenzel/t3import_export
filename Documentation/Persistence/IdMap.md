@@ -57,7 +57,7 @@ Updates records written by an earlier run: sets the target ID of the source
 record in `targetIdField`. If there is no mapping, `targetIdField` is
 removed, so the target inserts the record.
 
-* **class**: `CPSIT\ImportExportCore\State\Component\TargetIdPreProcessor`
+* **component**: `processor.target-id@1` (or **class**: `CPSIT\ImportExportCore\State\Component\TargetIdPreProcessor`)
 * **key in the task**: `preProcessors`
 
 | Option | Type | Default | Description |
@@ -80,7 +80,7 @@ ResolveReferencePreProcessor
 Replaces source IDs in a field with the target IDs of the ID map, e.g. the
 parent of a record or the categories of a record imported by another task.
 
-* **class**: `CPSIT\ImportExportCore\State\Component\ResolveReferencePreProcessor`
+* **component**: `processor.resolve-reference@1` (or **class**: `CPSIT\ImportExportCore\State\Component\ResolveReferencePreProcessor`)
 * **key in the task**: `preProcessors`
 
 | Option | Type | Default | Description |
@@ -99,7 +99,7 @@ Skips records that were written before and did not change since: the ID map
 holds a mapping for the source ID, and its checksum equals the checksum of
 the record after the pre-processors.
 
-* **class**: `CPSIT\ImportExportCore\State\Component\UnchangedRecordFilter`
+* **component**: `filter.unchanged@1` (or **class**: `CPSIT\ImportExportCore\State\Component\UnchangedRecordFilter`)
 * **key in the task**: `filters`
 
 | Option | Type | Default | Description |
@@ -142,14 +142,14 @@ tasks:
       targetIdField: __identity
     preProcessors:
       10:
-        class: CPSIT\ImportExportCore\State\Component\TargetIdPreProcessor
+        component: processor.target-id@1
         config:
           namespace: legacy_pages
           sourceIdField: uid
           targetIdField: __identity
     filters:
       10:
-        class: CPSIT\ImportExportCore\State\Component\UnchangedRecordFilter
+        component: filter.unchanged@1
         config:
           namespace: legacy_pages
           sourceIdField: uid
@@ -173,18 +173,18 @@ tasks:
       targetIdField: __identity
     preProcessors:
       10:
-        class: CPSIT\ImportExportCore\Processor\ValueRulesPreProcessor
+        component: processor.value-rules@1
         config:
           rules:
             - {rule: rename, field: title, from: header}
             - {rule: rename, field: parent, from: pid}
       20:
-        class: CPSIT\ImportExportCore\State\Component\ResolveReferencePreProcessor
+        component: processor.resolve-reference@1
         config:
           field: parent
           namespace: legacy_pages
       30:
-        class: CPSIT\ImportExportCore\State\Component\TargetIdPreProcessor
+        component: processor.target-id@1
         config:
           namespace: legacy_content
           sourceIdField: uid

@@ -141,13 +141,13 @@ import:
       label: "News Import"
       description: "Import news from CSV file"
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/news.csv"
           delimiter: ","
           enclosure: "\""
       preProcessors:
-        - class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+        - component: processor.value-rules@1
           config:
             rules:
               - {rule: copy, field: headline, from: title}
@@ -157,6 +157,11 @@ import:
         config:
           table: "tx_news_domain_model_news"
 ```
+
+Components are referenced by identifiers such as `source.csv@1` in
+`component`; a class name works as well (`class` is a synonym of
+`component`). The TYPO3 database adapter `DataTargetDB` has no identifier
+and is referenced by class name. See [Identifiers](./COMPONENT.md#identifiers).
 
 ### 3. Execution
 
@@ -217,10 +222,10 @@ import:
       label: "Task Label"
       description: "Task Description"
       source:
-        class: "SourceClass"
+        component: "source identifier or class name"
         config: {}
       target:
-        class: "TargetClass"
+        component: "target identifier or class name"
         config: {}
       # Optional components
       initializers: []
@@ -342,12 +347,12 @@ import:
   tasks:
     productImport:
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "fileadmin/imports/products.csv"
           delimiter: ";"
       preProcessors:
-        - class: "CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor"
+        - component: processor.value-rules@1
           config:
             rules:
               - {rule: copy, field: product_name, from: name}
@@ -373,24 +378,24 @@ export:
             deleted: 0
       converters:
         # converts each record into an XML element <item>
-        - class: "CPSIT\\T3importExport\\Component\\Converter\\ArrayToXMLStream"
+        - component: converter.xml-stream@1
           config:
             targetClass: "CPSIT\\ImportExportCore\\Domain\\Model\\DataStream"
             nodeName: "item"
       target:
-        class: "CPSIT\\T3importExport\\Persistence\\DataTargetXMLStream"
+        component: target.xml-stream@1
         config:
           output: file            # write to a temporary file
           rootNodeName: "news"
       finishers:
         # store the temporary file as fileadmin/exports/news.xml
-        - class: "CPSIT\\T3importExport\\Component\\Finisher\\WriteFile"
+        - component: finisher.write-file@1
           config:
             target:
               name: "news.xml"
               directory: "exports"
               conflictMode: replace
-        - class: "CPSIT\\ImportExportCore\\File\\ValidateXMLFinisher"
+        - component: finisher.validate-xml@1
           config:
             file: "fileadmin/exports/news.xml"
             schema:

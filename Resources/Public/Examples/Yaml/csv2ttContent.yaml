@@ -10,12 +10,12 @@ import:
         In order to validate the import please adapt the target page id to an existing value.
 
       source:
-        class: "CPSIT\\ImportExportCore\\File\\DataSourceCSV"
+        component: source.csv@1
         config:
           file: "EXT:t3import_export/Resources/Public/Examples/CSV/csv2ttContent.csv"
 
       preProcessors:
-        - class: "CPSIT\\ImportExportCore\\Processor\\SetValuesPreProcessor"
+        - component: processor.set-values@1
           config:
             values:
               # target page id

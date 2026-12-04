@@ -1,5 +1,10 @@
 EvaluateExpressionsPreProcessor
 ===============================
+
+| Identifier | Class |
+|---|---|
+| `processor.evaluate-expressions@1` | `CPSIT\ImportExportCore\Processor\EvaluateExpressionsPreProcessor` |
+
 Sets fields of the record from expressions. The pre-processor is part of
 `cpsit/import-export-core`; it replaces `EvaluateExpressions` of this extension
 since version 4.0. The expressions are evaluated with
@@ -12,8 +17,8 @@ expressions of the same pre-processor.
 ## Configuration
 
 ### Required
-* **class** *string*
-  fully qualified class name
+* **component** (or **class**) *string*
+  identifier `processor.evaluate-expressions@1` or class name
   *CPSIT\ImportExportCore\Processor\EvaluateExpressionsPreProcessor*
 
 * **config.fields** *array*
@@ -39,7 +44,7 @@ functions are available:
 ```yaml
 preProcessors:
   10:
-    class: 'CPSIT\ImportExportCore\Processor\EvaluateExpressionsPreProcessor'
+    component: processor.evaluate-expressions@1
     config:
       fields:
         teaser: "record['teaser'] ?: record['abstract']"

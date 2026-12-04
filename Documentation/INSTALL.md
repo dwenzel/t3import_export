@@ -115,9 +115,9 @@ import:
     test:
       label: "Installation Test"
       source:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataSource"
+        component: source.null@1
       target:
-        class: "CPSIT\\ImportExportCore\\Persistence\\NullDataTarget"
+        component: target.null@1
 ```
 
 Execute test task:

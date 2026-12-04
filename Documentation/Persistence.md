@@ -60,7 +60,7 @@ apply to them as well, as they did before 4.0.
 
 ```yaml
 source:
-  class: CPSIT\ImportExportCore\Dbal\DataSourceDBAL
+  component: source.database@1
   config:
     table: tx_myext_legacy_record
     connection: Legacy
@@ -68,7 +68,7 @@ source:
       deleted: 0
     cursorField: uid
 target:
-  class: CPSIT\ImportExportCore\Dbal\DataTargetDBAL
+  component: target.database@1
   config:
     table: tx_myext_record
     key: [import_id]

@@ -1,5 +1,10 @@
 LookUpDB
 ========
+
+| Identifier | Class |
+|---|---|
+| `processor.lookup-db@1` | `CPSIT\T3importExport\Component\PreProcessor\LookUpDB` |
+
 The LookUpDB PreProcessor gets a value from the source record, creates a sql
 lookup query and sets a new value based on the lookup result to the processed
 record.
@@ -8,7 +13,7 @@ record.
 ### Example
 ```yaml
 preProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
+  - component: processor.lookup-db@1
     config:
       # the field of the processed record that gets the result
       targetField: target_fieldname
@@ -73,7 +78,7 @@ of each value.
 
 ```yaml
 preProcessors:
-  - class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
+  - component: processor.lookup-db@1
     config:
       targetField: categories
       select:

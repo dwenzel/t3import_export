@@ -4,7 +4,7 @@ DataSourceCSV
 Reads records from a CSV file, one record per row. Since 4.0 the source of
 `cpsit/import-export-core` is used:
 
-* **class**: `CPSIT\ImportExportCore\File\DataSourceCSV`
+* **component**: `source.csv@1` (or **class**: `CPSIT\ImportExportCore\File\DataSourceCSV`)
 * Options: [core reference](https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Components.md#datasourcecsv)
 
 The file is read row by row, so large files are not held in memory, see
@@ -29,7 +29,7 @@ The file is read row by row, so large files are not held in memory, see
 
 ```yaml
 source:
-  class: 'CPSIT\ImportExportCore\File\DataSourceCSV'
+  component: source.csv@1
   config:
     file: 'fileadmin/import/news.csv'
     fields: 'title,teaser,date'
