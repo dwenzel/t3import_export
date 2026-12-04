@@ -61,7 +61,9 @@ class HttpResourceLoaderTest extends FunctionalTestCase
     #[Test]
     public function resourceAccessOfTheContainerLoadsUrlFromAllowedHost(): void
     {
+        self::assertTrue($this->getContainer()->has(ResourceAccess::class), 'ResourceAccess is not a public service');
         $resourceAccess = GeneralUtility::makeInstance(ResourceAccess::class);
+        self::assertSame($this->getContainer()->get(ResourceAccess::class), $resourceAccess);
 
         self::assertSame(self::CONTENTS, $resourceAccess->load(self::ALLOWED_URL));
         self::assertCount(1, $this->requests);
@@ -72,6 +74,8 @@ class HttpResourceLoaderTest extends FunctionalTestCase
     public function resourceAccessWithoutLoaderLoadsUrlFromAllowedHost(): void
     {
         self::assertSame(self::CONTENTS, (new ResourceAccess())->load(self::ALLOWED_URL));
+        self::assertCount(1, $this->requests);
+        self::assertSame(self::ALLOWED_URL, (string)$this->requests[0]['request']->getUri());
     }
 
     #[Test]
