@@ -27,7 +27,11 @@ the core, e.g. table and column names and `disable`, are referenced from
 
 A schema describes the `config` map of a component, after all configuration
 files are merged. Options at the top level set to `~` (`null`) count as not
-set. Use the closed schema to check a configuration: an unknown option, e.g.
+set, as in the core. Nested options set to `~` are validated like any other
+value and are errors where the schema expects another type, e.g.
+`target: {name: a.xml, storage: ~}` of `finisher.write-file@1`, although
+some components treat them as not set; remove such options instead. Use the
+closed schema to check a configuration: an unknown option, e.g.
 a misspelled one, is an error, although the components ignore unknown
 options. Nested maps allow no other keys in both schemas.
 
@@ -38,7 +42,10 @@ The schemas of the extension use the `$id`s of the core,
 extension have no vendor segment and are coordinated with the core, so an
 identifier names one component and one schema in both packages. The schema
 registry of the core maps such files to their identifiers without further
-registration (`ComponentSchemaRegistry::addDirectory()`).
+registration (`ComponentSchemaRegistry::addDirectory()`). The schemas of
+the core contain none of these `$id`s (checked by a test). If a component
+of the extension moves into the core, the core ships its schema and the
+extension removes its own, so that each `$id` is defined once.
 
 Other extensions and packages use identifiers with a vendor segment and
 `$id`s of their own, which they map to their identifiers with
@@ -60,11 +67,30 @@ or a directory in it exists, or that a table exists. They are named in the
 descriptions of the schemas and checked by the components when the task is
 created or run.
 
-In some places the schemas are stricter than the components: e.g. `where`
-of `initializer.delete-from-table@1` must not be empty (the component
-accepts `''`, which deletes all rows), `flush` of the stream targets accepts
-only `true`, `1` and `'1'` (the components flush if the option is set at
-all), and unknown keys in nested maps are errors.
+In some places the schemas are stricter than the components:
+
+* `where` of `initializer.delete-from-table@1` must not be empty; the
+  component accepts `''`, which deletes all rows.
+* `flush` of the stream targets accepts only `true`, `1` and `'1'`; the
+  components flush if the option is set at all, also with `false`.
+* Options read as booleans accept `true`, `false`, `1`, `0`, `'1'` and
+  `'0'`; the components also accept other values, e.g. `'true'` or `'yes'`
+  (read as true).
+* `types` of `initializer.update-table@1` accepts only `int`, `bool` and
+  `null`; the component binds other values as strings.
+* The names in `constraints` of `source.extbase-repository@1` are accepted
+  in lower case, upper case (`AND`, `OR`, `NOT`) or camel case
+  (`greaterThan`); the component compares them without case, e.g. also
+  `Equals`.
+* `children.<property>: ~` of `post-processor.set-hidden-properties@1` is
+  an error; the component ignores it.
+* Keys that the components ignore in nested maps are errors, e.g.
+  `parameterType` in `select.where.AND` of `processor.lookup-db@1`.
+* IDs that the components split with `GeneralUtility::intExplode()` must be
+  strings: `pages` of `finisher.clear-cache@1` and `storagePids` of
+  `source.extbase-repository@1`, e.g. `pages: '5'`. An integer fails in the
+  component with a `TypeError`. Values of `rootAttributes` of
+  `target.xml-stream@1` must be strings as well.
 
 ## Schema registry
 
@@ -107,7 +133,7 @@ merged as when the tasks are run.
 | Option | Description |
 |---|---|
 | `--yaml-config`, `-y` | YAML file merged over the loaded configuration, as with the import and export commands; can be repeated |
-| `--task`, `-t` | only the task with this identifier (import and export); can be repeated |
+| `--task`, `-t` | only the task with this identifier (import and export); can be repeated. An identifier without task is an error |
 | `-v` | also lists the components without errors |
 
 For each component, the class is resolved as when the task is created
@@ -133,9 +159,14 @@ identifier of the class. The output lists per component:
          notice.
 ```
 
-Exit codes: `0` if no errors were found, `1` with errors, `2` if the check
-could not be done (without `opis/json-schema`, or a file of `--yaml-config`
-cannot be loaded).
+Exit codes: `0` if no errors were found, `1` with errors (also for an
+identifier of `--task` without task, if other tasks were checked), `2` if
+nothing was checked: no tasks found (none of the identifiers of `--task`),
+no `opis/json-schema`, or a file of `--yaml-config` that cannot be loaded.
+
+The command does not check the keys of a task or of a component entry,
+e.g. a misspelled `confg:` or `preProcesors:`; their content is not
+checked then.
 
 The command checks the schemas only. Rules of the components that the
 schemas do not express are checked when the task is created, e.g. with
