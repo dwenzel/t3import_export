@@ -44,9 +44,11 @@ idMap:
   cannot refer to another record of the same batch through the ID map. Use a
   second task for such references, e.g. the parent of a record of the same
   table.
-* `DataTargetDB` has no `uid` for a record skipped by `skip`; with `idMap`,
-  such a record fails the task (`LogicException`, code 1796600002), see
-  [DataTargetDB](./DataTargetDB.md#records). Use `disable` instead.
+* Records that the target did not write (`persist()` returns `false`, e.g.
+  a record skipped by `skip` of `DataTargetDB`) get no mapping and are
+  counted as skipped (core 0.8). Before, `skip` failed the task with a
+  `LogicException` (code 1796600002), see
+  [DataTargetDB](./DataTargetDB.md#records).
 
 TargetIdPreProcessor
 --------------------

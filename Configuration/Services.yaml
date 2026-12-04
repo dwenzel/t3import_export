@@ -114,6 +114,10 @@ services:
       public: true
       factory: ['@CPSIT\T3importExport\Dbal\QueueRepositoryFactory', 'create']
     CPSIT\ImportExportCore\Queue\QueueRepositoryInterface: '@CPSIT\ImportExportCore\Dbal\Queue\DbalQueueRepository'
+    # The repository completes only items of its own claim and releases
+    # items that a failed run did not read (core 0.8)
+    CPSIT\ImportExportCore\Queue\ClaimAwareQueueRepositoryInterface: '@CPSIT\ImportExportCore\Dbal\Queue\DbalQueueRepository'
+    CPSIT\ImportExportCore\Queue\ClaimReleasingQueueRepositoryInterface: '@CPSIT\ImportExportCore\Dbal\Queue\DbalQueueRepository'
     CPSIT\T3importExport\Dbal\QueueStatusReader:
       public: true
 

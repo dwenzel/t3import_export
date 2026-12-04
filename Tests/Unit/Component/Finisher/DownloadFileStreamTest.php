@@ -53,25 +53,25 @@ class DownloadFileStreamTest extends TestCase
     }
 
     #[Test]
-    public function processReturnsFalseIfResultIsNoTaskResult(): void
+    public function processReturnsTrueIfResultIsNoTaskResult(): void
     {
         $subject = $this->createSubject();
         $records = [];
         $result = ['foo'];
 
-        self::assertFalse($subject->process([], $records, $result));
+        self::assertTrue($subject->process([], $records, $result));
         self::assertSame([], $subject->headers);
     }
 
     #[Test]
-    public function processReturnsFalseIfInfoIsNoFileInfo(): void
+    public function processReturnsTrueIfInfoIsNoFileInfo(): void
     {
         $subject = $this->createSubject();
         $records = [];
         $result = new TaskResult();
         $result->setInfo($this->file);
 
-        self::assertFalse($subject->process([], $records, $result));
+        self::assertTrue($subject->process([], $records, $result));
         self::assertSame([], $subject->headers);
     }
 
@@ -150,25 +150,25 @@ class DownloadFileStreamTest extends TestCase
     }
 
     #[Test]
-    public function processReturnsFalseIfResultHasNoInfo(): void
+    public function processReturnsTrueIfResultHasNoInfo(): void
     {
         $subject = $this->createSubject();
         $records = [];
         $result = new TaskResult();
 
-        self::assertFalse($subject->process([], $records, $result));
+        self::assertTrue($subject->process([], $records, $result));
         self::assertSame([], $subject->headers);
     }
 
     #[Test]
-    public function processReturnsFalseIfFileOfFileInfoDoesNotExist(): void
+    public function processReturnsTrueIfFileOfFileInfoDoesNotExist(): void
     {
         $subject = $this->createSubject();
         $records = [];
         $result = new TaskResult();
         $result->setInfo(new FileInfo($this->file . '.missing'));
 
-        self::assertFalse($subject->process([], $records, $result));
+        self::assertTrue($subject->process([], $records, $result));
         self::assertSame([], $subject->headers);
     }
 }

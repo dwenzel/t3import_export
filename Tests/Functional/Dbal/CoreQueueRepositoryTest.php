@@ -7,6 +7,8 @@ namespace CPSIT\T3importExport\Tests\Functional\Dbal;
 use CPSIT\ImportExportCore\Dbal\Queue\DbalQueueRepository;
 use CPSIT\ImportExportCore\Queue\QueueItem;
 use CPSIT\ImportExportCore\Queue\QueueItemStatus;
+use CPSIT\ImportExportCore\Queue\ClaimAwareQueueRepositoryInterface;
+use CPSIT\ImportExportCore\Queue\ClaimReleasingQueueRepositoryInterface;
 use CPSIT\ImportExportCore\Queue\QueueRepositoryInterface;
 use CPSIT\T3importExport\Dbal\QueueRepositoryFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -77,6 +79,8 @@ class CoreQueueRepositoryTest extends FunctionalTestCase
 
         self::assertInstanceOf(DbalQueueRepository::class, $repository);
         self::assertSame($repository, $this->get(DbalQueueRepository::class));
+        self::assertSame($repository, $this->get(ClaimAwareQueueRepositoryInterface::class));
+        self::assertSame($repository, $this->get(ClaimReleasingQueueRepositoryInterface::class));
         self::assertSame(QueueRepositoryFactory::TABLE, $repository->getTables()[0]->getObjectName()->toString());
     }
 

@@ -19,6 +19,12 @@ Available Finishers:
 You may add your own Finishers. They **must** implement the FinisherInterface
 and **may** inherit from AbstractFinisher.
 
+Since `cpsit/import-export-core` 0.8, a finisher whose `process()` returns
+`false` fails the task (`LegacyFinisherFailedException`, code 1794800004):
+the finishers after it do not run. Return `true` unless the task should
+fail. The finishers of the extension return `true` and log problems as
+messages, e.g. `MoveFile` for a missing source file (error 1509023738).
+
 Finishers are configured as a list below `finishers` of a task (`import.tasks.<task identifier>.finishers` or `export.tasks.<task identifier>.finishers`):
 
 ```yaml

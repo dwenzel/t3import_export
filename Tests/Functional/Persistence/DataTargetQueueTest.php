@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Tests\Functional\Persistence;
 
+use CPSIT\ImportExportCore\Factory\TransferTaskFactory;
+use CPSIT\ImportExportCore\Processor\ValueRulesPreProcessor;
 use CPSIT\ImportExportCore\Queue\QueueItem;
 use CPSIT\ImportExportCore\Queue\QueueItemStatus;
 use CPSIT\T3importExport\Dbal\QueueRepositoryFactory;
+use CPSIT\T3importExport\Persistence\DataSourceDB;
 use CPSIT\T3importExport\Persistence\DataSourceQueue;
 use CPSIT\T3importExport\Persistence\DataTargetQueue;
+use CPSIT\T3importExport\Service\TransferService;
 use CPSIT\T3importExport\Upgrades\LegacyQueueItemConverter;
 use CPSIT\T3importExport\Upgrades\QueueItemMigration;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -125,5 +129,34 @@ class DataTargetQueueTest extends FunctionalTestCase
         $records = $this->get(DataSourceQueue::class)->getRecords(self::CONFIGURATION);
 
         self::assertSame([['data' => 'a'], ['data' => 'b']], iterator_to_array($records, false));
+    }
+
+    /**
+     * Since core 0.8, records that are already in the queue count as skipped
+     * and are not collected in the result (#248).
+     */
+    #[Test]
+    public function recordsAlreadyInTheQueueAreSkippedByATask(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/dataSourceDBPages.csv');
+        $this->get(DataTargetQueue::class)->persist(['data' => 'Root'], self::CONFIGURATION);
+        $task = $this->get(TransferTaskFactory::class)->create('pagesToQueue', [
+            'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'fields' => 'title', 'orderBy' => 'uid', 'limit' => 2]],
+            'preProcessors' => [
+                10 => [
+                    'class' => ValueRulesPreProcessor::class,
+                    'config' => ['rules' => [['rule' => 'rename', 'field' => 'data', 'from' => 'title']]],
+                ],
+            ],
+            'target' => ['class' => DataTargetQueue::class, 'config' => self::CONFIGURATION],
+        ]);
+
+        $records = $this->get(TransferService::class)->run([$task]);
+
+        self::assertSame([['data' => 'Subpage 1']], $records);
+        self::assertSame(['Root', 'Subpage 1'], array_column(array_map(
+            static fn(array $item): array => json_decode($item['data'], true),
+            $this->fetchItems()
+        ), 'data'));
     }
 }

@@ -240,24 +240,24 @@ class WriteFileTest extends TestCase
         );
     }
 
-    public function testProcessReturnsFalseIfResultNotInstanceOfTaskResult(): void
+    public function testProcessReturnsTrueIfResultNotInstanceOfTaskResult(): void
     {
         $result = [];
         $records = [];
 
-        $this->assertFalse(
+        $this->assertTrue(
             $this->subject->process([], $records, $result)
         );
     }
 
-    public function testProcessReturnsFalseIfResultDoesNotContainFileInfo(): void
+    public function testProcessReturnsTrueIfResultDoesNotContainFileInfo(): void
     {
         $this->result->expects($this->once())->method('getInfo')
             ->willReturn(null);
 
         $records = [];
 
-        $this->assertFalse(
+        $this->assertTrue(
             $this->subject->process([], $records, $this->result)
         );
     }

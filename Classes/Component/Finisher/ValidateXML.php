@@ -140,7 +140,8 @@ class ValidateXML extends AbstractFinisher
         if (empty($resource)) {
             $this->logError(1_508_914_547, null, [$configuration]);
 
-            return false;
+            // logged as error; does not fail the task, as before core 0.8
+            return true;
         }
         // included schemas are loaded with the file rules, libxml loads no files or URLs itself
         $schemaLoader = new XmlSchema($this->getResourceAccess());

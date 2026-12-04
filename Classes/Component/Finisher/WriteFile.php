@@ -130,7 +130,8 @@ class WriteFile extends AbstractFinisher implements FinisherInterface
      * @param array $configuration
      * @param array $records
      * @param object|array $result
-     * @return bool Returns false if the result is not a TaskResult or doesn't contain a FileInfo object.
+     * @return bool always true: without a TaskResult with a FileInfo object
+     *   there is nothing to write, which does not fail the task, as before core 0.8
      * @throws ExistingTargetFileNameException
      * @throws ExistingTargetFolderException
      * @throws InsufficientFolderAccessPermissionsException
@@ -144,7 +145,7 @@ class WriteFile extends AbstractFinisher implements FinisherInterface
         if (
             !($result instanceof TaskResult && $result->getInfo() instanceof FileInfo)
         ) {
-            return false;
+            return true;
         }
 
         /** @var FileInfo $fileInfo */

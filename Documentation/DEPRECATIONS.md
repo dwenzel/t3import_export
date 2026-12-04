@@ -10,6 +10,83 @@ Deprecated features write a message to the TYPO3 deprecation log (each message
 once per request). Enable the log in the Install Tool (Settings > Configuration
 Presets > Debug, or `$GLOBALS['TYPO3_CONF_VARS']['LOG']['TYPO3']['CMS']['deprecations']`).
 
+## Unreleased
+
+### Changes of `cpsit/import-export-core` 0.8
+
+The extension requires `cpsit/import-export-core` ^0.8 and
+`symfony/expression-language` ^7.2. The core describes all changes in its
+[UPGRADE.md](https://github.com/CPS-IT/import-export-core/blob/main/UPGRADE.md#080).
+Changes that concern tasks and code of the extension:
+
+* **Records that the target did not write count as skipped**
+  ([core #144](https://github.com/CPS-IT/import-export-core/issues/144)).
+  If `persist()` returns `false`, the record is counted as skipped, not as
+  persisted, is not collected in the result and gets no ID mapping. This
+  changes the counts of tasks, e.g. the number of imported records shown by
+  the backend module and the records returned by `TransferService::run()`:
+  * `DataTargetQueue`: records already in the queue (without `allowUpdate`)
+    and records without a scalar field `data`
+    ([#248](https://github.com/dwenzel/t3import_export/issues/248)). Records
+    set back to new with `allowUpdate` count as persisted.
+  * `DataTargetDB`: records skipped by `skip`. With an ID map, such a record
+    no longer fails the task with the `LogicException` 1796600002.
+  * Targets of other packages that return `false` with another meaning have
+    to return `true` for records they wrote.
+* **A finisher returning `false` fails the task**
+  ([core #168](https://github.com/CPS-IT/import-export-core/issues/168)).
+  The finishers of the extension (legacy `FinisherInterface`) returned
+  `false` in normal operation. They return `true` now, so that tasks keep
+  succeeding as before:
+  * `DownloadFileStream` always returned `false`; now `true`.
+  * `WriteFile` returned `false` if the result has no file info (nothing to
+    write).
+  * `MoveFile` returned `false` if the source file does not exist; it still
+    logs the error 1509023738.
+  * `ValidateXML` (deprecated) returned `false` if the file cannot be
+    loaded; it still logs the error 1508914547.
+
+  Own finishers that return `false` for "nothing to do" have to return
+  `true`; throw an exception to fail the task.
+* **`DataTargetDBAL` has the modes `upsert` and `update-only`**
+  ([core #132](https://github.com/CPS-IT/import-export-core/issues/132)).
+  `DataTargetDB` accepts `mode: update-only` and `targetIdField` of the core,
+  see [DataTargetDB](./Persistence/DataTargetDB.md). Other values of `mode`,
+  which never had an effect (e.g. `mode: insert` in old examples), are
+  ignored as before and write a message to the deprecation log; remove them.
+  The core alone rejects such values since 0.8.
+  `DataTargetDB::persist()` returns `false` for records it did not write in
+  mode `update-only`. Subclasses of `DataTargetDB` get the members of
+  `LoggingTrait` of the core and an `isDisabled()` that calls the one of the
+  core.
+* **Component names that look like identifiers**
+  ([core #132](https://github.com/CPS-IT/import-export-core/issues/132)).
+  Values of `class` that contain `@` or start with a role prefix and a dot
+  (e.g. `processor.mapping`) are read as component identifiers. An unknown
+  identifier fails with the codes 1794230045 to 1794230047 instead of
+  1794230004. Fully qualified class names are not affected. The key
+  `component` of a component configuration is a synonym of `class`; setting
+  both fails (1794230049).
+* **Queue**
+  ([core #166](https://github.com/CPS-IT/import-export-core/issues/166),
+  [#172](https://github.com/CPS-IT/import-export-core/issues/172)).
+  The processor no longer calls `fail()` on a target or source that already
+  committed. `DataTargetDB` and `DataSourceQueue` need no change. A failed
+  run releases queue items that it claimed but did not read; the repository
+  of the extension supports this and is also registered as
+  `ClaimAwareQueueRepositoryInterface` and
+  `ClaimReleasingQueueRepositoryInterface`. Tasks run by `TransferService`
+  read all records in advance, so their claimed items are marked as failed,
+  as before.
+* **Pre-processors and sources of the core**: `StringToTimePreProcessor`
+  keeps the timestamp `0`, `DataSourceCSV` with `strict: true` fails for
+  duplicate column names, `ImplodeArrayPreProcessor` drops nested arrays,
+  and `RelationListPreProcessor` rejects a `where` condition on
+  `localField`. See the core UPGRADE.md for the migration.
+* The services of the core are loaded without `Schema/`: component
+  configurations are not validated against the JSON schemas of the core,
+  which needs `opis/json-schema`.
+
 ## Removed in 4.0
 
 ### TypoScript configuration

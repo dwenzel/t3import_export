@@ -89,7 +89,7 @@ class XmlComponentsDeprecationTest extends TestCase
         $records = [];
         $result = [];
 
-        self::assertFalse($subject->process([], $records, $result));
+        self::assertTrue($subject->process([], $records, $result));
         self::assertSame(1_508_914_547, $subject->getMessages()[0]->getId());
         $this->assertDeprecationNames(ValidateXMLFinisherOfTheExtension::class, ValidateXMLFinisher::class);
     }

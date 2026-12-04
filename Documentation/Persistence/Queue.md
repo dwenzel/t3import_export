@@ -34,7 +34,10 @@ Writes the field `data` of each record into a queue.
 * A record is in the queue if an item with the same `data` exists in the
   same queue, whatever its status. Such records are skipped, or set back to
   new with `allowUpdate`. Items migrated from the queue table of earlier
-  versions count as well.
+  versions count as well. Since core 0.8, the processor counts skipped
+  records as skipped, not as persisted, and does not collect them in the
+  result; records set back to new count as persisted.
+  Records that are not written (see above) are counted as skipped as well.
 * Prepare the field `data` with pre-processors, e.g. encode the record as
   JSON into `data`.
 * `allowUpdate` changed its meaning in 4.0. Before, only strings were valid
@@ -73,6 +76,11 @@ marked as failed.
   `queue:release`.
 * Failed items are not read again. Write them into the queue again with
   `allowUpdate`, or set them back to new in the table.
+* Since core 0.8, a failed run marks only the items as failed that it read
+  and did not finish. Items claimed but not read are set back to new. Tasks
+  run by the commands and the backend modules read all records before they
+  process them (`TransferService`), so there all claimed items of a failed
+  task are marked as failed, as before.
 
 ```yaml
 source:

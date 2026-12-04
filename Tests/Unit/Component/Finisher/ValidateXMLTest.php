@@ -243,12 +243,12 @@ class ValidateXMLTest extends TestCase
         );
     }
 
-    public function testProcessReturnsFalseIfResourceCanNotBeLoaded(): void
+    public function testProcessReturnsTrueIfResourceCanNotBeLoaded(): void
     {
         $result = [];
         $records = [];
 
-        $this->assertFalse(
+        $this->assertTrue(
             $this->subject->process([], $records, $result)
         );
     }

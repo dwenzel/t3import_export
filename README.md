@@ -175,7 +175,7 @@ vendor/bin/typo3 t3import-export:import-set --yaml-config path/to/config.yaml
 - **TYPO3**: 14.3 LTS
 - **PHP**: 8.3 or 8.4
 - **Dependencies** (installed by Composer):
-  - cpsit/import-export-core ^0.7.1
+  - cpsit/import-export-core ^0.8
   - dwenzel/t3extension-tools
   - symfony/expression-language
 

@@ -180,7 +180,8 @@ class MoveFile extends AbstractFinisher implements FinisherInterface, LoggingInt
      * determines the result: cancel, renameNewFile, overrideExistingFile are allowed.
      * Default is renameNewFile (according to TYPO3 conventions)
      * @param object|array $result
-     * @return bool Returns false if the result is not a TaskResult or doesn't contain a FileInfo object.
+     * @return bool always true: a missing source file is logged as error
+     *   1509023738 and does not fail the task, as before core 0.8
      * @throws InvalidArgumentException if the target file name is not allowed (see Typo3PathResolver::assertTargetFileName())
      * @noinspection ReferencingObjectsInspection
      */
@@ -215,7 +216,7 @@ class MoveFile extends AbstractFinisher implements FinisherInterface, LoggingInt
         if (($sourceFolder === null)
             || !$sourceStorage->hasFileInFolder($sourceFileName, $sourceFolder)) {
             $this->logError(1_509_023_738, [$sourceFileName], $configuration);
-            return false;
+            return true;
         }
 
         $filesInSourceFolder = $sourceFolder->getFiles();

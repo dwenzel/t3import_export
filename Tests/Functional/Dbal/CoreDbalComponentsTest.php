@@ -158,7 +158,8 @@ class CoreDbalComponentsTest extends FunctionalTestCase
         $inserted = ['pid' => 1, 'title' => 'Inserted'];
 
         self::assertTrue($target->isConfigurationValid($configuration));
-        self::assertFalse($target->persist($updated, $configuration));
+        // since core 0.8, persist() returns true for updates as well
+        self::assertTrue($target->persist($updated, $configuration));
         self::assertTrue($target->persist($inserted, $configuration));
         self::assertSame('2', $target->getTargetId($updated));
         $insertedId = $target->getTargetId($inserted);
