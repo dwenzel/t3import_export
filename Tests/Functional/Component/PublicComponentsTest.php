@@ -10,15 +10,20 @@ use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
+use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Persistence\DataSourceInterface;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Component\Converter\ArrayToXMLStream;
 use CPSIT\T3importExport\Component\Finisher\ClearCache;
+use CPSIT\T3importExport\Component\Finisher\MoveFile;
 use CPSIT\T3importExport\Component\Initializer\DeleteFromTable;
 use CPSIT\T3importExport\Component\Initializer\InsertMultiple;
+use CPSIT\T3importExport\Component\PreProcessor\ValidateXML;
 use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\DataStream;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
+use CPSIT\T3importExport\Domain\Model\TransferTask;
+use CPSIT\T3importExport\Persistence\DataTargetDummy;
 use CPSIT\T3importExport\Persistence\DataTargetXMLStream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -110,7 +115,12 @@ class PublicComponentsTest extends FunctionalTestCase
     #[DataProvider('componentsOfTheExtensionDataProvider')]
     public function componentsOfTheExtensionCanBeCreatedWithMakeInstance(string $className): void
     {
-        self::assertInstanceOf($className, GeneralUtility::makeInstance($className));
+        $component = GeneralUtility::makeInstance($className);
+
+        self::assertInstanceOf($className, $component);
+        // not shared: the factories clone the components, clones of a shared
+        // instance would share its message container
+        self::assertNotSame($component, GeneralUtility::makeInstance($className));
     }
 
     #[Test]
@@ -244,6 +254,52 @@ class PublicComponentsTest extends FunctionalTestCase
 
         self::assertTrue($finisher->process(['all' => 1], $records, $result));
         self::assertFalse($pageCache->has('t3import_export_test'));
+    }
+
+    #[Test]
+    public function messagesOfATaskThatCannotBeCreatedDoNotReachTheNextTask(): void
+    {
+        try {
+            $this->createTask([
+                'finishers' => [
+                    10 => ['class' => MoveFile::class, 'config' => ['source' => ['name' => 'a.txt']]],
+                ],
+            ]);
+            self::fail('The task was created with an invalid configuration.');
+        } catch (InvalidConfigurationException) {
+            // MoveFile logged an error
+        }
+
+        $task = $this->createTask([
+            'preProcessors' => [
+                10 => ['class' => ValidateXML::class, 'config' => ['fields' => 'title']],
+            ],
+            'finishers' => [
+                10 => [
+                    'class' => MoveFile::class,
+                    'config' => ['source' => ['name' => 'a.txt'], 'target' => ['name' => 'b.txt']],
+                ],
+            ],
+        ]);
+
+        self::assertSame([], $task->getPreProcessors()[10]->getMessages());
+        self::assertSame([], $task->getFinishers()[10]->getMessages());
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private function createTask(array $settings): TransferTask
+    {
+        $settings = array_replace(
+            [
+                'source' => ['config' => ['table' => 'pages']],
+                'target' => ['class' => DataTargetDummy::class],
+            ],
+            $settings
+        );
+
+        return GeneralUtility::makeInstance(TransferTaskFactory::class)->get($settings, 'publicComponents');
     }
 
     private function countPages(string $title): int

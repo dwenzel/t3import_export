@@ -12,7 +12,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ### Fixed
 
-* All components of the extension are public services. The factories create
+* All components of the extension are public and not shared services, and
+  the message container of the core is not shared, so that each component
+  has its own messages. The factories create
   components with `makeInstance()`, which created private services without
   their dependencies: `DeleteFromTable`, `InsertMultiple`,
   `DataTargetFileStream` and `DataTargetXMLStream` failed with an

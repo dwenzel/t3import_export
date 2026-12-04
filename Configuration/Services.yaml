@@ -24,6 +24,12 @@ services:
         $configurationHandler: '@CPSIT\ImportExportCore\Configuration\ConfigurationHandler'
         $yamlLoader: '@CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader'
 
+    # The classes of the core are services (Services.php). Each component
+    # that gets the message container from the container has its own one;
+    # messages of a component must not reach other components
+    CPSIT\ImportExportCore\Messaging\MessageContainer:
+      shared: false
+
     CPSIT\T3importExport\Domain\Factory\TransferTaskFactory:
       public: true
     CPSIT\T3importExport\Domain\Factory\TransferSetFactory:
@@ -43,101 +49,149 @@ services:
       public: true
     CPSIT\T3importExport\Component\Initializer\TruncateTables:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Initializer\UpdateTable:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\GenerateFileResource:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\LookUpDB:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\RenderContent:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PostProcessor\TranslateObject:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PostProcessor\SetL10nParent:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PostProcessor\GenerateFileReference:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetRepository:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataSourceDB:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataSourceCSV:
       public: true
+      shared: false
       arguments:
         $configurationValidator: '@CPSIT\T3importExport\Validation\Configuration\ResourcePathConfigurationValidator'
     CPSIT\T3importExport\Persistence\DataSourceQueue:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetQueue:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetDB:
       public: true
+      shared: false
     # The factories create the components with makeInstance(), which gets
     # only public services from the container; private ones would be created
-    # without their dependencies. All components are public (#254).
+    # without their dependencies. All components are public (#254) and not
+    # shared: the factories clone the components, and clones of a shared
+    # instance would share its message container.
     CPSIT\T3importExport\Component\Converter\ArrayToDomainObject:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Converter\ArrayToXMLStream:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Finisher\ClearCache:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Finisher\DownloadFileStream:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Finisher\MoveFile:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Finisher\ValidateXML:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Finisher\WriteFile:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Initializer\DeleteFromTable:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\Initializer\InsertMultiple:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PostProcessor\RecreateSlug:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PostProcessor\SetHiddenProperties:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\AddArrays:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\Clean:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\ConcatenateFields:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\EvaluateExpressions:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\ImplodeArray:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\MapFieldValues:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\MapFields:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\RemoveFields:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\SetFieldValue:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\StringToTime:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\UnsetEmptyFields:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\ValidateXML:
       public: true
+      shared: false
     CPSIT\T3importExport\Component\PreProcessor\XMLMapper:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataSourceDummy:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataSourceDynamicRepository:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataSourceXML:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetCSV:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetDummy:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetFileStream:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\DataTargetXMLStream:
       public: true
+      shared: false
     CPSIT\T3importExport\Persistence\Query\SelectJoinQuery:
       public: true
     CPSIT\T3importExport\Persistence\Query\SelectQuery:
