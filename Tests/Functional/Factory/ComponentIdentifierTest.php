@@ -285,6 +285,29 @@ class ComponentIdentifierTest extends FunctionalTestCase
      * Consumers can list the registered identifiers through the public
      * registry services.
      */
+    /**
+     * @return iterable<string, array{class-string}>
+     */
+    public static function componentsOfTheExtensionDataProvider(): iterable
+    {
+        foreach (self::IDENTIFIERS as $identifier => $className) {
+            yield $identifier => [$className];
+        }
+    }
+
+    /**
+     * Typo3Instantiator creates components with makeInstance(); private
+     * services would be created without their dependencies (#231)
+     *
+     * @param class-string $className
+     */
+    #[Test]
+    #[DataProvider('componentsOfTheExtensionDataProvider')]
+    public function componentsOfTheExtensionArePublicServices(string $className): void
+    {
+        self::assertTrue($this->getContainer()->has($className), $className . ' is not a public service');
+    }
+
     #[Test]
     public function registryIsAPublicService(): void
     {
