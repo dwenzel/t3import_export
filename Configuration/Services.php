@@ -21,6 +21,7 @@ use CPSIT\ImportExportCore\DependencyInjection\ComponentPass;
 use CPSIT\ImportExportCore\DependencyInjection\CoreComponentTagPass;
 use CPSIT\ImportExportCore\DependencyInjection\CoreServices;
 use CPSIT\ImportExportCore\File\DataTargetCSV;
+use CPSIT\ImportExportCore\Schema\ComponentSchemaRegistry;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -59,8 +60,9 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
     // Not services: Attribute/, DependencyInjection/ (CoreServices defines
     // services of its own and is not used), Exception/.
     // Schema/: validating component configurations needs opis/json-schema,
-    // which the extension does not require; without the service, the
-    // component factory of the core validates no configurations.
+    // which the extension does not require; without a validator service, the
+    // component factory of the core validates no configurations. The schema
+    // registry is defined below.
     $services->load(
         'CPSIT\\ImportExportCore\\',
         $corePath . '/Classes/*',
@@ -76,6 +78,16 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
     foreach (CoreServices::COMPONENTS as $className) {
         $services->get($className)->public()->share(false);
     }
+
+    // JSON schemas of the components: those of the core and of the extension
+    // (Resources/Private/Schema). The registry does not need
+    // opis/json-schema. The validator, which does, is created by the command
+    // t3import-export:config:validate; it is not defined as a service, so the
+    // component factory does not validate configurations when tasks are
+    // created (opt-in in the core). See Documentation/Schemas.md
+    $services->set(ComponentSchemaRegistry::class)
+        ->public()
+        ->call('addDirectory', [dirname(__DIR__) . '/Resources/Private/Schema']);
 
     // Files: the resolver of the targets checks the names of written files,
     // see Services.yaml and Documentation/Persistence/Files.md

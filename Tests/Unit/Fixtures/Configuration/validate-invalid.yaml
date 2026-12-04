@@ -1,0 +1,18 @@
+import:
+  tasks:
+    news:
+      preProcessors:
+        10:
+          component: processor.set-values@1
+          config:
+            valuez:
+              pid: 12
+export:
+  tasks:
+    feed:
+      source:
+        component: source.null@1
+      target:
+        class: CPSIT\T3importExport\Persistence\DataTargetDB
+        config:
+          table: tx_news_domain_model_news

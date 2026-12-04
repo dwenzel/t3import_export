@@ -1,0 +1,31 @@
+import:
+  tasks:
+    pages:
+      source:
+        component: source.database@1
+        config:
+          table: pages
+          fields: [uid, title]
+      preProcessors:
+        10:
+          component: processor.lookup-db@1
+          config:
+            targetField: category
+            select:
+              table: sys_category
+              fields: uid
+        20:
+          class: CPSIT\T3importExport\Component\PreProcessor\LookUpDB
+          config:
+            targetField: category
+            select:
+              tabel: sys_category
+      target:
+        class: CPSIT\T3importExport\Persistence\DataTargetDB
+        config:
+          table: pages
+      finishers:
+        10:
+          component: finisher.clear-cache@1
+          config:
+            all: 1
