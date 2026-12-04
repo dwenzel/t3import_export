@@ -53,6 +53,24 @@ class ValidateConfigurationCommandTest extends FunctionalTestCase
         self::assertStringNotContainsString('preProcessors.10', $display);
     }
 
+    /**
+     * The example files of the extension pass the check, loaded together
+     * (sets.yaml has no tasks)
+     */
+    #[Test]
+    public function exampleFilesAreValid(): void
+    {
+        $command = $this->get(CommandRegistry::class)->getCommandByIdentifier(ValidateConfigurationCommand::DEFAULT_NAME);
+        $files = glob(__DIR__ . '/../../../Resources/Public/Examples/Yaml/*.yaml') ?: [];
+        self::assertNotEmpty($files);
+
+        $tester = new CommandTester($command);
+        $exitCode = $tester->execute(['--yaml-config' => $files]);
+
+        self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
+        self::assertStringNotContainsString('[ERROR]', $tester->getDisplay());
+    }
+
     #[Test]
     public function schemaRegistryHasTheSchemasOfCoreAndExtension(): void
     {
