@@ -39,6 +39,7 @@ services:
     CPSIT\T3importExport\Persistence\DataSourceDB:
       public: true
     CPSIT\T3importExport\Persistence\DataSourceCSV:
+      public: true
       arguments:
         $configurationValidator: '@CPSIT\T3importExport\Validation\Configuration\ResourcePathConfigurationValidator'
     CPSIT\T3importExport\Persistence\DataSourceQueue:
@@ -46,6 +47,73 @@ services:
     CPSIT\T3importExport\Persistence\DataTargetQueue:
       public: true
     CPSIT\T3importExport\Persistence\DataTargetDB:
+      public: true
+    # The factories create the components with makeInstance(), which gets
+    # only public services from the container; private ones would be created
+    # without their dependencies. All components are public (#254).
+    CPSIT\T3importExport\Component\Converter\ArrayToDomainObject:
+      public: true
+    CPSIT\T3importExport\Component\Converter\ArrayToXMLStream:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\ClearCache:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\DownloadFileStream:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\MoveFile:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\ValidateXML:
+      public: true
+    CPSIT\T3importExport\Component\Finisher\WriteFile:
+      public: true
+    CPSIT\T3importExport\Component\Initializer\DeleteFromTable:
+      public: true
+    CPSIT\T3importExport\Component\Initializer\InsertMultiple:
+      public: true
+    CPSIT\T3importExport\Component\PostProcessor\RecreateSlug:
+      public: true
+    CPSIT\T3importExport\Component\PostProcessor\SetHiddenProperties:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\AddArrays:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\Clean:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\ConcatenateFields:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\GenerateUploadFile:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\ImplodeArray:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\MapFieldValues:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\MapFields:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\RemoveFields:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\SetFieldValue:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\StringToTime:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\UnsetEmptyFields:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\ValidateXML:
+      public: true
+    CPSIT\T3importExport\Component\PreProcessor\XMLMapper:
+      public: true
+    CPSIT\T3importExport\Persistence\DataSourceDummy:
+      public: true
+    CPSIT\T3importExport\Persistence\DataSourceDynamicRepository:
+      public: true
+    CPSIT\T3importExport\Persistence\DataSourceXML:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetCSV:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetDummy:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetFileStream:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetRepository:
+      public: true
+    CPSIT\T3importExport\Persistence\DataTargetXMLStream:
       public: true
     CPSIT\T3importExport\Persistence\Query\SelectJoinQuery:
       public: true
