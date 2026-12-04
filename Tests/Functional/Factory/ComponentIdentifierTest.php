@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace CPSIT\T3importExport\Tests\Functional\Factory;
 
 use CPSIT\ImportExportCore\Dbal\DataSourceDBAL;
+use CPSIT\ImportExportCore\DependencyInjection\CoreServices;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
+use CPSIT\ImportExportCore\Factory\ComponentIdentifierRegistryInterface;
 use CPSIT\ImportExportCore\Factory\ComponentRegistry;
+use CPSIT\ImportExportCore\Factory\ComponentRegistryInterface;
 use CPSIT\ImportExportCore\Factory\ComponentRole;
 use CPSIT\ImportExportCore\Factory\TransferTaskFactory;
+use CPSIT\ImportExportCore\Persistence\DataSourceQueue as CoreDataSourceQueue;
+use CPSIT\ImportExportCore\Persistence\DataTargetQueue as CoreDataTargetQueue;
 use CPSIT\ImportExportCore\Processor\SetValuesPreProcessor;
 use CPSIT\ImportExportCore\Processor\ValueRulesPreProcessor;
 use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
@@ -48,6 +53,7 @@ use CPSIT\T3importExport\Service\TransferService;
 use CPSIT\T3importExport\Tests\Functional\Fixtures\Classes\CollectingDataTarget;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -140,14 +146,8 @@ class ComponentIdentifierTest extends FunctionalTestCase
         self::assertSame(DataSourceDBAL::class, $registered['source.database@1'] ?? null);
         self::assertSame(SetValuesPreProcessor::class, $registered['processor.set-values@1'] ?? null);
         self::assertSame(ValueRulesPreProcessor::class, $registered['processor.value-rules@1'] ?? null);
-        self::assertSame(
-            \CPSIT\ImportExportCore\Persistence\DataSourceQueue::class,
-            $registered['source.queue@1'] ?? null
-        );
-        self::assertSame(
-            \CPSIT\ImportExportCore\Persistence\DataTargetQueue::class,
-            $registered['target.queue@1'] ?? null
-        );
+        self::assertSame(CoreDataSourceQueue::class, $registered['source.queue@1'] ?? null);
+        self::assertSame(CoreDataTargetQueue::class, $registered['target.queue@1'] ?? null);
     }
 
     /**
@@ -237,29 +237,67 @@ class ComponentIdentifierTest extends FunctionalTestCase
     }
 
     /**
-     * Components of the core are not shared: two tasks with the same
-     * identifier get their own instances and configurations.
+     * @return iterable<string, array{class-string}>
+     */
+    public static function coreComponentsDataProvider(): iterable
+    {
+        foreach (CoreServices::COMPONENTS as $className) {
+            yield $className => [$className];
+        }
+    }
+
+    /**
+     * Components of the core are public and not shared services: the
+     * container and makeInstance() return a new instance each time.
+     *
+     * @param class-string $className
      */
     #[Test]
-    public function tasksGetTheirOwnInstancesOfAComponent(): void
+    #[DataProvider('coreComponentsDataProvider')]
+    public function componentsOfTheCoreArePublicAndNotShared(string $className): void
     {
-        $factory = $this->get(TransferTaskFactory::class);
-        $first = $factory->create('first', [
-            'source' => ['class' => 'source.null@1'],
-            'preProcessors' => [10 => ['class' => 'processor.set-values@1', 'config' => ['values' => ['a' => 1]]]],
-            'target' => ['class' => 'target.null@1'],
-        ]);
-        $second = $factory->create('second', [
-            'source' => ['class' => 'source.null@1'],
-            'preProcessors' => [10 => ['class' => SetValuesPreProcessor::class, 'config' => ['values' => ['b' => 2]]]],
-            'target' => ['class' => 'target.null@1'],
+        $container = $this->getContainer();
+
+        self::assertTrue($container->has($className));
+        $first = $container->get($className);
+        self::assertInstanceOf($className, $first);
+        self::assertNotSame($first, $container->get($className));
+        self::assertNotSame(GeneralUtility::makeInstance($className), GeneralUtility::makeInstance($className));
+    }
+
+    /**
+     * The queue classes of the core need the queue repository; before, their
+     * definitions were private and makeInstance() created them without it.
+     */
+    #[Test]
+    public function queueClassesOfTheCoreCanBeConfiguredByClassName(): void
+    {
+        $task = $this->get(TransferTaskFactory::class)->create('coreQueue', [
+            'source' => ['class' => CoreDataSourceQueue::class, 'config' => ['identifier' => 'import.core']],
+            'target' => ['class' => CoreDataTargetQueue::class, 'config' => ['identifier' => 'import.copy']],
         ]);
 
-        $firstProcessor = array_values($first->getPreProcessors())[0];
-        $secondProcessor = array_values($second->getPreProcessors())[0];
-        self::assertNotSame($firstProcessor, $secondProcessor);
-        self::assertSame(['a' => 1], $firstProcessor->process([]));
-        self::assertSame(['b' => 2], $secondProcessor->process([]));
+        self::assertInstanceOf(CoreDataSourceQueue::class, $task->getSource());
+        self::assertInstanceOf(CoreDataTargetQueue::class, $task->getTarget());
+    }
+
+    /**
+     * Consumers can list the registered identifiers through the public
+     * registry services.
+     */
+    #[Test]
+    public function registryIsAPublicService(): void
+    {
+        $container = $this->getContainer();
+        $registry = $container->get(ComponentRegistry::class);
+
+        self::assertSame($registry, $container->get(ComponentRegistryInterface::class));
+        self::assertSame($registry, $container->get(ComponentIdentifierRegistryInterface::class));
+        self::assertSame(
+            'finisher.clear-cache@1',
+            $container->get(ComponentIdentifierRegistryInterface::class)
+                ->identifierOf(ComponentRole::Finisher->interface(), ClearCache::class)
+        );
     }
 
     #[Test]

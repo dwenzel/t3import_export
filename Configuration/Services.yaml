@@ -25,11 +25,18 @@ services:
         $yamlLoader: '@CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader'
 
     # Factories and processor of the core
+    # Public, so that consumers can list the registered identifiers
     CPSIT\ImportExportCore\Factory\ComponentRegistry:
+      public: true
       calls:
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataSourceInterface', 'CPSIT\T3importExport\Persistence\DataSourceDB']
         - setDefault: ['CPSIT\ImportExportCore\Persistence\DataTargetInterface', 'CPSIT\T3importExport\Persistence\DataTargetRepository']
-    CPSIT\ImportExportCore\Factory\ComponentRegistryInterface: '@CPSIT\ImportExportCore\Factory\ComponentRegistry'
+    CPSIT\ImportExportCore\Factory\ComponentRegistryInterface:
+      alias: CPSIT\ImportExportCore\Factory\ComponentRegistry
+      public: true
+    CPSIT\ImportExportCore\Factory\ComponentIdentifierRegistryInterface:
+      alias: CPSIT\ImportExportCore\Factory\ComponentRegistry
+      public: true
     CPSIT\ImportExportCore\Factory\InstantiatorInterface: '@CPSIT\T3importExport\Factory\Typo3Instantiator'
     CPSIT\ImportExportCore\Factory\ComponentFactory: ~
     CPSIT\ImportExportCore\Factory\ComponentFactoryInterface: '@CPSIT\ImportExportCore\Factory\ComponentFactory'
