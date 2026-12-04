@@ -12,7 +12,7 @@
 		},
 		"pages": {
 			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerList",
-			"description": "Page IDs, comma-separated, e.g. `'1,3,5'`."
+			"description": "Page IDs as a string, comma-separated, e.g. `'1,3,5'`; one page also as a string, e.g. `'5'`. An integer fails in the component (TypeError)."
 		},
 		"classes": {
 			"type": "object",
@@ -29,7 +29,8 @@
 						"default": false
 					},
 					"pages": {
-						"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerList"
+						"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerList",
+						"description": "Page IDs as a string, as `pages`."
 					}
 				}
 			}

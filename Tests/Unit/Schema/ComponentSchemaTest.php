@@ -294,6 +294,8 @@ class ComponentSchemaTest extends TestCase
             ],
             'finisher.clear-cache@1' => [
                 'pages with words' => '{"pages": "home"}',
+                'pages as integer' => '{"pages": 5}',
+                'pages of a class as integer' => '{"classes": {"A\\\\B": {"pages": 5}}}',
                 'unknown option of a class' => '{"classes": {"A\\\\B": {"flush": 1}}}',
             ],
             'finisher.move-file@1' => [
@@ -303,10 +305,12 @@ class ComponentSchemaTest extends TestCase
             'finisher.write-file@1' => [
                 'without name' => '{"target": {"directory": "a"}}',
                 'unknown conflictMode' => '{"target": {"name": "b.xml", "conflictMode": "overrideExistingFile"}}',
+                'nested null' => '{"target": {"name": "b.xml", "storage": null}}',
             ],
             'source.extbase-repository@1' => [
                 'without class' => '{"limit": 10}',
                 'unknown operator' => '{"class": "A\\\\B", "constraints": {"between": {"a": "1"}}}',
+                'storagePids as integer' => '{"class": "A\\\\B", "storagePids": 12}',
             ],
             'target.extbase-repository@1' => [
                 'without targetClass' => '{}',
@@ -316,6 +320,7 @@ class ComponentSchemaTest extends TestCase
             ],
             'target.xml-stream@1' => [
                 'unknown output' => '{"output": "stdout"}',
+                'number as attribute' => '{"rootAttributes": {"version": 1.0}}',
             ],
         ];
         foreach ($cases as $identifier => $configurations) {
@@ -348,6 +353,25 @@ class ComponentSchemaTest extends TestCase
         $registry->addDirectory(self::SCHEMA_DIRECTORY);
 
         self::assertSame(self::COMPONENT_ID_PREFIX . $identifier, $registry->schemaIdOf($identifier));
+    }
+
+    /**
+     * The `$id`s of the extension are those of the core scheme. The schemas
+     * of the core must not contain one of them; a component that moves into
+     * the core takes its schema with it, and the extension removes its own.
+     */
+    #[Test]
+    public function schemasOfTheCoreHaveNoIdOfTheExtension(): void
+    {
+        $extensionIds = [];
+        foreach (self::schemaFiles() as $file) {
+            $extensionIds[] = (string)self::readJson($file)->{'$id'};
+        }
+
+        self::assertSame([], array_values(array_intersect($extensionIds, array_keys((new ComponentSchemaRegistry())->getFiles()))));
+        foreach (array_keys(self::components()) as $identifier) {
+            self::assertNull((new ComponentSchemaRegistry())->schemaIdOf($identifier), $identifier);
+        }
     }
 
     private static function assertValid(ValidationResult $result, string $message): void

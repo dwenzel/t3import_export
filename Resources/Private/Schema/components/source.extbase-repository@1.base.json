@@ -17,7 +17,7 @@
 		},
 		"storagePids": {
 			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerList",
-			"description": "Storage page IDs, comma-separated. Without it, the storage page is not respected."
+			"description": "Storage page IDs as a string, comma-separated, e.g. `'12,13'`; one page also as a string, e.g. `'12'`. An integer fails in the component (TypeError). Without it, the storage page is not respected."
 		},
 		"languageId": {
 			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike",

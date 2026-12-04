@@ -34,17 +34,9 @@
 			]
 		},
 		"integerList": {
-			"description": "IDs: one integer, or integers separated by commas, e.g. `'1,3,5'`.",
-			"anyOf": [
-				{
-					"type": "integer",
-					"minimum": 0
-				},
-				{
-					"type": "string",
-					"pattern": "^\\s*[0-9]+\\s*(,\\s*[0-9]+\\s*)*$"
-				}
-			]
+			"type": "string",
+			"pattern": "^\\s*[0-9]+\\s*(,\\s*[0-9]+\\s*)*$",
+			"description": "IDs as a string, separated by commas, e.g. `'1,3,5'` or `'5'`. An integer is not accepted: the components split the value with `GeneralUtility::intExplode()`, which requires a string (TypeError with `strict_types`)."
 		},
 		"field": {
 			"type": "string",

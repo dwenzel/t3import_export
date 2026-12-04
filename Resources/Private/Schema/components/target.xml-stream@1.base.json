@@ -23,12 +23,9 @@
 		"rootAttributes": {
 			"type": "object",
 			"additionalProperties": {
-				"type": [
-					"string",
-					"number"
-				]
+				"type": "string"
 			},
-			"description": "Attributes of the root element by name. Not used with `template`."
+			"description": "Attributes of the root element by name; values must be strings, e.g. `version: '1.0'` (`XMLWriter::writeAttribute()` fails for numbers). Not used with `template`."
 		},
 		"template": {
 			"type": "string",

@@ -120,15 +120,34 @@ class ValidateConfigurationCommandTest extends TestCase
     }
 
     #[Test]
-    public function missingTasksAreReported(): void
+    public function nothingCheckedIfNoTasksAreFound(): void
     {
         $tester = $this->createTester();
 
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        self::assertSame(ValidateConfigurationCommand::EXIT_NOT_CHECKED, $tester->execute([]));
         self::assertStringContainsString('No tasks found.', self::display($tester));
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--yaml-config' => [self::FIXTURES . 'validate-valid.yaml'], '--task' => ['other']]));
-        self::assertStringContainsString('No tasks with these identifiers found.', self::display($tester));
+        self::assertSame(
+            ValidateConfigurationCommand::EXIT_NOT_CHECKED,
+            $tester->execute(['--yaml-config' => [self::FIXTURES . 'validate-valid.yaml'], '--task' => ['other', 'typo']])
+        );
+        self::assertStringContainsString('No tasks with these identifiers found: other, typo', self::display($tester));
+    }
+
+    #[Test]
+    public function unknownTaskIdentifierIsAnError(): void
+    {
+        $tester = $this->createTester();
+
+        $exitCode = $tester->execute([
+            '--yaml-config' => [self::FIXTURES . 'validate-valid.yaml'],
+            '--task' => ['news', 'nwes'],
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        $display = self::display($tester);
+        self::assertStringContainsString('[ERROR] --task nwes: There is no import or export task with this identifier.', $display);
+        self::assertStringContainsString('Checked 4 components in 1 task: 1 error, 0 components not checked, 1 notice.', $display);
     }
 
     #[Test]
