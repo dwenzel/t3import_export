@@ -118,7 +118,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   had no dependencies and failed when they were run (found by the test of
   the example configurations,
   [#231](https://github.com/dwenzel/t3import_export/issues/231))
-
+* Each component has its own message container. Components created by the
+  container got the message container service of the core, which was
+  shared: messages that a component logged, e.g. in a task that could not be
+  created, appeared in the components of the next task in the same process
+  (e.g. several tasks of the scheduler) and could trigger
+  `disable.if.result.hasMessage`. The message container of the core is not a
+  shared service now
 * URLs from the allowed hosts (`allowedHosts`) can be loaded by the
   components that read files themselves, e.g. `GenerateFileResource`,
   `GenerateUploadFile` and the deprecated `ValidateXML`. Before, creating the
