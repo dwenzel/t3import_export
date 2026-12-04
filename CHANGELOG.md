@@ -12,6 +12,32 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Added
+
+* `DataTargetDB` accepts the options `mode` (`upsert`, `update-only`) and
+  `targetIdField` of `DataTargetDBAL` of the core
+* The queue repository is also registered as
+  `ClaimAwareQueueRepositoryInterface` and
+  `ClaimReleasingQueueRepositoryInterface`; a failed run of
+  `DataSourceQueue` sets items that it claimed but did not read back to new
+
+### Changed
+
+* Requires `cpsit/import-export-core` ^0.8 and `symfony/expression-language`
+  ^7.2; see
+  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#changes-of-cpsitimport-export-core-08)
+* Records that a target did not write count as skipped and are not collected
+  in the result (core 0.8): records of `DataTargetQueue` that are already in
+  the queue ([#248](https://github.com/dwenzel/t3import_export/issues/248))
+  and records skipped by `skip` of `DataTargetDB`. With an ID map, `skip`
+  no longer fails the task.
+* The finishers `DownloadFileStream`, `WriteFile`, `MoveFile` and
+  `ValidateXML` return `true` where they returned `false`, since core 0.8
+  fails a task if a finisher returns `false`
+* Values of `mode` of `DataTargetDB` other than `upsert` and `update-only`
+  are deprecated; they had no effect
+* The services of the core are loaded without `Schema/`
+
 ## 4.0.1 - 2026-12-02
 
 ### Added
