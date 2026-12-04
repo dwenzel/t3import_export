@@ -84,14 +84,16 @@ class MoveFileTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function processReturnsFalseIfSourceFileDoesNotExist(): void
+    public function processLogsErrorAndReturnsTrueIfSourceFileDoesNotExist(): void
     {
         $configuration = [
             'source' => ['name' => 'missing.csv', 'directory' => 'import/'],
             'target' => ['name' => 'courses.csv', 'directory' => 'archive/'],
         ];
 
-        self::assertFalse($this->move($configuration));
+        // false would fail the task since core 0.8; the error is logged
+        self::assertTrue($this->move($configuration));
+        self::assertTrue($this->subject->hasMessageWithId(1_509_023_738));
         self::assertDirectoryDoesNotExist($this->basePath . 'archive/');
     }
 

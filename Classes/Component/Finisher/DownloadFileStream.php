@@ -35,8 +35,9 @@ class DownloadFileStream extends AbstractFinisher implements FinisherInterface
                 $this->prepareFileToDownload($filePath, $configuration);
             }
         }
-        // we expect $this->prepareFileToDownload to exit if the file was downloaded
-        return false;
+        // prepareFileToDownload() exits if the file was downloaded. Without a
+        // file there is nothing to do; `false` would fail the task since core 0.8.
+        return true;
     }
 
     /**
