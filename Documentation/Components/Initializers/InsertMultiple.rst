@@ -29,9 +29,7 @@ required
 
 - **config.table** *string*
 
-  ..  code-block:: text
-
-        name of the table into which records are inserted
+  name of the table into which records are inserted
 
 - **config.fields** *string*
 
