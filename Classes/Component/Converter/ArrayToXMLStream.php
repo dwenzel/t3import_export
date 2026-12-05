@@ -207,8 +207,18 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
     private function writeAttributes(\XMLWriter $xml, $attributes)
     {
         foreach ($attributes as $name => $value) {
-            $xml->writeAttribute($name, $value);
+            $xml->writeAttribute($name, $this->toText($value));
         }
+    }
+
+    /**
+     * Converts a scalar value (e.g. an integer or a float) into text for
+     * the XML writer. Like in isValueEmpty(), PHP's string conversion is
+     * used, so true becomes '1' and false ''.
+     */
+    private function toText(mixed $value): string
+    {
+        return (string)$value;
     }
 
     private function xmlRecursive(\XMLWriter $xml, $key, $value, $subFieldConfig = null)
@@ -245,9 +255,9 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
 
         if (is_array($value) && isset($value[static::XML_CONFIG_FIELD_VALUE])) {
             if (isset($value[static::XML_CONFIG_FIELD_CDATA])) {
-                $xml->writeCdata($value[static::XML_CONFIG_FIELD_VALUE]);
+                $xml->writeCdata($this->toText($value[static::XML_CONFIG_FIELD_VALUE]));
             } elseif (!$this->isValueEmpty($value[static::XML_CONFIG_FIELD_VALUE])) {
-                $xml->text($value[static::XML_CONFIG_FIELD_VALUE]);
+                $xml->text($this->toText($value[static::XML_CONFIG_FIELD_VALUE]));
             }
             unset($value[static::XML_CONFIG_FIELD_VALUE]);
             unset($value[static::XML_CONFIG_FIELD_CDATA]);
@@ -261,7 +271,7 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
                 $this->xmlRecursive($xml, $subKey, $subValue);
             }
         } elseif (!is_object($value) && !$this->isValueEmpty($value)) {
-            $xml->text($value);
+            $xml->text($this->toText($value));
         }
         if (!$asSeparateRowKey) {
             $xml->endElement();
