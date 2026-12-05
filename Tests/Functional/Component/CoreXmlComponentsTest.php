@@ -188,7 +188,9 @@ class CoreXmlComponentsTest extends FunctionalTestCase
             self::assertSame(ValidateXMLPreProcessor::ERROR_MISSING_SCHEMA, $exception->getCode());
             $previous = $exception->getPrevious();
             self::assertInstanceOf(MissingResourceException::class, $previous);
-            self::assertSame(Typo3PathResolver::ERROR_DIRECTORY_NOT_ALLOWED, $previous->getCode());
+            // core >= 0.8.2 keeps the EXT: prefix of the naming schema, so the
+            // ".." segments of the include are rejected by the path resolver
+            self::assertSame(Typo3PathResolver::ERROR_NOT_ALLOWED, $previous->getCode());
         }
         self::assertSame([], CollectingDataTarget::$records);
     }
@@ -313,7 +315,9 @@ class CoreXmlComponentsTest extends FunctionalTestCase
             self::assertSame(ValidateXMLFinisher::ERROR_MISSING_SCHEMA, $exception->getCode());
             $previous = $exception->getPrevious();
             self::assertInstanceOf(MissingResourceException::class, $previous);
-            self::assertSame(Typo3PathResolver::ERROR_DIRECTORY_NOT_ALLOWED, $previous->getCode());
+            // core >= 0.8.2 keeps the EXT: prefix of the naming schema, so the
+            // ".." segments of the include are rejected by the path resolver
+            self::assertSame(Typo3PathResolver::ERROR_NOT_ALLOWED, $previous->getCode());
         }
     }
 
