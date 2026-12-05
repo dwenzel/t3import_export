@@ -12,6 +12,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Changed
+
+* The documentation in `Documentation/` is written in reStructuredText for
+  the TYPO3 render-guides (docs.typo3.org); a workflow renders it
+  ([#143](https://github.com/dwenzel/t3import_export/issues/143))
+
 ### Deprecated
 
 * `children.maxItems` of the property mapping configures `maxItems` + 1
