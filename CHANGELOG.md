@@ -18,6 +18,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   XML schema with `..` segments below a schema given as `EXT:` path is
   rejected by the path resolver as not allowed (code 1795300101), no longer
   as directory not allowed (1795300102); it was rejected before as well
+* The documentation in `Documentation/` is written in reStructuredText for
+  the TYPO3 render-guides (docs.typo3.org); a workflow renders it
+  ([#143](https://github.com/dwenzel/t3import_export/issues/143))
 
 ### Deprecated
 
