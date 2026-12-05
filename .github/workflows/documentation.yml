@@ -3,7 +3,18 @@ name: Documentation
 on:
   push:
     branches: [ main, 'feature/**', 'support/**' ]
+    paths:
+      - 'Documentation/**'
+      - '.github/workflows/documentation.yml'
+      - 'composer.json'
   pull_request:
+    paths:
+      - 'Documentation/**'
+      - '.github/workflows/documentation.yml'
+      - 'composer.json'
+
+permissions:
+  contents: read
 
 jobs:
   render:
@@ -15,9 +26,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Render with the TYPO3 render-guides
-        # --minimal-test fails on warnings, e.g. unresolved references
+        # --minimal-test fails on warnings, e.g. unresolved references.
+        # Keep the version in line with DEVELOPMENT.rst.
         run: |
           docker run --rm --pull always --user "$(id -u):$(id -g)" \
             -v "$(pwd)":/project \
-            ghcr.io/typo3-documentation/render-guides:latest \
+            ghcr.io/typo3-documentation/render-guides:0.47.5 \
             --config=Documentation --no-progress --minimal-test

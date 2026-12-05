@@ -15,8 +15,9 @@ This file lives in `.github/workflows/`, not in `.github/`: GitHub shows a
 * TYPO3 Compatibility (`typo3-compatibility.yml`): TYPO3 Rector (dry run) with
   TYPO3 14.3 and PHP 8.3 and 8.4
 * Documentation (`documentation.yml`): renders `Documentation/` with the
-  Docker image of the TYPO3 render-guides and fails on warnings, e.g.
-  unresolved references
+  Docker image of the TYPO3 render-guides (fixed version) and fails on
+  warnings, e.g. unresolved references; only on changes in `Documentation/`,
+  `composer.json` or the workflow, not a required check
 * Publish to TER (`publish.yml`): on version tags (`X.Y.Z`) or started
   manually for an existing tag; checks the tag against `ext_emconf.php` and
   uploads the version with [tailor](https://github.com/TYPO3/tailor). Needs the
