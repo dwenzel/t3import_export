@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Tests\Unit\Component\Initializer;
 
+use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\T3importExport\Component\Initializer\InsertMultiple;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -245,5 +246,55 @@ class InsertMultipleTest extends TestCase
         $result = $this->subject->process($configuration, $records);
 
         $this->assertFalse($result);
+    }
+
+    #[Test]
+    public function processLogsErrorWhenBulkInsertThrowsException(): void
+    {
+        $configuration = [
+            'table' => 'test_table',
+            'fields' => 'field1,field2',
+            'rows' => [
+                'value1,value2',
+            ],
+        ];
+
+        $this->connectionPool->expects($this->once())
+            ->method('getConnectionForTable');
+        $this->connection->expects($this->once())
+            ->method('bulkInsert')
+            ->willThrowException(new \Exception('Database error'));
+
+        $records = [];
+        $this->subject->process($configuration, $records);
+
+        $messages = $this->subject->getAndPurgeMessages();
+        self::assertCount(1, $messages);
+        self::assertSame(InsertMultiple::ERROR_INSERT_FAILED, $messages[0]->getId());
+        self::assertSame(Message::SEVERITY_ERROR, $messages[0]->getSeverity());
+        self::assertSame('Insert failed', $messages[0]->getTitle());
+        self::assertStringStartsWith(
+            'Rows could not be inserted into table test_table: Database error',
+            $messages[0]->getMessage()
+        );
+    }
+
+    #[Test]
+    public function processLogsNoMessageOnSuccess(): void
+    {
+        $configuration = [
+            'table' => 'test_table',
+            'fields' => 'field1',
+            'rows' => ['value1'],
+        ];
+        $this->connectionPool->expects($this->once())
+            ->method('getConnectionForTable');
+        $this->connection->expects($this->once())
+            ->method('bulkInsert')
+            ->willReturn(1);
+
+        $records = [];
+        self::assertTrue($this->subject->process($configuration, $records));
+        self::assertSame([], $this->subject->getMessages());
     }
 }

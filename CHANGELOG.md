@@ -12,6 +12,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Fixed
+
+* `InsertMultiple` adds an error (ID 1796461767) with the reason to the task
+  result if the insert fails, instead of failing silently. The documentation
+  describes that values can not contain a comma
+  ([#243](https://github.com/dwenzel/t3import_export/issues/243))
+
 ## 4.1.0 - 2026-12-05
 
 ### Added
