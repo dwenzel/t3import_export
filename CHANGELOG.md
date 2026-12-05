@@ -12,6 +12,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.1.0 - 2026-12-05
+
 ### Added
 
 * Components can be referenced by identifiers in tasks, e.g.
