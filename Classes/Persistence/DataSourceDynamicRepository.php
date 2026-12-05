@@ -290,13 +290,14 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
                 }
             } elseif (strtolower((string)$key) === self::IN) {
                 foreach ($value as $propertyName => $operand) {
-                    $operand = GeneralUtility::intExplode(',', $operand, true);
-                    $transformedOperands = [];
-                    foreach ($operand as $value) {
-                        $transformedOperands[] = $this->replaceOperandPlaceholder($value);
-                    }
+                    // The operand is a list of integers: a comma-separated string,
+                    // an integer or an array. Placeholders like 'today' do not
+                    // apply here (intExplode() would turn them into 0).
+                    $operand = is_array($operand)
+                        ? array_values(array_map(intval(...), $operand))
+                        : GeneralUtility::intExplode(',', (string)$operand, true);
                     /** @var ComparisonInterface $constrain */
-                    $constrain = $query->in($propertyName, $transformedOperands);
+                    $constrain = $query->in($propertyName, $operand);
                     if ($negative) {
                         $constrain = $query->logicalNot($constrain);
                     }
@@ -345,11 +346,18 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     }
 
     /**
-     * @param string $operand
+     * Replaces temporal placeholders (e.g. 'today') by a timestamp.
+     * Operands which are not strings (e.g. the integers of the 'in'
+     * constraint) are returned unchanged.
+     *
+     * @param mixed $operand
      * @return mixed
      */
     private function replaceOperandPlaceholder($operand)
     {
+        if (!is_string($operand)) {
+            return $operand;
+        }
         $lowerCaseOperand = strtolower($operand);
         if (in_array($lowerCaseOperand, static::TEMPORAL_OPERANDS)) {
             $timeZone = new \DateTimeZone(date_default_timezone_get());

@@ -18,6 +18,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   result if the insert fails, instead of failing silently. The documentation
   describes that values can not contain a comma
   ([#243](https://github.com/dwenzel/t3import_export/issues/243))
+* The constraint `in` of `DataSourceDynamicRepository` (also within `not`)
+  works instead of failing with a `TypeError`. It accepts a comma-separated
+  string, an integer or a list of integers. Integer operands of the other
+  comparisons, e.g. `equals: { pid: 5 }`, work as well, and the schema of
+  `source.extbase-repository@1` accepts them
+  ([#222](https://github.com/dwenzel/t3import_export/issues/222))
 
 ## 4.1.0 - 2026-12-05
 

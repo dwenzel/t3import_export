@@ -370,4 +370,82 @@ class DataSourceDynamicRepositoryTest extends TestCase
 
         $this->fetchResult($query, ['constraints' => ['lessThan' => ['endtime' => 'Today']]]);
     }
+
+    #[Test]
+    public function inConstraintPassesIntegerList(): void
+    {
+        $comparison = $this->createStub(ComparisonInterface::class);
+
+        $query = $this->createMock(QueryInterface::class);
+        $query->expects($this->once())->method('in')
+            ->with('uid', [1, 2])
+            ->willReturn($comparison);
+        $query->expects($this->never())->method('logicalNot');
+        $query->expects($this->once())->method('matching')->with($comparison);
+
+        $this->fetchResult($query, ['constraints' => ['in' => ['uid' => '1,2']]]);
+    }
+
+    /**
+     * @return array<string, array{mixed, list<int>}>
+     */
+    public static function inOperandDataProvider(): array
+    {
+        return [
+            'comma-separated string' => ['1, 2', [1, 2]],
+            'single integer' => [5, [5]],
+            'list of integers' => [[1, 2], [1, 2]],
+            'list of strings' => [['1', '2'], [1, 2]],
+        ];
+    }
+
+    /**
+     * @param list<int> $expected
+     */
+    #[Test]
+    #[DataProvider('inOperandDataProvider')]
+    public function inConstraintAcceptsOperandTypes(mixed $operand, array $expected): void
+    {
+        $comparison = $this->createStub(ComparisonInterface::class);
+
+        $query = $this->createMock(QueryInterface::class);
+        $query->expects($this->once())->method('in')
+            ->with('uid', $expected)
+            ->willReturn($comparison);
+        $query->expects($this->once())->method('matching')->with($comparison);
+
+        $this->fetchResult($query, ['constraints' => ['in' => ['uid' => $operand]]]);
+    }
+
+    #[Test]
+    public function inConstraintWithinNotIsNegated(): void
+    {
+        $comparison = $this->createStub(ComparisonInterface::class);
+        $negation = $this->createStub(NotInterface::class);
+
+        $query = $this->createMock(QueryInterface::class);
+        $query->expects($this->once())->method('in')
+            ->with('uid', [1, 2])
+            ->willReturn($comparison);
+        $query->expects($this->once())->method('logicalNot')
+            ->with($comparison)
+            ->willReturn($negation);
+        $query->expects($this->once())->method('matching')->with($negation);
+
+        $this->fetchResult($query, ['constraints' => ['not' => ['in' => ['uid' => '1,2']]]]);
+    }
+
+    #[Test]
+    public function integerOperandIsPassedUnchanged(): void
+    {
+        $comparison = $this->createStub(ComparisonInterface::class);
+
+        $query = $this->createMock(QueryInterface::class);
+        $query->expects($this->once())->method('equals')
+            ->with('pid', 5)
+            ->willReturn($comparison);
+        $query->expects($this->once())->method('matching')->with($comparison);
+
+        $this->fetchResult($query, ['constraints' => ['equals' => ['pid' => 5]]]);
+    }
 }
