@@ -23,6 +23,39 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   when they ran
   ([#254](https://github.com/dwenzel/t3import_export/issues/254))
 
+### Security
+
+* URLs in the configuration of `DataSourceCSV` and `DataSourceXML` (`url`),
+  of the finisher `ValidateXML` (`url`) and of the PreProcessor `ValidateXML`
+  (`schema.url`) are loaded like the URLs of `GenerateFileResource`: only with
+  http(s), only from hosts listed in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+  (no host by default), with the HTTP settings of TYPO3 and with a check of
+  every redirect. A URL or redirect target which is not allowed stops the
+  task (exception code 1795400203 or 1795400204). Configurations which load data or schemas from a URL need the
+  host (and a port other than the default) in `allowedHosts`, see
+  [URLs](Documentation/Components/PreProcessors/GENERATE_FILE.md#urls). A URL
+  which cannot be loaded (HTTP error, more than 5 redirects, redirect from
+  https to http) gives no data, as before. A value with a scheme
+  (`scheme://...`) in `file` is checked like `url`.
+* Files in the configuration of these components (`file`, `schema.file`) are
+  read only from the directories in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+  (default: `fileadmin/` of the public directory and `import/` of the `var`
+  directory), also for `EXT:` paths; `..` segments and stream wrappers are
+  refused and symbolic links are resolved. A file which is not allowed stops
+  the task (exception code 1795400201 or 1795400202). Configurations which
+  read files from other directories (e.g. from an extension) need these
+  directories in `fileSourceDirectories`; the list replaces the default list.
+* The template of `DataTargetXMLStream` (`template`) is read only from the
+  directories in `fileSourceDirectories` with the same rules (also for `EXT:`
+  paths). A template which is not allowed stops the task (exception code
+  1795400201 or 1795400202); configurations with a template in another
+  directory need this directory in `fileSourceDirectories`, see
+  [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#template)
+* `DataSourceXML` parses its XML without network access and without loading
+  external entities or DTDs, independent of the defaults of libxml
+
 ## 3.3.2 - 2026-11-30
 
 ### Security

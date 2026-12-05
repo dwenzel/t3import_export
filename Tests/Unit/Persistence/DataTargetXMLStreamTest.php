@@ -11,6 +11,9 @@ use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\T3importExport\Persistence\DataTargetFileStream;
 use CPSIT\T3importExport\Persistence\DataTargetXMLStream;
 use PHPUnit\Framework\Attributes\CoversClass;
+use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
+use TYPO3\CMS\Core\Core\Environment;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -181,6 +184,11 @@ class DataTargetXMLStreamTest extends TestCase
             null,
             $this->persistenceManager
         );
+        // templates are read only from allowed directories
+        GeneralUtility::mkdir_deep(Environment::getPublicPath() . '/typo3temp/var/tests/templates');
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories'] = [
+            Environment::getPublicPath() . '/typo3temp/var/tests/templates',
+        ];
     }
 
     /**
@@ -341,7 +349,7 @@ class DataTargetXMLStreamTest extends TestCase
      */
     protected function createTemplate(string $content): string
     {
-        $path = 'typo3temp/var/tests/xml-template-' . uniqid('', true) . '.xml';
+        $path = 'typo3temp/var/tests/templates/xml-template-' . uniqid('', true) . '.xml';
         $absolutePath = GeneralUtility::getFileAbsFileName($path);
         GeneralUtility::mkdir_deep(dirname($absolutePath));
         file_put_contents($absolutePath, $content);
@@ -353,10 +361,11 @@ class DataTargetXMLStreamTest extends TestCase
     protected function tearDown(): void
     {
         foreach ($this->templateFiles as $file) {
-            if (is_file($file)) {
+            if (is_file($file) || is_link($file)) {
                 unlink($file);
             }
         }
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']);
     }
 
     #[Test]
@@ -415,7 +424,52 @@ class DataTargetXMLStreamTest extends TestCase
     {
         self::assertSame(
             '<?xml version="1.0" encoding="UTF-8"?><rows><a>1</a></rows>',
-            $this->persistToFile(['template' => 'typo3temp/var/tests/missing.xml'], ['<a>1</a>'])
+            $this->persistToFile(['template' => 'typo3temp/var/tests/templates/missing.xml'], ['<a>1</a>'])
         );
+    }
+
+    #[Test]
+    public function persistRefusesTemplateOutsideOfAllowedDirectories(): void
+    {
+        $file = Environment::getPublicPath() . '/typo3temp/var/tests/.env';
+        file_put_contents($file, 'secret-content');
+        $this->templateFiles[] = $file;
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->persistToFile(['template' => 'typo3temp/var/tests/.env'], ['<a>1</a>']);
+    }
+
+    #[Test]
+    public function persistRefusesTemplateWithAbsolutePathOutsideOfAllowedDirectories(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->persistToFile(['template' => Environment::getPublicPath() . '/index.php'], ['<a>1</a>']);
+    }
+
+    #[Test]
+    public function persistRefusesTemplateWithDotDotSegments(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_PATH_NOT_ALLOWED);
+
+        $this->persistToFile(['template' => 'typo3temp/var/tests/templates/../.env'], ['<a>1</a>']);
+    }
+
+    #[Test]
+    public function persistRefusesSymbolicLinkToTemplateOutsideOfAllowedDirectories(): void
+    {
+        $file = Environment::getPublicPath() . '/typo3temp/var/tests/.env';
+        file_put_contents($file, 'secret-content');
+        $link = Environment::getPublicPath() . '/typo3temp/var/tests/templates/link.xml';
+        symlink($file, $link);
+        $this->templateFiles[] = $file;
+        $this->templateFiles[] = $link;
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->persistToFile(['template' => 'typo3temp/var/tests/templates/link.xml'], ['<a>1</a>']);
     }
 }

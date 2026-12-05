@@ -376,6 +376,13 @@ import:
    without a local `sourcePath` only http(s) URLs of an allowed host and port
    (no host by default) are read.
    See [GenerateFileResource](Components/PreProcessors/GENERATE_FILE.md#source-files).
+   URLs in the configuration of `DataSourceCSV`, `DataSourceXML` (`url`) and
+   `ValidateXML` (`url` of the finisher, `schema.url` of the PreProcessor) are
+   loaded the same way: only http(s) URLs of an allowed host and port. Their
+   files (`file`, `schema.file`) and the `template` of `DataTargetXMLStream`
+   are read only from the directories in `fileSourceDirectories` (default:
+   `fileadmin/` of the public directory and `import/` of the `var`
+   directory), also for `EXT:` paths.
 2. **Database Access**: Limit database permissions for import/export operations
 3. **Validation**: Always validate external data before processing
 4. **Logging**: Enable appropriate logging for audit trails

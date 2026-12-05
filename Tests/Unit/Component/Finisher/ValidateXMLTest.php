@@ -274,14 +274,14 @@ class ValidateXMLTest extends TestCase
         $this->subject = $this->getMockBuilder(
             ValidateXML::class
         )
-            ->onlyMethods(['loadResource', 'getAbsoluteFilePath', 'logNotice'])
+            ->onlyMethods(['loadResource', 'resolveResourceFile', 'logNotice'])
             ->setConstructorArgs([$this->xmlReader, $this->pathValidator, $this->messageContainer])
             ->getMock();
         $this->subject->expects($this->once())
             ->method('loadResource')
             ->willReturn('<item/>');
         $this->subject->expects($this->once())
-            ->method('getAbsoluteFilePath')
+            ->method('resolveResourceFile')
             ->with($configuration['schema']['file'])
             ->willReturn($schemaPath);
 
@@ -306,11 +306,11 @@ class ValidateXMLTest extends TestCase
         $this->writeFile('types.xsd', self::INCLUDED_SCHEMA);
         $schemaPath = $this->writeFile('schema.xsd', sprintf(self::SCHEMA_WITH_INCLUDE, 'types.xsd'));
         $this->subject = $this->getMockBuilder(ValidateXML::class)
-            ->onlyMethods(['loadResource', 'getAbsoluteFilePath', 'logNotice'])
+            ->onlyMethods(['loadResource', 'resolveResourceFile', 'logNotice'])
             ->setConstructorArgs([new XMLReader(), $this->pathValidator, $this->messageContainer])
             ->getMock();
         $this->subject->method('loadResource')->willReturn($xml);
-        $this->subject->method('getAbsoluteFilePath')->willReturn($schemaPath);
+        $this->subject->method('resolveResourceFile')->willReturn($schemaPath);
         $this->subject->expects($this->once())
             ->method('logNotice')
             ->with($expectedNotice);
@@ -336,11 +336,11 @@ class ValidateXMLTest extends TestCase
         $this->writeFile('../outside.xsd', self::INCLUDED_SCHEMA);
         $schemaPath = $this->writeFile('schema.xsd', sprintf(self::SCHEMA_WITH_INCLUDE, $location));
         $this->subject = $this->getMockBuilder(ValidateXML::class)
-            ->onlyMethods(['loadResource', 'getAbsoluteFilePath'])
+            ->onlyMethods(['loadResource', 'resolveResourceFile'])
             ->setConstructorArgs([new XMLReader(), $this->pathValidator, $this->messageContainer])
             ->getMock();
         $this->subject->method('loadResource')->willReturn('<item/>');
-        $this->subject->method('getAbsoluteFilePath')->willReturn($schemaPath);
+        $this->subject->method('resolveResourceFile')->willReturn($schemaPath);
         $records = [];
         $result = [];
 
