@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "urn:cpsit:import-export:component:finisher.write-file@1.base",
 	"title": "Write file",
-	"description": "Writes the file of the task result (its info, e.g. set by `target.file-stream@1` or by `target.xml-stream@1` with `output: file`) into a TYPO3 storage after the task (class `CPSIT\\T3importExport\\Component\\Finisher\\WriteFile`). Without `storage`, the default storage is used, without `directory` its default folder; a missing directory is created. Without such a file nothing is written. The written name must be allowed (see Documentation/Persistence/Files.md).",
+	"description": "Writes the file of the task result (its info, e.g. set by `target.file-stream@1` or by `target.xml-stream@1` with `output: file`) into a TYPO3 storage after the task (class `CPSIT\\T3importExport\\Component\\Finisher\\WriteFile`). Without `storage`, the default storage is used, without `directory` its default folder; a missing directory is created. Without such a file nothing is written. The written name must be allowed (see Documentation/Persistence/Files.rst).",
 	"type": "object",
 	"required": [
 		"target"

@@ -38,7 +38,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Checks the configuration of the tasks against the JSON schemas of the
- * components (core and extension), see Documentation/Schemas.md.
+ * components (core and extension), see Documentation/Schemas.rst.
  * Requires opis/json-schema.
  */
 #[AsCommand(

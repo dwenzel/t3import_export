@@ -42,7 +42,7 @@ use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
  *
  * @deprecated since 4.0, will be removed in 5.0. Use
  * `CPSIT\ImportExportCore\Processor\ValidateXMLPreProcessor`, see
- * Documentation/DEPRECATIONS.md for the differences.
+ * Documentation/DEPRECATIONS.rst for the differences.
  */
 class ValidateXML extends AbstractPreProcessor implements
     PreProcessorInterface,
