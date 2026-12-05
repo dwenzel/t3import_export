@@ -63,16 +63,21 @@ class ArrayToXMLStreamTest extends TestCase
 
     public function testGetMappingConfiguration(): void
     {
-        // Test that getMappingConfiguration returns a PropertyMappingConfiguration instance
-        $configuration = $this->subject->getMappingConfiguration();
-        $this->assertInstanceOf(PropertyMappingConfiguration::class, $configuration);
+        $deprecations = $this->collectDeprecations(function (): void {
+            // Test that getMappingConfiguration returns a PropertyMappingConfiguration instance
+            $configuration = $this->subject->getMappingConfiguration();
+            $this->assertInstanceOf(PropertyMappingConfiguration::class, $configuration);
 
-        // Test that the configuration has skip unknown properties enabled
-        $this->assertTrue($configuration->shouldSkipUnknownProperties());
+            // Test that the configuration has skip unknown properties enabled
+            $this->assertTrue($configuration->shouldSkipUnknownProperties());
 
-        // Test caching - second call should return the same instance
-        $secondConfiguration = $this->subject->getMappingConfiguration();
-        $this->assertSame($configuration, $secondConfiguration);
+            // Test caching - second call should return the same instance
+            $secondConfiguration = $this->subject->getMappingConfiguration();
+            $this->assertSame($configuration, $secondConfiguration);
+        });
+
+        self::assertCount(1, $deprecations);
+        self::assertStringContainsString('ArrayToXMLStream::getMappingConfiguration() is deprecated', $deprecations[0]);
     }
 
     #[Test]
@@ -386,8 +391,32 @@ class ArrayToXMLStreamTest extends TestCase
             ->with($configuration)
             ->willReturn($propertyMappingConfiguration);
 
-        self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
-        self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
+        $this->collectDeprecations(function () use ($configuration, $propertyMappingConfiguration): void {
+            self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
+            self::assertSame($propertyMappingConfiguration, $this->subject->getMappingConfiguration($configuration));
+        });
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function collectDeprecations(callable $callback): array
+    {
+        $deprecations = [];
+        set_error_handler(
+            static function (int $level, string $message) use (&$deprecations): bool {
+                $deprecations[] = $message;
+                return true;
+            },
+            E_USER_DEPRECATED
+        );
+        try {
+            $callback();
+        } finally {
+            restore_error_handler();
+            DeprecationUtility::reset();
+        }
+        return $deprecations;
     }
 
     protected function injectPropertyMapperObject(): MockObject|PropertyMapper

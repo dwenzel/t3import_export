@@ -34,6 +34,7 @@ use CPSIT\ImportExportCore\Domain\Model\DataStreamInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -58,17 +59,22 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
     final public const string XML_CONFIG_FIELD_CDATA = '@cdata';
     final public const string XML_CONFIG_FIELD_SEPARATE_ROW = '@separateRow';
 
+    private const string UNUSED_INJECTIONS_ISSUE_URL = 'https://github.com/dwenzel/t3import_export/issues/240';
+
     /**
+     * @deprecated since 4.2, will be removed in 5.0, not used
      * @var PropertyMapper
      */
     protected $propertyMapper;
 
     /**
+     * @deprecated since 4.2, will be removed in 5.0, not used
      * @var PropertyMappingConfiguration
      */
     protected $propertyMappingConfiguration;
 
     /**
+     * @deprecated since 4.2, will be removed in 5.0, not used
      * @var PropertyMappingConfigurationBuilder
      */
     protected $propertyMappingConfigurationBuilder;
@@ -84,6 +90,10 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
 
     /**
      * injects the property mapper
+     *
+     * @deprecated since 4.2, will be removed in 5.0. The property mapper is
+     * not used. The container still calls this method, therefore it does not
+     * write to the deprecation log.
      */
     public function injectPropertyMapper(PropertyMapper $propertyMapper)
     {
@@ -92,6 +102,10 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
 
     /**
      * injects the property mapping configuration builder
+     *
+     * @deprecated since 4.2, will be removed in 5.0. The builder is only used
+     * by the deprecated method getMappingConfiguration(). The container still
+     * calls this method, therefore it does not write to the deprecation log.
      */
     public function injectPropertyMappingConfigurationBuilder(
         PropertyMappingConfigurationBuilder $propertyMappingConfigurationBuilder
@@ -327,11 +341,17 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
     }
 
     /**
+     * @deprecated since 4.2, will be removed in 5.0. The converter does not
+     * use a property mapping configuration.
      * @param array|null $configuration Configuration array of the component
      * @return PropertyMappingConfiguration
      */
     public function getMappingConfiguration($configuration = null)
     {
+        DeprecationUtility::trigger(
+            'ArrayToXMLStream::getMappingConfiguration() is deprecated since 4.2 and will be removed in 5.0. The converter does not use a property mapping configuration.',
+            self::UNUSED_INJECTIONS_ISSUE_URL
+        );
         if ($this->propertyMappingConfiguration instanceof PropertyMappingConfiguration) {
             return $this->propertyMappingConfiguration;
         }
@@ -348,6 +368,7 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
     }
 
     /**
+     * @deprecated since 4.2, will be removed in 5.0, not used
      * @return PropertyMappingConfiguration
      */
     protected function getDefaultMappingConfiguration()

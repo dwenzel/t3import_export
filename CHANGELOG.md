@@ -21,6 +21,10 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   configure exactly `maxItems` children; see
   [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#maxitems-of-the-property-mapping)
   ([#228](https://github.com/dwenzel/t3import_export/issues/228))
+* `ArrayToXMLStream`: the unused property mapper, mapping configuration
+  builder and `getMappingConfiguration()`; removal in 5.0, see
+  [Deprecations](Documentation/DEPRECATIONS.md#property-mapping-of-arraytoxmlstream)
+  ([#240](https://github.com/dwenzel/t3import_export/issues/240))
 
 ### Fixed
 
