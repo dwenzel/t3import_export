@@ -92,6 +92,7 @@ The extension includes CI workflows for:
 - Code quality checks (PHP-CS-Fixer, PHPStan)
 - Composer validation
 - TYPO3 compatibility checks
+- Rendering of the documentation
 
 All workflows use the same Composer scripts that are available locally, ensuring
 consistent behavior between local development and CI environments.
@@ -111,6 +112,22 @@ Coding Standards
 The extension follows the
 `TYPO3 Coding Guidelines <https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/CodingGuidelines/Index.html>`__.
 These standards are enforced through PHP-CS-Fixer, PHPStan, and EditorConfig.
+
+Documentation
+=============
+
+The documentation in ``Documentation/`` is written in reStructuredText and
+rendered with the TYPO3 render-guides, as on docs.typo3.org. To render it
+locally into ``Documentation-GENERATED-temp/``:
+
+..  code-block:: bash
+
+    docker run --rm --pull always --user "$(id -u):$(id -g)" \
+        -v "$(pwd)":/project \
+        ghcr.io/typo3-documentation/render-guides:latest --config=Documentation
+
+The workflow ``documentation.yml`` renders with ``--minimal-test``, which fails
+on warnings such as unresolved references.
 
 Contributing
 ============
