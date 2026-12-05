@@ -7,7 +7,7 @@ InsertMultiple
 
 Inserts multiple rows into a database table.
 Use this initializer if you have to insert a few records into a table.
-****
+
 ## Configuration
 
 ### required
@@ -50,16 +50,28 @@ mapping). An option `identifier` is ignored.
 
 If the insert fails (e.g. a duplicate key or an unknown field), the error is
 added to the task result, with the message of the database as reason. The
-task continues; components can be disabled with
-`if.result.hasMessage: '1796461767'`, see
-[Components](../../COMPONENT.md#disable-components).
+task continues. Later components can be disabled by this message with the
+option `disable.if.result.hasMessage`, see
+[Components](../../COMPONENT.md#disable-components):
+
+```yaml
+          config:
+            disable:
+              if:
+                result:
+                  hasMessage: '1796461767'
+```
 
 ### Limitations
 
 Each entry of *config.rows* is split at every comma. A value that contains a
 comma (e.g. a title or a list of uids) is split into two values, and the
-insert fails or writes the wrong fields. There is no escaping. The parsing is
-kept as it is, so that existing configurations do not change.
+insert fails or writes the wrong fields. There is no escaping.
+
+Empty values are removed as well. The row `15,,Urgent,0` gives three values
+for four fields, and the insert fails.
+
+The parsing is kept as it is, so that existing configurations do not change.
 
 The core `cpsit/import-export-core` (^0.8) has no initializer that takes the
 rows as a list of maps (`field: value`) yet. Initializers for the core's DBAL
