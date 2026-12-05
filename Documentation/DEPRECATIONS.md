@@ -12,6 +12,8 @@ Presets > Debug, or `$GLOBALS['TYPO3_CONF_VARS']['LOG']['TYPO3']['CMS']['depreca
 
 ## Unreleased
 
+## Changed in 4.1
+
 ### Changes of `cpsit/import-export-core` 0.8
 
 The extension requires `cpsit/import-export-core` ^0.8 and
