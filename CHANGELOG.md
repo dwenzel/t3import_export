@@ -10,6 +10,19 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Fixed
+
+* All components of the extension are public and not shared services, and
+  the message container of the core is not shared, so that each component
+  has its own messages. The factories create
+  components with `makeInstance()`, which created private services without
+  their dependencies: `DeleteFromTable`, `InsertMultiple`,
+  `DataTargetFileStream` and `DataTargetXMLStream` failed with an
+  `ArgumentCountError` when the task was created, `ArrayToXMLStream` in
+  `isConfigurationValid()`, and `ClearCache` and `GenerateUploadFile` failed
+  when they ran
+  ([#254](https://github.com/dwenzel/t3import_export/issues/254))
+
 ## 3.3.2 - 2026-11-30
 
 ### Security
