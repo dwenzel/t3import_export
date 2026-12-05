@@ -127,7 +127,15 @@ locally into ``Documentation-GENERATED-temp/``:
         ghcr.io/typo3-documentation/render-guides:latest --config=Documentation
 
 The workflow ``documentation.yml`` renders with ``--minimal-test``, which fails
-on warnings such as unresolved references.
+on warnings such as unresolved references. It runs on changes in
+``Documentation/``, of ``composer.json`` and of the workflow itself.
+
+The workflow uses a fixed version of the image (``render-guides:0.47.5``),
+so that a new release does not break the check unnoticed; docs.typo3.org
+renders with the current release. To update it, look up the newest tag in the
+`releases of render-guides <https://github.com/TYPO3-Documentation/render-guides/releases>`__,
+render locally with that tag and ``--minimal-test``, fix any new warnings and
+change the tag in ``.github/workflows/documentation.yml``.
 
 Contributing
 ============
