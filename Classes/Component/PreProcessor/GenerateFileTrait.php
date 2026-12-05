@@ -15,7 +15,6 @@ namespace CPSIT\T3importExport\Component\PreProcessor;
  * The TYPO3 project - inspiring people to share!
  */
 use TYPO3\CMS\Core\Resource\File;
-use CPSIT\T3importExport\Messaging\Message;
 use CPSIT\T3importExport\Factory\FilePathFactory;
 use CPSIT\T3importExport\LoggingTrait;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -31,6 +30,7 @@ use Psr\Http\Message\StreamInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Resource\Security\SvgSanitizer;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 
 /**
  * Trait GenerateFileTrait
@@ -268,7 +268,7 @@ trait GenerateFileTrait
             $this->logMessage(
                 'SVG file empty',
                 \sprintf('The SVG sanitizer removed the whole content of "%s".', basename($targetPath)),
-                Message::WARNING,
+                ContextualFeedbackSeverity::WARNING,
                 self::WARNING_SVG_EMPTY
             );
         }
@@ -325,7 +325,7 @@ trait GenerateFileTrait
                     'The first megabyte of "%s" contains no root element (e.g. a long comment or document type); its content is not checked and not sanitized.',
                     basename($targetPath)
                 ),
-                Message::WARNING,
+                ContextualFeedbackSeverity::WARNING,
                 self::WARNING_ACTIVE_XML
             );
 
@@ -341,7 +341,7 @@ trait GenerateFileTrait
                 'The file "%s" contains XHTML or SVG elements or an xml-stylesheet processing instruction; it is not sanitized.',
                 basename($targetPath)
             ),
-            Message::WARNING,
+            ContextualFeedbackSeverity::WARNING,
             self::WARNING_ACTIVE_XML
         );
     }

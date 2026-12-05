@@ -2,6 +2,7 @@
 namespace CPSIT\T3importExport\Messaging;
 
 use TYPO3\CMS\Core\Messaging\AbstractMessage;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 
 /***************************************************************
  *  Copyright notice
@@ -43,21 +44,37 @@ class Message extends AbstractMessage
      * constructor
      * @param string $message The message
      * @param string $title Optional title
-     * @param int $severity Optional severity, must be one of \TYPO3\CMS\Core\Messaging\FlashMessage constants
+     * @param ContextualFeedbackSeverity|int $severity Optional severity. Integers (the constants of
+     *        AbstractMessage) are converted to ContextualFeedbackSeverity, unknown values to OK.
      * @param int|null $id
      * @param array|null $additionalInformation Additional information
      */
-    public function __construct($message, $title = '', $severity = self::OK, $id = null, array $additionalInformation = null)
+    public function __construct($message, $title = '', $severity = ContextualFeedbackSeverity::OK, $id = null, array $additionalInformation = null)
     {
         $this->setMessage($message);
         $this->setTitle($title);
-        $this->setSeverity($severity);
+        $this->setSeverity(self::normalizeSeverity($severity));
         if (!is_null($additionalInformation)) {
             $this->setAdditionalInformation($additionalInformation);
         }
         if (is_int($id)) {
             $this->id = $id;
         }
+    }
+
+    /**
+     * Converts an integer severity to ContextualFeedbackSeverity without
+     * triggering the deprecation of AbstractMessage::setSeverity()
+     *
+     * @param ContextualFeedbackSeverity|int $severity
+     */
+    protected static function normalizeSeverity(ContextualFeedbackSeverity|int $severity): ContextualFeedbackSeverity
+    {
+        if ($severity instanceof ContextualFeedbackSeverity) {
+            return $severity;
+        }
+
+        return ContextualFeedbackSeverity::tryFrom($severity) ?? ContextualFeedbackSeverity::OK;
     }
 
     /**
