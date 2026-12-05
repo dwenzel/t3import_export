@@ -36,7 +36,7 @@ class DocumentationConfigurationTest extends TestCase
      * set by the next file
      */
     private const array INCOMPLETE_BLOCKS = [
-        'YAML_CONFIGURATION.md' => 'label: "Base Import Task"',
+        'YAML_CONFIGURATION.rst' => 'label: "Base Import Task"',
     ];
 
     #[Test]
@@ -91,9 +91,8 @@ class DocumentationConfigurationTest extends TestCase
      */
     private static function componentEntries(): iterable
     {
-        foreach (self::markdownFiles() as $file) {
-            preg_match_all('/^```yaml\n(.*?)^```/ms', (string)file_get_contents($file), $matches);
-            foreach ($matches[1] as $index => $block) {
+        foreach (self::documentationFiles() as $file) {
+            foreach (self::yamlBlocks($file) as $index => $block) {
                 $marker = self::INCOMPLETE_BLOCKS[basename($file)] ?? null;
                 if ($marker !== null && str_contains($block, $marker)) {
                     continue;
@@ -111,9 +110,56 @@ class DocumentationConfigurationTest extends TestCase
     }
 
     /**
+     * YAML code blocks: fenced blocks in Markdown, `code-block` directives
+     * in reStructuredText
+     *
      * @return list<string>
      */
-    private static function markdownFiles(): array
+    private static function yamlBlocks(string $file): array
+    {
+        $content = (string)file_get_contents($file);
+        if (str_ends_with($file, '.md')) {
+            preg_match_all('/^```yaml\n(.*?)^```/ms', $content, $matches);
+
+            return $matches[1];
+        }
+
+        $blocks = [];
+        $lines = explode("\n", $content);
+        $count = count($lines);
+        for ($i = 0; $i < $count; $i++) {
+            if (preg_match('/^( *)\.\.\s+code-block::\s*yaml\s*$/', $lines[$i], $match) !== 1) {
+                continue;
+            }
+            $indent = strlen($match[1]);
+            $block = [];
+            for ($i++; $i < $count; $i++) {
+                $line = $lines[$i];
+                if (trim($line) !== '' && strlen($line) - strlen(ltrim($line, ' ')) <= $indent) {
+                    $i--;
+                    break;
+                }
+                $block[] = $line;
+            }
+            // directive options (`:caption:`) and blank lines before the code
+            while ($block !== [] && (trim($block[0]) === '' || str_starts_with(trim($block[0]), ':'))) {
+                array_shift($block);
+            }
+            while ($block !== [] && trim($block[array_key_last($block)]) === '') {
+                array_pop($block);
+            }
+            // the code is indented by four spaces, further indentation is kept
+            $codeIndent = $indent + 4;
+            $blocks[] = implode("\n", array_map(static fn(string $line): string => (string)substr($line, $codeIndent), $block)) . "\n";
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function documentationFiles(): array
     {
         $files = [];
         foreach (self::DOCUMENTATION as $path) {
@@ -123,7 +169,7 @@ class DocumentationConfigurationTest extends TestCase
             }
             $directory = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS));
             foreach ($directory as $file) {
-                if ($file instanceof \SplFileInfo && $file->getExtension() === 'md') {
+                if ($file instanceof \SplFileInfo && in_array($file->getExtension(), ['md', 'rst'], true)) {
                     $files[] = $file->getPathname();
                 }
             }
