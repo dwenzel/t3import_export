@@ -21,6 +21,7 @@ use CPSIT\ImportExportCore\DependencyInjection\ComponentPass;
 use CPSIT\ImportExportCore\DependencyInjection\CoreComponentTagPass;
 use CPSIT\ImportExportCore\DependencyInjection\CoreServices;
 use CPSIT\ImportExportCore\File\DataTargetCSV;
+use CPSIT\ImportExportCore\Messaging\MessageContainer;
 use CPSIT\ImportExportCore\Schema\ComponentSchemaRegistry;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -88,6 +89,12 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
     $services->set(ComponentSchemaRegistry::class)
         ->public()
         ->call('addDirectory', [dirname(__DIR__) . '/Resources/Private/Schema']);
+
+    // Not shared: each component that gets the message container from the
+    // container has its own one. Messages that a component logs must not
+    // reach the components of other tasks (e.g. several tasks of the
+    // scheduler in one process).
+    $services->get(MessageContainer::class)->share(false);
 
     // Files: the resolver of the targets checks the names of written files,
     // see Services.yaml and Documentation/Persistence/Files.md
