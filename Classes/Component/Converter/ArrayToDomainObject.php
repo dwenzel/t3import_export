@@ -123,8 +123,10 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     /**
      * `children.maxItems` configures the children with the indexes 0 to
      * maxItems, i.e. maxItems + 1 children. 5.0 will configure exactly
-     * maxItems children. Triggers a deprecation if a record has a child at
-     * index maxItems, which is the only case that changes.
+     * maxItems children. Triggers a deprecation only for the case that
+     * changes: a record has a child at index maxItems with properties (not
+     * only `__identity`) of a property that the builder configures (listed
+     * in `allowProperties`).
      *
      * @param array<mixed> $record
      * @param array<mixed> $configuration
@@ -134,8 +136,12 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
         if (!isset($configuration['properties']) || !is_array($configuration['properties'])) {
             return;
         }
+        $allowedProperties = PropertyMappingConfigurationBuilder::parseAllowedProperties($configuration);
         foreach ($configuration['properties'] as $propertyName => $propertyConfiguration) {
-            if (!is_array($propertyConfiguration) || !is_array($record[$propertyName] ?? null)) {
+            if (!in_array($propertyName, $allowedProperties)
+                || !is_array($propertyConfiguration)
+                || !is_array($record[$propertyName] ?? null)
+            ) {
                 continue;
             }
             $value = $record[$propertyName];
@@ -145,7 +151,8 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
             if (!is_array($children) || !isset($children['maxItems'])) {
                 continue;
             }
-            if (array_key_exists((int)$children['maxItems'], $value)) {
+            $child = $value[(int)$children['maxItems']] ?? null;
+            if (is_array($child) && array_diff(array_keys($child), ['__identity']) !== []) {
                 DeprecationUtility::trigger(
                     'children.maxItems of the property mapping configures maxItems + 1 children'
                     . ' (indexes 0 to maxItems), and a record has a child at index maxItems.'
