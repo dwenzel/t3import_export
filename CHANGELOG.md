@@ -26,8 +26,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   ([#222](https://github.com/dwenzel/t3import_export/issues/222))
 * `NotEmptyValidator` returns `false` if the configured path does not
   exist, instead of throwing a `MissingArrayPathException`. This affects
-  `SetL10nParentConfigurationValidator` and
-  `TranslateObjectConfigurationValidator`
+  `SetL10nParentConfigurationValidator` (`parent/identityField`)
   ([#224](https://github.com/dwenzel/t3import_export/issues/224))
 
 ## 4.1.0 - 2026-12-05
