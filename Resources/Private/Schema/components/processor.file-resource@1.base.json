@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "urn:cpsit:import-export:component:processor.file-resource@1.base",
 	"title": "File resource",
-	"description": "Copies the files named in a field of the record into a directory of a TYPO3 storage, adds them to the file index and sets the file objects in the target field (class `CPSIT\\T3importExport\\Component\\PreProcessor\\GenerateFileResource`). A file with the same name in the target directory is used instead of a copy. Local files are read only below `sourcePath` and from the allowed directories, URLs only from the allowed hosts; written names must be allowed (see Documentation/Persistence/Files.md). Not expressed by the schema: the storage `storageId` and the directory `targetDirectoryPath` in it must exist.",
+	"description": "Copies the files named in a field of the record into a directory of a TYPO3 storage, adds them to the file index and sets the file objects in the target field (class `CPSIT\\T3importExport\\Component\\PreProcessor\\GenerateFileResource`). A file with the same name in the target directory is used instead of a copy. Local files are read only below `sourcePath` and from the allowed directories, URLs only from the allowed hosts; written names must be allowed (see Documentation/Persistence/Files.rst). Not expressed by the schema: the storage `storageId` and the directory `targetDirectoryPath` in it must exist.",
 	"type": "object",
 	"required": [
 		"sourceField",

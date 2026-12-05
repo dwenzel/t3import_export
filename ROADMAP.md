@@ -3,7 +3,7 @@
 Planned work on Import & Export (`t3import_export`) after 4.0.0 (state
 2026-12-01). Each item is done in its own pull request. Versions and order
 may change. Breaking changes and deprecations are described in
-[DEPRECATIONS.md](Documentation/DEPRECATIONS.md).
+[Deprecations](Documentation/DEPRECATIONS.rst).
 
 Several items depend on the core library
 [cpsit/import-export-core](https://github.com/CPS-IT/import-export-core); see

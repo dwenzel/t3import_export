@@ -47,6 +47,8 @@ Migration: set ``maxItems`` to the highest number of children a record has, e.g.
 configured than needed) and in 5.0. Check imports whose records have more than
 ``maxItems`` children with properties.
 
+..  _deprecations-property-mapping-of-arraytoxmlstream:
+
 Property mapping of ``ArrayToXMLStream``
 ----------------------------------------
 
@@ -80,6 +82,8 @@ do not write to the deprecation log.
 
 Changed in 4.1
 ==============
+
+..  _deprecations-changes-of-cpsitimport-export-core-08:
 
 Changes of ``cpsit/import-export-core`` 0.8
 -------------------------------------------
@@ -165,6 +169,8 @@ Changes that concern tasks and code of the extension:
   tasks are created, which needs ``opis/json-schema``. The schema registry is a
   service; the command ``t3import-export:config:validate`` checks the
   configuration on demand, see :ref:`Schemas <schemas>`.
+
+..  _deprecations-options-without-effect:
 
 Options without effect
 ----------------------
@@ -261,6 +267,8 @@ tasks, an empty run for sets).
 The command ``t3import-export:convert-typoscript`` stays: it reads TypoScript
 files, not the configuration of the site, and helps with the migration.
 
+..  _deprecations-rendering-content-with-typoscript:
+
 Rendering content with TypoScript
 ---------------------------------
 
@@ -300,6 +308,8 @@ Features of content objects such as ``parseFunc``, ``typolink``, ``crop`` or
 data from a frontend page (``TSFE:``, ``page:``) have no replacement. Use your
 own pre-processor if you need them.
 
+..  _deprecations-pre-processors-replaced-by-the-core:
+
 Pre-processors replaced by the core
 -----------------------------------
 
@@ -313,6 +323,8 @@ replacements, their differences and a migration example are listed in
 The pre-processors of the core support ``disable`` like the components of the
 extension (core
 `#24 <https://github.com/CPS-IT/import-export-core/issues/24>`__).
+
+..  _deprecations-processor-and-factories-of-the-core:
 
 Processor and factories of the core
 -----------------------------------
@@ -371,6 +383,8 @@ Changes for configurations and custom components:
   ``fail()`` without arguments.
 - ``DataSourceDynamicRepository`` returns arrays of the properties of the domain
   objects (before, the processor converted them).
+
+..  _deprecations-expressions-and-conditions-of-the-core:
 
 Expressions and conditions of the core
 --------------------------------------
@@ -509,6 +523,8 @@ that concern tasks of the extension:
   more (`core #98 <https://github.com/CPS-IT/import-export-core/issues/98>`__);
   subclasses that call or override them must drop or copy them.
 
+..  _deprecations-changes-of-cpsitimport-export-core-07:
+
 Changes of ``cpsit/import-export-core`` 0.7
 -------------------------------------------
 
@@ -528,6 +544,8 @@ Changes that concern tasks of the extension:
   `#115 <https://github.com/CPS-IT/import-export-core/issues/115>`__). Items
   released (``queue:release``) or requeued while a task runs stay new and are
   processed again.
+
+..  _deprecations-datasourcedb:
 
 DataSourceDB
 ------------
@@ -650,6 +668,8 @@ Breaking changes for code that uses the class:
   are not used any more. A connection that is not configured throws a
   ``MissingResourceException`` (code 1795351767).
 
+..  _deprecations-exit-codes-of-t3import-exportimport-task:
+
 Exit codes of ``t3import-export:import-task``
 ---------------------------------------------
 
@@ -674,6 +694,8 @@ Exit codes of ``t3import-export:import-task``
 
 Scripts and monitoring that call the command should treat every exit code other
 than 0 as a failure.
+
+..  _deprecations-lookupdb:
 
 LookUpDB
 --------
