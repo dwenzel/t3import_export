@@ -70,6 +70,28 @@ class DocumentationConfigurationTest extends TestCase
     }
 
     /**
+     * The extraction of the code blocks works, so that the test above does
+     * not pass without checking anything: most YAML examples are found and
+     * can be parsed
+     */
+    #[Test]
+    public function yamlExamplesOfTheDocumentationAreFound(): void
+    {
+        $parsed = 0;
+        foreach (self::documentationFiles() as $file) {
+            foreach (self::yamlBlocks($file) as $block) {
+                try {
+                    Yaml::parse($block);
+                    $parsed++;
+                } catch (ParseException) {
+                }
+            }
+        }
+
+        self::assertGreaterThanOrEqual(90, $parsed);
+    }
+
+    /**
      * @return array<string, string> identifiers by class, of the core and the extension
      */
     private static function identifiersByClass(): array
