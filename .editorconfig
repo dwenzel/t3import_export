@@ -27,7 +27,9 @@ indent_size = 2
 # ReST-Files
 [*.{rst,rst.txt}]
 indent_size = 4
-max_line_length = 80
+# Prose is wrapped at 80 characters. Code blocks, URLs and references
+# cannot be wrapped, so the length is not checked.
+max_line_length = off
 
 # Markdown-Files
 [*.md]
