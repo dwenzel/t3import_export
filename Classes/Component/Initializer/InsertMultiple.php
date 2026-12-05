@@ -16,6 +16,8 @@ namespace CPSIT\T3importExport\Component\Initializer;
 
 use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
+use CPSIT\ImportExportCore\LoggingInterface;
+use CPSIT\ImportExportCore\LoggingTrait;
 use CPSIT\T3importExport\Component\AbstractComponent;
 use CPSIT\T3importExport\DatabaseTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -23,11 +25,25 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * Class InsertMultiple
  * Inserts predefined rows into a table
+ *
+ * Each row is a comma separated list of values. Values can therefore not
+ * contain a comma.
  */
 #[AsComponent('initializer.insert-multiple@1')]
-class InsertMultiple extends AbstractComponent implements InitializerInterface
+class InsertMultiple extends AbstractComponent implements InitializerInterface, LoggingInterface
 {
     use DatabaseTrait;
+    use LoggingTrait;
+
+    final public const int ERROR_INSERT_FAILED = 1_796_461_767;
+
+    /**
+     * Error by id
+     * <unique id> => ['title', 'message']
+     */
+    final public const array ERROR_CODES = [
+        self::ERROR_INSERT_FAILED => ['Insert failed', 'Rows could not be inserted into table %s: %s'],
+    ];
 
     /**
      * Tells whether the given configuration is valid
@@ -58,7 +74,9 @@ class InsertMultiple extends AbstractComponent implements InitializerInterface
         try {
             $this->connectionPool->getConnectionForTable($table)
                 ->bulkInsert($table, $values, $fields);
-        } catch (\Exception) {
+        } catch (\Exception $exception) {
+            $this->logError(self::ERROR_INSERT_FAILED, [$table, $exception->getMessage()]);
+
             return false;
         }
 

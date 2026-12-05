@@ -24,7 +24,9 @@ Use this initializer if you have to insert a few records into a table.
 * **config.rows** *array*
 
     Records to insert. Each entry **must** be a comma separated list of values.
-    Their order **must** match *config.fields*
+    Their order **must** match *config.fields*. Values are split at every
+    comma and trimmed, so a value can not contain a comma (see
+    [Limitations](#limitations)).
 
 ### optional
 * **config.disable** *boolean*
@@ -37,6 +39,32 @@ Use this initializer if you have to insert a few records into a table.
 The initializer uses the connection that the table is mapped to in
 `$GLOBALS['TYPO3_CONF_VARS']['DB']['TableMapping']` (`Default` without
 mapping). An option `identifier` is ignored.
+
+### Messages
+
+**Errors**
+
+| ID         | title         | message                                                 |
+|------------|---------------|---------------------------------------------------------|
+| 1796461767 | Insert failed | Rows could not be inserted into table [table]: [reason] |
+
+If the insert fails (e.g. a duplicate key or an unknown field), the error is
+added to the task result, with the message of the database as reason. The
+task continues; components can be disabled with
+`if.result.hasMessage: '1796461767'`, see
+[Components](../../COMPONENT.md#disable-components).
+
+### Limitations
+
+Each entry of *config.rows* is split at every comma. A value that contains a
+comma (e.g. a title or a list of uids) is split into two values, and the
+insert fails or writes the wrong fields. There is no escaping. The parsing is
+kept as it is, so that existing configurations do not change.
+
+The core `cpsit/import-export-core` (^0.8) has no initializer that takes the
+rows as a list of maps (`field: value`) yet. Initializers for the core's DBAL
+layer are planned in
+[core#138](https://github.com/CPS-IT/import-export-core/issues/138).
 
 ### Example
 ```yaml
