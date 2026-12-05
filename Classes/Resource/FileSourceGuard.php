@@ -210,6 +210,43 @@ final readonly class FileSourceGuard
     }
 
     /**
+     * Resolves a file given in the configuration of a component (option
+     * `file`, e.g. of `DataSourceCSV`). The file must be inside an allowed
+     * directory (`fileSourceDirectories`), also for `EXT:` paths. Relative
+     * paths are relative to the public directory. Symbolic links are
+     * resolved.
+     *
+     * @return string real path of the file (symbolic links resolved); the file may not exist
+     * @throws InvalidArgumentException if the path is not allowed
+     */
+    public function resolveConfiguredFile(string $path): string
+    {
+        if (self::isInvalidPath($path)) {
+            throw $this->notAllowed(
+                $path,
+                'empty paths, control characters, ".." segments and stream wrappers are not allowed.',
+                self::ERROR_PATH_NOT_ALLOWED
+            );
+        }
+        if (PathUtility::isExtensionPath($path)) {
+            $absolutePath = GeneralUtility::getFileAbsFileName($path);
+        } else {
+            $absolutePath = PathUtility::isAbsolutePath($path) ? $path : Environment::getPublicPath() . '/' . $path;
+        }
+        $realPath = $absolutePath === '' ? null : self::realPath($absolutePath);
+        if ($realPath === null || !self::isInDirectories($realPath, $this->directories)) {
+            throw $this->notAllowed(
+                $path,
+                'files can only be read from the directories ' . implode(', ', $this->directories)
+                . ' ($GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'fileSourceDirectories\']).',
+                self::ERROR_DIRECTORY_NOT_ALLOWED
+            );
+        }
+
+        return $realPath;
+    }
+
+    /**
      * The directory of a source path: the path itself if it ends with a slash
      * or is an existing directory, else (a file name prefix) its parent
      *
