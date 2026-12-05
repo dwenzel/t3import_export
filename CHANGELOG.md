@@ -18,6 +18,10 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   result if the insert fails, instead of failing silently. The documentation
   describes that values can not contain a comma
   ([#243](https://github.com/dwenzel/t3import_export/issues/243))
+* `DataSourceDynamicRepository` passes operands which are not strings
+  unchanged, so the constraint `in` (also within `not`) and integer
+  operands from YAML work instead of failing with a `TypeError`
+  ([#222](https://github.com/dwenzel/t3import_export/issues/222))
 
 ## 4.1.0 - 2026-12-05
 

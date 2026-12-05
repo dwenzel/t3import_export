@@ -345,11 +345,18 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     }
 
     /**
-     * @param string $operand
+     * Replaces temporal placeholders (e.g. 'today') by a timestamp.
+     * Operands which are not strings (e.g. the integers of the 'in'
+     * constraint) are returned unchanged.
+     *
+     * @param mixed $operand
      * @return mixed
      */
     private function replaceOperandPlaceholder($operand)
     {
+        if (!is_string($operand)) {
+            return $operand;
+        }
         $lowerCaseOperand = strtolower($operand);
         if (in_array($lowerCaseOperand, static::TEMPORAL_OPERANDS)) {
             $timeZone = new \DateTimeZone(date_default_timezone_get());
