@@ -35,7 +35,7 @@
 	"$defs": {
 		"constraints": {
 			"type": "object",
-			"description": "Constraints of the query, combined with `and` unless the map has only `and` or `or`. `and`, `or` and `not` take constraints; the comparisons take a map of property names to operands. Operands are strings; `now`, `today`, `yesterday` and `tomorrow` are replaced by timestamps. Names are compared without case; the schema accepts the spellings listed in `propertyNames`.",
+			"description": "Constraints of the query, combined with `and` unless the map has only `and` or `or`. `and`, `or` and `not` take constraints; the comparisons take a map of property names to operands. Operands are strings or integers; the strings `now`, `today`, `yesterday` and `tomorrow` are replaced by timestamps. Names are compared without case; the schema accepts the spellings listed in `propertyNames`.",
 			"propertyNames": {
 				"enum": [
 					"and",
@@ -66,16 +66,34 @@
 					"type": "object",
 					"minProperties": 1,
 					"additionalProperties": {
-						"type": "string"
+						"type": [
+							"string",
+							"integer"
+						]
 					}
 				},
 				"^in$": {
 					"type": "object",
 					"minProperties": 1,
-					"description": "Comma-separated integers by property name.",
+					"description": "Integers by property name: comma-separated in a string, a single integer or a list. Placeholders like `today` do not apply.",
 					"additionalProperties": {
-						"type": "string",
-						"pattern": "^\\s*[0-9]+\\s*(,\\s*[0-9]+\\s*)*$"
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\s*[0-9]+\\s*(,\\s*[0-9]+\\s*)*$"
+							},
+							{
+								"type": "integer",
+								"minimum": 0
+							},
+							{
+								"type": "array",
+								"minItems": 1,
+								"items": {
+									"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/integerLike"
+								}
+							}
+						]
 					}
 				}
 			}
@@ -99,6 +117,21 @@
 					"equals": {
 						"hidden": "1"
 					}
+				}
+			}
+		},
+		{
+			"class": "Vendor\\Extension\\Domain\\Model\\Item",
+			"constraints": {
+				"equals": {
+					"pid": 5
+				},
+				"in": {
+					"uid": [
+						1,
+						2
+					],
+					"category": "3,4"
 				}
 			}
 		}

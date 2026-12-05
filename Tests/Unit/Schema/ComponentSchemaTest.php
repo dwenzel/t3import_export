@@ -311,6 +311,9 @@ class ComponentSchemaTest extends TestCase
                 'without class' => '{"limit": 10}',
                 'unknown operator' => '{"class": "A\\\\B", "constraints": {"between": {"a": "1"}}}',
                 'storagePids as integer' => '{"class": "A\\\\B", "storagePids": 12}',
+                'placeholder in in' => '{"class": "A\\\\B", "constraints": {"in": {"uid": "today"}}}',
+                'empty list in in' => '{"class": "A\\\\B", "constraints": {"in": {"uid": []}}}',
+                'float operand' => '{"class": "A\\\\B", "constraints": {"equals": {"pid": 1.5}}}',
             ],
             'target.extbase-repository@1' => [
                 'without targetClass' => '{}',
