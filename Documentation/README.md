@@ -298,6 +298,9 @@ Available commands:
   list items with `--queue` or `--status`
 - `t3import-export:queue:release --queue <queue>` (or `--all`) - Set queue
   items in processing back to new, see [Queue](./Persistence/Queue.md#commands)
+- `t3import-export:components` - List the registered component identifiers
+  and short names (`--role`, `--format`), see
+  [Components](./COMPONENT.md#listing-the-components)
 - `t3import-export:config:validate` - Check the tasks against the JSON
   schemas of the components (requires `opis/json-schema`), see
   [Schemas](./Schemas.md)
