@@ -19,6 +19,7 @@ namespace CPSIT\T3importExport;
 
 use CPSIT\T3importExport\Messaging\Message;
 use CPSIT\T3importExport\Messaging\MessageContainerTrait;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -71,7 +72,7 @@ trait LoggingTrait
         $description = $this->renderDescription($id, $codes, $arguments, LoggingInterface::ERROR_UNKNOWN_MESSAGE);
         $title = $this->renderTitle($id, $codes, LoggingInterface::ERROR_UNKNOWN_TITLE);
 
-        $this->logMessage($title, $description, Message::ERROR, $id, $additionalInformation);
+        $this->logMessage($title, $description, ContextualFeedbackSeverity::ERROR, $id, $additionalInformation);
     }
 
     /**
@@ -87,7 +88,7 @@ trait LoggingTrait
         $title = $this->renderTitle($id, $codes, LoggingInterface::NOTICE_UNKNOWN_TITLE);
         $description = $this->renderDescription($id, $codes, $arguments, LoggingInterface::NOTICE_UNKNOWN_MESSAGE);
 
-        $this->logMessage($title, $description, Message::NOTICE, $id, $additionalInformation);;
+        $this->logMessage($title, $description, ContextualFeedbackSeverity::NOTICE, $id, $additionalInformation);
     }
 
     /**
@@ -95,11 +96,11 @@ trait LoggingTrait
      *
      * @param $title
      * @param $description
-     * @param int $severity
+     * @param ContextualFeedbackSeverity|int $severity
      * @param null int $id
      * @param array|null $additionalInformation
      */
-    public function logMessage($title, $description, $severity = Message::OK, $id = null, array $additionalInformation = null): void
+    public function logMessage($title, $description, $severity = ContextualFeedbackSeverity::OK, $id = null, array $additionalInformation = null): void
     {
         /** @var Message $message */
         $message = GeneralUtility::makeInstance(

@@ -113,4 +113,79 @@ class MessageTest extends TestCase
             $this->subject->getId()
         );
     }
+
+    /**
+     * @return array<string, array{int, ContextualFeedbackSeverity}>
+     */
+    public function integerSeverityDataProvider(): array
+    {
+        return [
+            'notice' => [-2, ContextualFeedbackSeverity::NOTICE],
+            'info' => [-1, ContextualFeedbackSeverity::INFO],
+            'ok' => [0, ContextualFeedbackSeverity::OK],
+            'warning' => [1, ContextualFeedbackSeverity::WARNING],
+            'error' => [2, ContextualFeedbackSeverity::ERROR],
+            'unknown' => [99, ContextualFeedbackSeverity::OK],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider integerSeverityDataProvider
+     */
+    public function constructorConvertsIntegerSeverity(int $severity, ContextualFeedbackSeverity $expected): void
+    {
+        $this->subject->__construct('foo', 'bar', $severity);
+
+        $this->assertSame(
+            $expected,
+            $this->subject->getSeverity()
+        );
+    }
+
+    /**
+     * @test
+     * @dataProvider integerSeverityDataProvider
+     */
+    public function constructorDoesNotTriggerDeprecationForIntegerSeverity(int $severity): void
+    {
+        $deprecations = [];
+        set_error_handler(
+            static function (int $errno, string $errstr) use (&$deprecations): bool {
+                $deprecations[] = $errstr;
+                return true;
+            },
+            E_USER_DEPRECATED | E_DEPRECATED
+        );
+        try {
+            new Message('foo', 'bar', $severity);
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $deprecations);
+    }
+
+    /**
+     * @test
+     */
+    public function constructorDoesNotTriggerDeprecationForDefaultSeverity(): void
+    {
+        $deprecations = [];
+        set_error_handler(
+            static function (int $errno, string $errstr) use (&$deprecations): bool {
+                $deprecations[] = $errstr;
+                return true;
+            },
+            E_USER_DEPRECATED | E_DEPRECATED
+        );
+        try {
+            $message = new Message('foo');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $deprecations);
+        $this->assertSame(ContextualFeedbackSeverity::OK, $message->getSeverity());
+    }
 }

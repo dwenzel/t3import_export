@@ -244,14 +244,7 @@ class PublicComponentsTest extends FunctionalTestCase
      */
     public function messagesOfATaskThatCannotBeCreatedDoNotReachTheNextTask(): void
     {
-        // Message passes the severity as integer, which TYPO3 12 reports as
-        // deprecated; the deprecation is not the subject of this test
-        set_error_handler(static fn(): bool => true, E_USER_DEPRECATED);
-        try {
-            $this->createTasksThatCannotBeCreated();
-        } finally {
-            restore_error_handler();
-        }
+        $this->createTasksThatCannotBeCreated();
 
         $task = $this->createTask([
             'preProcessors' => [
