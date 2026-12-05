@@ -24,7 +24,6 @@ use CPSIT\T3importExport\Resource\ResourceTrait;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\Index\FileIndexRepository;
-use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\ResourceStorageInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
@@ -59,9 +58,9 @@ class GenerateFileResource extends AbstractPreProcessor implements PreProcessorI
         $this->fileIndexRepository = $fileIndexRepository ?? GeneralUtility::makeInstance(
                 FileIndexRepository::class
             );
-        $this->resourceStorage = $resourceStorage ?? GeneralUtility::makeInstance(
-                ResourceStorage::class
-            );
+        // the storage of the configuration is set by isConfigurationValid()
+        // (storageId); a ResourceStorage cannot be created without arguments
+        $this->resourceStorage = $resourceStorage;
         $this->filePathFactory = $filePathFactory ?? GeneralUtility::makeInstance(
             FilePathFactory::class
             );
