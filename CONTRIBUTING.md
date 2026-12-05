@@ -81,10 +81,10 @@ under `archive/` (for example `archive/develop`).
 2. Create a feature branch from the target branch.
 3. Make the change, including tests. Add an entry to the section `Unreleased`
    of `CHANGELOG.md`. For a breaking change or a deprecation, also describe in
-   [DEPRECATIONS.md](Documentation/DEPRECATIONS.md) who is affected and how to
+   [Deprecations](Documentation/DEPRECATIONS.rst) who is affected and how to
    migrate, and prefix the commit message with `[!!!]`.
 4. Run tests and linters locally (see
-   [DEVELOPMENT.md](Documentation/DEVELOPMENT.md)).
+   [Development guide](Documentation/DEVELOPMENT.rst)).
 5. Open a pull request into the target branch and reference the issue
    (`Closes #12`).
 6. The pull request is merged after the checks have passed and it has been reviewed.
@@ -122,9 +122,9 @@ Breaking changes are prefixed with `[!!!]`, e.g.
    * replaces `## Unreleased` in `CHANGELOG.md` with the version and the
      date, e.g. `## 4.0.0 - 2026-12-01`, and adds an empty `## Unreleased`
      section above it,
-   * after a major or minor release, renames `## Unreleased` in
-     `Documentation/DEPRECATIONS.md` to the version (e.g. `## Changed in 4.1`)
-     and adds an empty `## Unreleased` section above it,
+   * after a major or minor release, renames the section `Unreleased` in
+     `Documentation/DEPRECATIONS.rst` to the version (e.g. `Changed in 4.1`)
+     and adds an empty section `Unreleased` above it,
    * sets the version in `ext_emconf.php`,
    * after a major or minor release from `main`, sets the branch alias in
      `composer.json` to the next minor version (e.g. `4.1.x-dev`),

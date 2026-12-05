@@ -32,7 +32,7 @@ use CPSIT\T3importExport\Utility\DeprecationUtility;
  *
  * @deprecated since 4.0, will be removed in 5.0. Use
  * `CPSIT\ImportExportCore\Processor\XMLMapperPreProcessor`, see
- * Documentation/DEPRECATIONS.md for the differences.
+ * Documentation/DEPRECATIONS.rst for the differences.
  */
 class XMLMapper extends AbstractPreProcessor implements PreProcessorInterface
 {

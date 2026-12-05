@@ -30,7 +30,7 @@
 		"template": {
 			"type": "string",
 			"pattern": "\\S",
-			"description": "Location of a template with the placeholder `{{CONTENT}}` for the records, read with the resource loader (see Documentation/Persistence/Files.md). If the file does not exist, the header and root element are written."
+			"description": "Location of a template with the placeholder `{{CONTENT}}` for the records, read with the resource loader (see Documentation/Persistence/Files.rst). If the file does not exist, the header and root element are written."
 		},
 		"templateReplace": {
 			"type": "object",

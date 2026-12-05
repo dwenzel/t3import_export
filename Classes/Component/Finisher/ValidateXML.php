@@ -37,7 +37,7 @@ use XMLReader;
  *
  * @deprecated since 4.0, will be removed in 5.0. Use
  * `CPSIT\ImportExportCore\File\ValidateXMLFinisher`, see
- * Documentation/DEPRECATIONS.md for the differences.
+ * Documentation/DEPRECATIONS.rst for the differences.
  */
 class ValidateXML extends AbstractFinisher
     implements FinisherInterface, LoggingInterface

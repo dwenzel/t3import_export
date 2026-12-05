@@ -15,7 +15,7 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
  * `allowClassNames` (default true).
  *
  * With `allowClassNames` off, tasks reference components only by registered
- * names: identifiers and short names (see Documentation/Developer/Components.md).
+ * names: identifiers and short names (see Documentation/Developer/Components.rst).
  * The registrations are added to the service definition of the registry
  * when the container is built (ComponentPass of the core, Services.yaml).
  */

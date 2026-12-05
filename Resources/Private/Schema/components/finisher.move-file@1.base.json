@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "urn:cpsit:import-export:component:finisher.move-file@1.base",
 	"title": "Move file",
-	"description": "Moves or renames a file in the TYPO3 storages after the task (class `CPSIT\\T3importExport\\Component\\Finisher\\MoveFile`). Without `storage`, the default storage is used, without `directory` its default folder; a missing target directory is created. A missing source file is logged as error 1509023738 and does not fail the task. The written name must be allowed (see Documentation/Persistence/Files.md).",
+	"description": "Moves or renames a file in the TYPO3 storages after the task (class `CPSIT\\T3importExport\\Component\\Finisher\\MoveFile`). Without `storage`, the default storage is used, without `directory` its default folder; a missing target directory is created. A missing source file is logged as error 1509023738 and does not fail the task. The written name must be allowed (see Documentation/Persistence/Files.rst).",
 	"type": "object",
 	"required": [
 		"source",
