@@ -92,12 +92,13 @@ class PropertyMappingConfigurationBuilderBuildTest extends TestCase
 
         $categories = $result->getConfigurationFor('categories');
         self::assertTrue($categories->shouldMap('anything'));
-        // children up to index maxItems are configured, see #228; only 0 and 1 are asserted
         foreach (['0', '1'] as $child) {
             $childConfiguration = $categories->getConfigurationFor($child);
             self::assertTrue($childConfiguration->shouldMap('title'), 'child ' . $child . ' maps title');
             self::assertFalse($childConfiguration->shouldMap('description'), 'child ' . $child . ' skips description');
         }
+        // maxItems is the number of children, so the child with index 2 is not configured
+        self::assertFalse($categories->getConfigurationFor('2')->shouldMap('title'));
         self::assertFalse($categories->getConfigurationFor('3')->shouldMap('title'));
     }
 

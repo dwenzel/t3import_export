@@ -81,7 +81,7 @@ class PropertyMappingConfigurationBuilder
                     continue;
                 }
                 $maxItems = (int)$localConfiguration['children']['maxItems'];
-                for ($child = 0; $child <= $maxItems; $child++) {
+                for ($child = 0; $child < $maxItems; $child++) {
                     $propertyPath = $propertyName . '.' . $child;
                     $this->configure(
                         $localConfiguration['children'],

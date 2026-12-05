@@ -18,6 +18,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   result if the insert fails, instead of failing silently. The documentation
   describes that values can not contain a comma
   ([#243](https://github.com/dwenzel/t3import_export/issues/243))
+* `PropertyMappingConfigurationBuilder` configures `maxItems` children of a
+  property, as documented. Before, it configured one child more (indexes
+  `0` to `maxItems`); the child with index `maxItems` is now mapped with
+  the defaults
+  ([#228](https://github.com/dwenzel/t3import_export/issues/228))
 
 ## 4.1.0 - 2026-12-05
 
