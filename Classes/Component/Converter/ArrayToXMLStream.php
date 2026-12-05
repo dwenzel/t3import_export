@@ -279,16 +279,20 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
     }
 
     /**
-     * checked if an value (mixed) is empty; diference from php standard function 'empty' is,
-     * it allows 0 as NOT empty
+     * Checks if a value is empty. Unlike PHP's empty(), 0 and '0' are
+     * not empty.
      *
+     * null => true
      * '' => true
+     * [] => true
+     * false => true (its string value is '')
      * ' ' => false
      * '1' => false
      * 'asd' => false
      * 0 => false
-     * false => false
+     * '0' => false
      * true => false
+     * objects => false
      *
      * @return bool
      */

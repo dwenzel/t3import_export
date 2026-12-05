@@ -372,6 +372,8 @@ class ArrayToXMLStreamTest extends TestCase
         self::assertFalse($this->subject->isValueEmpty('0'));
         self::assertFalse($this->subject->isValueEmpty(['a']));
         self::assertFalse($this->subject->isValueEmpty(new \stdClass()));
+        self::assertTrue($this->subject->isValueEmpty(false));
+        self::assertFalse($this->subject->isValueEmpty(true));
     }
 
     #[Test]
