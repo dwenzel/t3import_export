@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 
 #[CoversClass(NotEmptyValidator::class)]
 class NotEmptyValidatorTest extends TestCase
@@ -53,11 +52,17 @@ class NotEmptyValidatorTest extends TestCase
         self::assertTrue($subject->isValid(['foo' => ['bar' => 'baz']]));
     }
 
-    #[Test]
-    public function isValidThrowsExceptionForMissingPath(): void
+    public static function missingPathDataProvider(): iterable
     {
-        $this->expectException(MissingArrayPathException::class);
+        yield 'missing key' => [['foo' => []]];
+        yield 'missing parent' => [[]];
+        yield 'scalar in path' => [['foo' => 'bar']];
+    }
 
-        (new NotEmptyValidator('foo/bar'))->isValid(['foo' => []]);
+    #[Test]
+    #[DataProvider('missingPathDataProvider')]
+    public function isValidReturnsFalseForMissingPath(array $configuration): void
+    {
+        self::assertFalse((new NotEmptyValidator('foo/bar'))->isValid($configuration));
     }
 }

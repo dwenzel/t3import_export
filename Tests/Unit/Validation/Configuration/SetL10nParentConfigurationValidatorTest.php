@@ -39,6 +39,8 @@ class SetL10nParentConfigurationValidatorTest extends TestCase
         unset($withoutMatchField['parent']['matchField']);
         $withEmptyIdentityField = self::VALID_CONFIGURATION;
         $withEmptyIdentityField['parent']['identityField'] = '';
+        $withoutIdentityField = self::VALID_CONFIGURATION;
+        unset($withoutIdentityField['parent']['identityField']);
 
         return [
             'empty configuration' => [[]],
@@ -46,6 +48,7 @@ class SetL10nParentConfigurationValidatorTest extends TestCase
             'missing parent table' => [$withoutTable],
             'missing parent match field' => [$withoutMatchField],
             'empty parent identity field' => [$withEmptyIdentityField],
+            'missing parent identity field' => [$withoutIdentityField],
         ];
     }
 

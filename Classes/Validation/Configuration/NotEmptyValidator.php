@@ -37,6 +37,9 @@ class NotEmptyValidator implements ConfigurationValidatorInterface
         $value = $config;
 
         if (!empty($this->path)) {
+            if (!ArrayUtility::isValidPath($config, $this->path, $this->delimiter)) {
+                return false;
+            }
             $value = ArrayUtility::getValueByPath(
                 $config,
                 $this->path,
