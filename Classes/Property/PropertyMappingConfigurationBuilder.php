@@ -158,7 +158,20 @@ class PropertyMappingConfigurationBuilder
      */
     protected function getAllowedProperties($configuration)
     {
-        if (isset($configuration['allowProperties'])
+        return self::parseAllowedProperties($configuration);
+    }
+
+    /**
+     * Gets the names in `allowProperties` of a configuration; the builder
+     * configures only the properties named there
+     *
+     * @internal
+     * @return list<string>
+     */
+    public static function parseAllowedProperties(mixed $configuration): array
+    {
+        if (is_array($configuration)
+            && isset($configuration['allowProperties'])
             && is_string($configuration['allowProperties'])
         ) {
             $allowedProperties = explode(

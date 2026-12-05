@@ -12,6 +12,16 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Deprecated
+
+* `children.maxItems` of the property mapping configures `maxItems` + 1
+  children (indexes 0 to `maxItems`). 4.x keeps this behaviour and
+  documents it; `ArrayToDomainObject` writes a deprecation message if a
+  record has a child with properties at index `maxItems`. 5.0 will
+  configure exactly `maxItems` children; see
+  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#maxitems-of-the-property-mapping)
+  ([#228](https://github.com/dwenzel/t3import_export/issues/228))
+
 ### Fixed
 
 * `InsertMultiple` adds an error (ID 1796461767) with the reason to the task

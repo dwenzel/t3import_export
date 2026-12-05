@@ -45,7 +45,8 @@ import:
                 allowProperties: externalId
               performances:
                 allowAllProperties: 1
-                # configuration for all children in object storage field
+                # configuration for the children in object storage field
+                # (indexes 0 to maxItems, i.e. 6 children, see maxItems below)
                 children:
                   maxItems: 5
                   allowProperties: date,endDate,priceNotice,eventLocation,event,statusInfo,zewId
@@ -90,7 +91,7 @@ This example shows how a custom property mapping can be achieved.
 | config.properties         | array      | no       | Array containing configuration for properties. Each key corresponds to a property name         |
 | [...].properties.\<name\> | array      | no       | Array containing configuration for a single property. *Important*: Any other option can be applied recursively to properties and sub-properties. |
 | [...].\<name\>.children   | array      | no       | Optional configuration for children in 1:n and n:m relation fields (ObjectStorage)             |
-| [...].children.maxItems   | integer    | yes      | Not more than *maxItems* number of children are mapped.                                      |
+| [...].children.maxItems   | integer    | yes      | Highest index of the children that get the configuration: the children with the indexes 0 to *maxItems*, i.e. *maxItems* + 1 children, are configured. Children after them get an empty mapping configuration, so children with properties fail with an exception of the property mapper. *Deprecated*: 5.0 will configure exactly *maxItems* children, see [Deprecations](../../DEPRECATIONS.md#maxitems-of-the-property-mapping). |
 | config.typeConverter      | array      | no       | optional configuration for a type converter                                                    |
 | [...].class               | string     | no       | fully qualified class name of a custom type converter implementation                           |
 | [...].options             | array      | no       | Array of options for the type converter. Available options depend on implementation.           |

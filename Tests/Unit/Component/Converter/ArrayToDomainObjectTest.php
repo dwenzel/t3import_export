@@ -7,8 +7,10 @@ namespace CPSIT\T3importExport\Tests\Unit\Component\Converter;
 
 use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -189,5 +191,103 @@ class ArrayToDomainObjectTest extends TestCase
         $this->assertTrue(
             $this->subject->isConfigurationValid($config)
         );
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, array<string, mixed>, int}>
+     */
+    public static function childAtMaxItemsDataProvider(): array
+    {
+        $configuration = [
+            'allowProperties' => 'performances',
+            'properties' => [
+                'performances' => [
+                    'allowAllProperties' => 1,
+                    'children' => [
+                        'maxItems' => 2,
+                        'allowProperties' => 'title,tags',
+                        'properties' => [
+                            'tags' => ['children' => ['maxItems' => 1, 'allowProperties' => 'title']],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $withoutAllowProperties = $configuration;
+        $withoutAllowProperties['allowAllProperties'] = 1;
+        unset($withoutAllowProperties['allowProperties']);
+
+        return [
+            'fewer children than maxItems' => [
+                $configuration,
+                ['performances' => [['title' => 'a'], ['title' => 'b']]],
+                0,
+            ],
+            'child at index maxItems' => [
+                $configuration,
+                ['performances' => [['title' => 'a'], ['title' => 'b'], ['title' => 'c']]],
+                1,
+            ],
+            'child at index maxItems of a child' => [
+                $configuration,
+                ['performances' => [['tags' => [['title' => 'x'], ['title' => 'y']]]]],
+                1,
+            ],
+            'uid at index maxItems' => [
+                $configuration,
+                ['performances' => [1, 2, 3]],
+                0,
+            ],
+            'child with only __identity at index maxItems' => [
+                $configuration,
+                ['performances' => [['__identity' => 1], ['__identity' => 2], ['__identity' => 3]]],
+                0,
+            ],
+            'property not in allowProperties' => [
+                $withoutAllowProperties,
+                ['performances' => [['title' => 'a'], ['title' => 'b'], ['title' => 'c']]],
+                0,
+            ],
+            'property without children configuration' => [
+                ['allowProperties' => 'performances', 'properties' => ['performances' => ['allowAllProperties' => 1]]],
+                ['performances' => [['title' => 'a'], ['title' => 'b'], ['title' => 'c']]],
+                0,
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $configuration
+     * @param array<string, mixed> $record
+     */
+    #[Test]
+    #[DataProvider('childAtMaxItemsDataProvider')]
+    public function convertTriggersDeprecationOnlyForChildAtIndexMaxItems(
+        array $configuration,
+        array $record,
+        int $expectedDeprecations
+    ): void {
+        $this->subject->setPropertyMappingConfiguration(new PropertyMappingConfiguration());
+        $this->propertyMapper->expects($this->once())->method('convert');
+        $deprecations = [];
+        set_error_handler(
+            static function (int $level, string $message) use (&$deprecations): bool {
+                $deprecations[] = $message;
+                return true;
+            },
+            E_USER_DEPRECATED
+        );
+        try {
+            $this->subject->convert($record, ['targetClass' => 'FooClassName'] + $configuration);
+        } finally {
+            restore_error_handler();
+            DeprecationUtility::reset();
+        }
+
+        self::assertCount($expectedDeprecations, $deprecations);
+        foreach ($deprecations as $deprecation) {
+            self::assertStringContainsString('children.maxItems', $deprecation);
+            self::assertStringContainsString(DeprecationUtility::MAX_ITEMS_ISSUE_URL, $deprecation);
+        }
     }
 }

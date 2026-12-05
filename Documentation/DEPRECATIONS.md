@@ -103,6 +103,33 @@ to the deprecation log. Remove them from the configuration.
 | `TranslateObject` | `mapping` |
 | `ArrayToXMLStream` | `fields`, `allowProperties`, `allowAllProperties`, `properties`, `typeConverter` |
 
+### `maxItems` of the property mapping
+
+`children.maxItems` of the property mapping (`ArrayToDomainObject`,
+`PropertyMappingConfigurationBuilder`) configures the children with the
+indexes 0 to `maxItems`, i.e. `maxItems` + 1 children, not `maxItems` as
+described before
+([#228](https://github.com/dwenzel/t3import_export/issues/228)). Children
+after them get an empty mapping configuration, so children with properties
+fail with an exception of the property mapper.
+
+4.x keeps this behaviour. 5.0 will configure exactly `maxItems` children
+([#238](https://github.com/dwenzel/t3import_export/issues/238)).
+`ArrayToDomainObject` writes a deprecation message if a record has a child
+at index `maxItems` with properties, the only case that changes. Children
+given as a uid or only with `__identity` are mapped the same way in 5.0,
+and properties not listed in `allowProperties` are not configured by the
+builder at all.
+
+Who is affected: tasks whose records have a child at index `maxItems`
+(i.e. more than `maxItems` children) with properties, of a property with
+`children.maxItems` that is listed in `allowProperties`.
+
+Migration: set `maxItems` to the highest number of children a record has,
+e.g. `maxItems: 6` for six children. The value works in 4.x (one child more
+is configured than needed) and in 5.0. Check imports whose records have
+more than `maxItems` children with properties.
+
 ## Removed in 4.0
 
 ### TypoScript configuration
