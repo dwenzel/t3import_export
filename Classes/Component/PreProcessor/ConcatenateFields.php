@@ -34,6 +34,16 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 class ConcatenateFields extends AbstractPreProcessor implements PreProcessorInterface
 {
 
+    /**
+     * @var ContentObjectRenderer
+     */
+    protected $contentObjectRenderer;
+
+    /**
+     * @var TypoScriptService
+     */
+    protected $typoScriptService;
+
     public function __construct(
         ContentObjectRenderer $contentObjectRenderer = null,
         TypoScriptService $typoScriptService = null

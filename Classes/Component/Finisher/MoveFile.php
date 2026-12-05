@@ -42,6 +42,11 @@ class MoveFile extends AbstractFinisher
     use LoggingTrait, ResourceStorageTrait, FileTargetGuardTrait;
 
     /**
+     * @var MessageContainer
+     */
+    protected $messageContainer;
+
+    /**
      * cancel file operation
      */
     final public const CONFLICT_MODE_CANCEL = 'cancel';

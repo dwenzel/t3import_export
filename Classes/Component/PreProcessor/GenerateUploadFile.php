@@ -26,6 +26,16 @@ class GenerateUploadFile extends AbstractPreProcessor implements PreProcessorInt
     use GenerateFileTrait, ResourceTrait;
 
     /**
+     * @var \CPSIT\T3importExport\Messaging\MessageContainer
+     */
+    protected $messageContainer;
+
+    /**
+     * @var \TYPO3\CMS\Core\Resource\ResourceStorage|null
+     */
+    protected $resourceStorage;
+
+    /**
      * Generates a file path for a TYPO3 upload file field
      * (where the file name is stored and a path is prefixed - usually something like 'uploads/<extensionName>')
      *
