@@ -1,0 +1,23 @@
+name: Documentation
+
+on:
+  push:
+    branches: [ main, 'feature/**', 'support/**' ]
+  pull_request:
+
+jobs:
+  render:
+    name: Render documentation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Render with the TYPO3 render-guides
+        # --minimal-test fails on warnings, e.g. unresolved references
+        run: |
+          docker run --rm --pull always --user "$(id -u):$(id -g)" \
+            -v "$(pwd)":/project \
+            ghcr.io/typo3-documentation/render-guides:latest \
+            --config=Documentation --no-progress --minimal-test
