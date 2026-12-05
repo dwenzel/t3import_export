@@ -122,6 +122,9 @@ Breaking changes are prefixed with `[!!!]`, e.g.
    * replaces `## Unreleased` in `CHANGELOG.md` with the version and the
      date, e.g. `## 4.0.0 - 2026-12-01`, and adds an empty `## Unreleased`
      section above it,
+   * after a major or minor release, renames `## Unreleased` in
+     `Documentation/DEPRECATIONS.md` to the version (e.g. `## Changed in 4.1`)
+     and adds an empty `## Unreleased` section above it,
    * sets the version in `ext_emconf.php`,
    * after a major or minor release from `main`, sets the branch alias in
      `composer.json` to the next minor version (e.g. `4.1.x-dev`),
