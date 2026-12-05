@@ -73,7 +73,7 @@ class PropertyMappingConfigurationBuilderBuildTest extends TestCase
     }
 
     #[Test]
-    public function buildConfiguresChildrenUpToMaxItems(): void
+    public function buildConfiguresChildrenUpToIndexMaxItems(): void
     {
         $configuration = [
             'allowProperties' => 'categories',
@@ -92,13 +92,13 @@ class PropertyMappingConfigurationBuilderBuildTest extends TestCase
 
         $categories = $result->getConfigurationFor('categories');
         self::assertTrue($categories->shouldMap('anything'));
-        foreach (['0', '1'] as $child) {
+        // 4.x configures the children with the indexes 0 to maxItems, i.e. maxItems + 1
+        // children (deprecated, see #228); 5.0 will configure exactly maxItems children
+        foreach (['0', '1', '2'] as $child) {
             $childConfiguration = $categories->getConfigurationFor($child);
             self::assertTrue($childConfiguration->shouldMap('title'), 'child ' . $child . ' maps title');
             self::assertFalse($childConfiguration->shouldMap('description'), 'child ' . $child . ' skips description');
         }
-        // maxItems is the number of children, so the child with index 2 is not configured
-        self::assertFalse($categories->getConfigurationFor('2')->shouldMap('title'));
         self::assertFalse($categories->getConfigurationFor('3')->shouldMap('title'));
     }
 

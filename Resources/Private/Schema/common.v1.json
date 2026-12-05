@@ -111,7 +111,7 @@
 			"unevaluatedProperties": false
 		},
 		"childrenMapping": {
-			"description": "Mapping of the items of a relation (ObjectStorage): the options of a property and `maxItems`, the number of items that are configured.",
+			"description": "Mapping of the items of a relation (ObjectStorage): the options of a property and `maxItems`, the highest index of the items that are configured.",
 			"$ref": "#/$defs/propertyMappingOptions",
 			"required": [
 				"maxItems"
@@ -119,7 +119,7 @@
 			"properties": {
 				"maxItems": {
 					"$ref": "#/$defs/integerLike",
-					"description": "Number of items that get this mapping; items after it are mapped with the defaults."
+					"description": "Highest index of the items that get this mapping: the items with the indexes 0 to `maxItems`, i.e. `maxItems` + 1 items, are configured. Items after them get an empty mapping configuration, so items with properties fail in the property mapper. Deprecated: 5.0 will configure exactly `maxItems` items; set `maxItems` to the highest number of items."
 				}
 			},
 			"unevaluatedProperties": false

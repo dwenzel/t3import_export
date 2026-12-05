@@ -12,7 +12,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
-### Fixed
+### Deprecated
 
 * `InsertMultiple` adds an error (ID 1796461767) with the reason to the task
   result if the insert fails, instead of failing silently. The documentation
@@ -22,6 +22,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   property, as documented. Before, it configured one child more (indexes
   `0` to `maxItems`); the child with index `maxItems` is now mapped with
   the defaults
+* `children.maxItems` of the property mapping configures `maxItems` + 1
+  children (indexes 0 to `maxItems`). 4.x keeps this behaviour and
+  documents it; `ArrayToDomainObject` writes a deprecation message if a
+  record has a child at index `maxItems`. 5.0 will configure exactly
+  `maxItems` children; see
+  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#maxitems-of-the-property-mapping)
   ([#228](https://github.com/dwenzel/t3import_export/issues/228))
 
 ## 4.1.0 - 2026-12-05

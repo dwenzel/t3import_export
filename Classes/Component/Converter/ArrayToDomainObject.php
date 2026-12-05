@@ -33,6 +33,7 @@ use CPSIT\ImportExportCore\Component\Converter\ConverterInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -89,6 +90,7 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     {
         $mappingConfiguration = $configuration;
         unset($mappingConfiguration['targetClass']);
+        $this->deprecateChildAtMaxItems($record, $mappingConfiguration);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
         return $this->propertyMapper->convert(
             $record,
@@ -116,6 +118,48 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
         $this->propertyMappingConfiguration = $propertyMappingConfiguration;
 
         return $propertyMappingConfiguration;
+    }
+
+    /**
+     * `children.maxItems` configures the children with the indexes 0 to
+     * maxItems, i.e. maxItems + 1 children. 5.0 will configure exactly
+     * maxItems children. Triggers a deprecation if a record has a child at
+     * index maxItems, which is the only case that changes.
+     *
+     * @param array<mixed> $record
+     * @param array<mixed> $configuration
+     */
+    private function deprecateChildAtMaxItems(array $record, array $configuration): void
+    {
+        if (!isset($configuration['properties']) || !is_array($configuration['properties'])) {
+            return;
+        }
+        foreach ($configuration['properties'] as $propertyName => $propertyConfiguration) {
+            if (!is_array($propertyConfiguration) || !is_array($record[$propertyName] ?? null)) {
+                continue;
+            }
+            $value = $record[$propertyName];
+            $this->deprecateChildAtMaxItems($value, $propertyConfiguration);
+
+            $children = $propertyConfiguration['children'] ?? null;
+            if (!is_array($children) || !isset($children['maxItems'])) {
+                continue;
+            }
+            if (array_key_exists((int)$children['maxItems'], $value)) {
+                DeprecationUtility::trigger(
+                    'children.maxItems of the property mapping configures maxItems + 1 children'
+                    . ' (indexes 0 to maxItems), and a record has a child at index maxItems.'
+                    . ' 5.0 will configure exactly maxItems children: set maxItems to the highest'
+                    . ' number of children.',
+                    DeprecationUtility::MAX_ITEMS_ISSUE_URL
+                );
+            }
+            foreach ($value as $child) {
+                if (is_array($child)) {
+                    $this->deprecateChildAtMaxItems($child, $children);
+                }
+            }
+        }
     }
 
     public function setPropertyMappingConfiguration(PropertyMappingConfiguration $propertyMappingConfiguration): void
