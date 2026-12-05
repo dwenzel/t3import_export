@@ -326,6 +326,42 @@ class ArrayToXMLStreamTest extends TestCase
     }
 
     #[Test]
+    public function convertWritesIntegerFloatAndBooleanValuesAsString(): void
+    {
+        $testArray = [
+            'zero' => 0,
+            'count' => 3,
+            'price' => 1.5,
+            'active' => true,
+            // false is an empty value (see isValueEmpty()) and is skipped
+            'hidden' => false,
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame(
+            '<row><zero>0</zero><count>3</count><price>1.5</price><active>1</active></row>',
+            $result
+        );
+    }
+
+    #[Test]
+    public function convertWritesScalarValueAndAttributes(): void
+    {
+        $testArray = [
+            'price' => ['@value' => 1.5, '@attribute' => ['quantity' => 2, 'discount' => 0.1, 'net' => true]],
+            'cdata' => ['@value' => 7, '@cdata' => 1],
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame(
+            '<row><price quantity="2" discount="0.1" net="1">1.5</price><cdata><![CDATA[7]]></cdata></row>',
+            $result
+        );
+    }
+
+    #[Test]
     public function isValueEmptyTreatsOnlyNullEmptyStringAndEmptyArrayAsEmpty(): void
     {
         self::assertTrue($this->subject->isValueEmpty(null));
@@ -336,6 +372,8 @@ class ArrayToXMLStreamTest extends TestCase
         self::assertFalse($this->subject->isValueEmpty('0'));
         self::assertFalse($this->subject->isValueEmpty(['a']));
         self::assertFalse($this->subject->isValueEmpty(new \stdClass()));
+        self::assertTrue($this->subject->isValueEmpty(false));
+        self::assertFalse($this->subject->isValueEmpty(true));
     }
 
     #[Test]
