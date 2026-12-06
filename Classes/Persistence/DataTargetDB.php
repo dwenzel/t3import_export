@@ -471,7 +471,8 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
      * Updates the row `__identity` and sets its `uid` to the one of the record
      * with the connection of TYPO3, as before 4.0. The core cannot change the
      * field it identifies a row by. The row is written in the transaction of
-     * the current batch, at the position of the current `persist()` call.
+     * the current batch, at the position of the current `persist()` call:
+     * only call it from `persist()`.
      *
      * @deprecated since 4.0, will be removed in 5.0
      * @param array<array-key, mixed> $record

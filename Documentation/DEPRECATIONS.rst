@@ -24,7 +24,7 @@ Changes of ``cpsit/import-export-core`` 0.12
 
 The extension requires ``cpsit/import-export-core`` ^0.12. The release has a
 breaking change of the interfaces of the targets, see its
-`UPGRADE.md <https://github.com/CPS-IT/import-export-core/blob/main/UPGRADE.md#0120>`__
+`UPGRADE.md <https://github.com/CPS-IT/import-export-core/blob/0.12.0/UPGRADE.md#0120>`__
 (`core #232 <https://github.com/CPS-IT/import-export-core/issues/232>`__,
 `#290 <https://github.com/dwenzel/t3import_export/issues/290>`__).
 
@@ -40,13 +40,18 @@ breaking change of the interfaces of the targets, see its
   got the ID of the first one. A record skipped by ``skip`` of
   ``DataTargetDB`` counts for the positions as well.
 - **Message of the exception 1794700024 changed.** ``getTargetId()`` of
-  ``DataTargetDB`` and ``DataTargetDBAL`` throws ``The record at position %d
-  was not written in the current batch.`` for a position without written
-  record.
+  ``DataTargetDB`` and ``DataTargetDBAL`` throws the following message for a
+  position without written record:
+  ``The record at position %d was not written in the current batch.``
 
 Who is affected: code that calls ``getTargetId()`` of ``DataTargetDB`` or
 another target itself, classes that extend ``DataTargetDB`` and override
-``getTargetId()`` or ``persist()``, own targets that implement one of the two
+``getTargetId()`` or ``persist()``, classes that extend ``DataTargetDB`` or
+``DataTargetDBAL`` and use their protected state (``$written`` changed from a
+list of ``[record, id]`` to IDs by position, the new ``$position``, a new
+batch starts in ``persist()``), classes that override the deprecated
+``DataTargetDB::changeUidWithFallback()`` (it stores the ID at the current
+position), own targets that implement one of the two
 interfaces, subclasses of ``DataTransferProcessor`` of the core that override
 or call ``recordMapping()`` or ``countAcceptedRecords()``, and code that
 checks the message of the exception 1794700024. Tasks configured in YAML need

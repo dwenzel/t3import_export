@@ -570,6 +570,59 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
     }
 
     /**
+     * Every `persist()` call counts for the positions: an insert, the
+     * deprecated change of the uid, a skipped record and a call that throws.
+     * The next batch starts at position 0, also in mode `update-only`, where
+     * `isDisabled()` starts the batch before `persist()`, and does not keep
+     * the skipped records of the batch before.
+     */
+    #[Test]
+    public function positionsCountEveryPersistCallOfABatch(): void
+    {
+        $subject = $this->get(DataTargetDB::class);
+        $table = ['table' => self::TABLE];
+        $skip = ['table' => self::TABLE, 'skip' => ['ifEmpty' => ['field' => 'bodytext']]];
+        self::assertTrue($subject->persist(['header' => 'Inserted', 'bodytext' => 'x'], $table));
+        $subject->persist(['__identity' => 2, 'uid' => 20, 'header' => 'Moved'], $table);
+        self::assertFalse($subject->persist(['header' => 'Skipped', 'bodytext' => ''], $skip));
+        try {
+            $subject->persist(['header' => 'Invalid', 'unknown' => 'x'], $table);
+            self::fail('An exception should be thrown.');
+        } catch (PersistenceException) {
+        }
+        self::assertTrue($subject->persist(['header' => 'Inserted too', 'bodytext' => 'x'], $table));
+        $subject->flushBatch(new TaskResult());
+
+        $uids = array_column($this->rows(), 'uid', 'header');
+        self::assertSame((string)$uids['Inserted'], $subject->getTargetId([], 0));
+        self::assertSame('20', $subject->getTargetId([], 1));
+        $this->assertGetTargetIdThrows($subject, 2, DataTargetDB::SKIPPED_RECORD_HAS_NO_ID_EXCEPTION_CODE);
+        $this->assertGetTargetIdThrows($subject, 3, 1794700024);
+        self::assertSame((string)$uids['Inserted too'], $subject->getTargetId([], 4));
+
+        $updateOnly = ['table' => self::TABLE, 'mode' => 'update-only'];
+        $updated = ['uid' => $uids['Inserted'], 'header' => 'Updated'];
+        self::assertFalse($subject->isDisabled($updateOnly, $updated));
+        self::assertTrue($subject->persist($updated, $updateOnly));
+        $subject->flushBatch(new TaskResult());
+
+        self::assertSame((string)$uids['Inserted'], $subject->getTargetId($updated, 0));
+        $this->assertGetTargetIdThrows($subject, 2, 1794700024);
+        // the order depends on the next uid of the platform after the uid change
+        self::assertEqualsCanonicalizing(['First', 'Third', 'Updated', 'Moved', 'Inserted too'], array_column($this->rows(), 'header'));
+    }
+
+    private function assertGetTargetIdThrows(DataTargetDB $subject, int $position, int $code): void
+    {
+        try {
+            $subject->getTargetId([], $position);
+            self::fail('An exception should be thrown.');
+        } catch (\LogicException $exception) {
+            self::assertSame($code, $exception->getCode());
+        }
+    }
+
+    /**
      * With an ID map, the processor asks for the ID of each written record
      * and stores it in the ID map table.
      */
