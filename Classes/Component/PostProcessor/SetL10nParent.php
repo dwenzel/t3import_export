@@ -41,6 +41,16 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
 {
     use DatabaseTrait;
 
+    /**
+     * Written if the TCA of the parent table defines no `transOrigPointerField`
+     */
+    public const DEFAULT_PARENT_FIELD = 'l10n_parent';
+
+    /**
+     * Written (with `setL10nSource`) if the TCA of the parent table defines no `translationSource`
+     */
+    public const DEFAULT_SOURCE_FIELD = 'l10n_source';
+
     public function __construct(
         protected ConnectionPool $connectionPool,
         protected DatabaseConnectionService $connectionService,
@@ -113,12 +123,23 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
             return false;
         }
 
-        $convertedRecord['l10n_parent'] = $result[$parentIdentityField];
+        $convertedRecord[$this->getTranslationFieldName($parentTable, 'transOrigPointerField', self::DEFAULT_PARENT_FIELD)] = $result[$parentIdentityField];
 
         if (!empty($configuration['setL10nSource'])) {
-            $convertedRecord['l10n_source'] = $result[$parentIdentityField];
+            $convertedRecord[$this->getTranslationFieldName($parentTable, 'translationSource', self::DEFAULT_SOURCE_FIELD)] = $result[$parentIdentityField];
         }
 
         return true;
+    }
+
+    /**
+     * Returns the field name from `ctrl` of the TCA of the given table,
+     * or the default if the TCA does not define it.
+     */
+    protected function getTranslationFieldName(string $table, string $ctrlKey, string $default): string
+    {
+        $fieldName = $GLOBALS['TCA'][$table]['ctrl'][$ctrlKey] ?? null;
+
+        return is_string($fieldName) && $fieldName !== '' ? $fieldName : $default;
     }
 }

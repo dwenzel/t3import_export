@@ -12,6 +12,17 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Changed
+
+* `SetL10nParent` (`post-processor.l10n-parent@1`) reads the names of the
+  fields it sets from the TCA of `parent.table` (`ctrl.transOrigPointerField`,
+  `ctrl.translationSource`) and falls back to `l10n_parent` and
+  `l10n_source`. Tables with these names behave as before; for tables with
+  other names, such as `tt_content` (`l18n_parent`), the field from the TCA
+  is set. The query restrictions used for the parent lookup (deleted,
+  hidden, start and end time) are documented
+  ([#242](https://github.com/dwenzel/t3import_export/issues/242))
+
 ## 4.2.0 - 2026-12-06
 
 ### Changed
