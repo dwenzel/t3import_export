@@ -32,6 +32,13 @@ of a failed task were marked as failed, also those of batches already written.
 The records of other sources are still read before the first task of a set
 writes.
 
+This also means: if an earlier task of a set fails, or the initializer of the
+queue task throws, the items of the queue task are not claimed and stay new;
+before, they were claimed in advance and marked as failed. If reading another
+source of the set fails, queue items no longer stay in processing. Batch-wise
+finishing only matters if ``limit`` of the queue source is larger than the batch
+size of the processor (100 records by default; the default ``limit`` is 10).
+
 Who is affected: sets in which a task writes into a queue that a later task of
 the same set reads with ``DataSourceQueue``. The later task now also reads the
 items written in the same run; before, it read them only in the next run. A dry
@@ -184,7 +191,8 @@ Changes that concern tasks and code of the extension:
   ``ClaimAwareQueueRepositoryInterface`` and
   ``ClaimReleasingQueueRepositoryInterface``. Tasks run by ``TransferService``
   read all records in advance, so their claimed items are marked as failed, as
-  before.
+  before (until 4.3; queue sources are not read in advance since 4.4, see
+  :ref:`Queue sources in TransferService <deprecations-queue-sources-in-the-transferservice>`).
 
 - **Pre-processors and sources of the core**: ``StringToTimePreProcessor`` keeps
   the timestamp ``0``, ``DataSourceCSV`` with ``strict: true`` fails for
@@ -499,7 +507,9 @@ Breaking changes:
   The items are claimed when the records are iterated, not when ``getRecords()``
   is called. For tasks nothing changes: ``TransferService`` reads the records of
   all tasks (``buildQueue()``) before it processes them, as before. If the task
-  fails, the claimed items are marked as failed.
+  fails, the claimed items are marked as failed (until 4.3; queue sources are
+  not read in advance since 4.4, see
+  :ref:`Queue sources in TransferService <deprecations-queue-sources-in-the-transferservice>`).
 - The constructors of ``DataSourceQueue`` and ``DataTargetQueue`` take
   ``CPSIT\ImportExportCore\Queue\QueueRepositoryInterface`` instead of
   ``QueueItemRepository``. Both extend the classes of the core

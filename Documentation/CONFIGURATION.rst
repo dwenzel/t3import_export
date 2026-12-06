@@ -402,8 +402,8 @@ Security Considerations
 Performance Optimization
 ------------------------
 
-1. **Memory Management**: The records of a task are read before they are
-   processed; split large datasets with a queue (``limit`` of
+1. **Memory Management**: The records of a task (except queue sources) are
+   read before they are processed; split large datasets with a queue (``limit`` of
    ``DataSourceQueue``)
 2. **Batch Processing**: The processor writes in batches of 100 records;
    ``DataTargetDB`` commits one transaction per batch

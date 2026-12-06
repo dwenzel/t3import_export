@@ -130,10 +130,16 @@ failed.
 - If the target writes in batches (e.g. ``DataTargetDB``), the items of each
   batch are marked as finished once the batch was written. If a later batch
   fails, the items of the batches written before stay finished; only the items
-  of the failed batch and those read after it are marked as failed. This also
-  holds for tasks run by the commands and the backend modules
-  (``TransferService``): they do not read queue sources in advance
-  (`#274 <https://github.com/dwenzel/t3import_export/issues/274>`__).
+  of the failed batch are marked as failed, claimed items not read yet are set
+  back to new. This also holds for tasks run by the commands and the backend
+  modules (``TransferService``): they do not read queue sources in advance
+  (`#274 <https://github.com/dwenzel/t3import_export/issues/274>`__). It only
+  matters if ``limit`` is larger than the batch size of the processor (100
+  records by default; the default ``limit`` is 10, i.e. one batch).
+- If an earlier task of a set fails, or the initializer of the queue task
+  throws, the queue task claims no items, so they stay new. Before 4.4,
+  ``TransferService`` claimed them in advance and marked them as failed; if
+  reading another source of the set failed, they stayed in processing.
 - ``TransferService`` reads the records of the other tasks of a set before the
   first task writes, the records of a queue source only when its task runs. A
   queue source therefore also reads items that an earlier task of the same set

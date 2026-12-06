@@ -20,7 +20,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   queue items of each written batch as finished, so they stay finished if a
   later batch fails; before, all items of the failed task were marked as
   failed. A queue source now also reads items that an earlier task of the
-  same set wrote, and a dry run claims no queue items
+  same set wrote, and a dry run claims no queue items. If an earlier task of
+  a set fails, or the initializer of the queue task throws, its items are no
+  longer claimed and marked as failed but stay new; if reading another source
+  fails, queue items no longer stay in processing. Batch-wise finishing only
+  matters if the queue `limit` (default 10) is larger than the batch size of
+  the processor (default 100)
   ([#274](https://github.com/dwenzel/t3import_export/issues/274), see
   [Deprecations](Documentation/DEPRECATIONS.rst))
 
