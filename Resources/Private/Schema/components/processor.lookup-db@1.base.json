@@ -2,7 +2,8 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "urn:cpsit:import-export:component:processor.lookup-db@1.base",
 	"title": "Database lookup",
-	"description": "Looks up rows in a database table for each record and sets the mapped columns in the record (class `CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB`). Without `select.singleRow`, `targetField` gets a list of the mapped rows; with it, the mapped columns of the first row are set in the record itself. If no row is found, `targetField` is removed from the record. The query uses the connection that `select.table` is mapped to in TYPO3 and does not apply the restrictions of TYPO3. Conditions and joins are SQL; the configuration must come from trusted sources.",
+	"description": "Deprecated since 4.5, will be removed in 5.0: use `processor.lookup@1` of the core. Looks up rows in a database table for each record and sets the mapped columns in the record (class `CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB`). Without `select.singleRow`, `targetField` gets a list of the mapped rows; with it, the mapped columns of the first row are set in the record itself. If no row is found, `targetField` is removed from the record. The query uses the connection that `select.table` is mapped to in TYPO3 and does not apply the restrictions of TYPO3. Conditions and joins are SQL; the configuration must come from trusted sources.",
+	"deprecated": true,
 	"type": "object",
 	"required": [
 		"targetField",

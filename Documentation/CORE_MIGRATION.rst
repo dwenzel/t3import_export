@@ -201,8 +201,18 @@ Tracked in `#132 <https://github.com/dwenzel/t3import_export/issues/132>`__.
 
     *   - ``PreProcessor\LookUpDB``
         - 47 %
-        - partly ``ResolveReferencePreProcessor``
-        - stays in 4.x; general lookups by query have no core equivalent
+        - ``LookupPreProcessor`` (``processor.lookup@1``, core 0.11)
+        - deprecated in 4.5, removed in 5.0; joins, ``groupBy``, SQL in
+          ``fields`` and ``orderBy`` and ``childRecords`` have no core equivalent,
+          `#235 <https://github.com/dwenzel/t3import_export/issues/235>`__
+
+    *   - ``PostProcessor\SetL10nParent``
+        - 0 %
+        - ``LookupPreProcessor`` (``processor.lookup@1``, core 0.11), as
+          pre-processor
+        - deprecated in 4.5, removed in 5.0; field names and restrictions from
+          the TCA are written explicitly,
+          `#235 <https://github.com/dwenzel/t3import_export/issues/235>`__
 
     *   - ``Service\DataTransferProcessor``, ``Domain\Model\TransferTask``,
           ``TransferSet``, ``DataStream``, ``Dto\TaskDemand``, task and set
@@ -242,9 +252,6 @@ Extbase, FAL, DataHandler, caches and the backend. Missing tests are tracked in
 
     *   - ``PostProcessor\TranslateObject``, ``Service\TranslationService``
         - 87 / 92 %
-
-    *   - ``PostProcessor\SetL10nParent``
-        - 0 %
 
     *   - ``PostProcessor\RecreateSlug``
         - 0 %

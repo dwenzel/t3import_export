@@ -63,7 +63,8 @@ Component Types
     ``ValueRulesPreProcessor``, ``SetValuesPreProcessor``,
     ``CleanPreProcessor``: see
     :ref:`Deprecations <deprecations-deprecated-in-32>`
-  - :ref:`LookUpDB <components-preprocessors-look-up-db>`
+  - :ref:`LookUpDB <components-preprocessors-look-up-db>` (deprecated, use
+    ``LookupPreProcessor``)
   - ``LookupPreProcessor`` (core): see
     `LookupPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html>`__
   - ``TargetIdPreProcessor``, ``ResolveReferencePreProcessor`` (core): see
@@ -81,7 +82,8 @@ Component Types
 - :ref:`PostProcessors <components-postprocessor>` - Object enhancement
 
   - :ref:`GenerateFileReference <components-postprocessors-generatefilereferenc>`
-  - :ref:`SetL10nParent <components-postprocessors-setl10nparent>`
+  - :ref:`SetL10nParent <components-postprocessors-setl10nparent>` (deprecated,
+    use ``LookupPreProcessor``)
   - :ref:`TranslateObject <components-postprocessors-translateobject>`
   - :ref:`RecreateSlug <components-postprocessors-recreateslug>`
 
@@ -254,7 +256,7 @@ System Requirements
 - **PHP**: 8.3 or 8.4
 - **Dependencies** (installed by Composer):
 
-  - cpsit/import-export-core ^0.10
+  - cpsit/import-export-core ^0.11
   - dwenzel/t3extension-tools
   - symfony/expression-language
 
