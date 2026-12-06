@@ -12,6 +12,18 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Changed
+
+* Requires `cpsit/import-export-core` ^0.12. Targets identify the records
+  they wrote by the position of the `persist()` call instead of the record
+  value: equal records of one batch, e.g. two new records without ID, now get
+  the target IDs of their own rows in the ID map; before, all got the ID of
+  the first one. `DataTargetDB::getTargetId()` takes the position as second
+  parameter, and the message of the core exception 1794700024 changed
+  ([#290](https://github.com/dwenzel/t3import_export/issues/290), see
+  [Deprecations](Documentation/DEPRECATIONS.rst) and the
+  [UPGRADE notes of the core](https://github.com/CPS-IT/import-export-core/blob/main/UPGRADE.md#0120))
+
 ## 4.5.0 - 2026-12-06
 
 ### Added

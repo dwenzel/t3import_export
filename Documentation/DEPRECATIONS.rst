@@ -17,7 +17,52 @@ Presets > Debug, or
 Unreleased
 ==========
 
-No changes yet.
+..  _deprecations-changes-of-cpsitimport-export-core-012:
+
+Changes of ``cpsit/import-export-core`` 0.12
+--------------------------------------------
+
+The extension requires ``cpsit/import-export-core`` ^0.12. The release has a
+breaking change of the interfaces of the targets, see its
+`UPGRADE.md <https://github.com/CPS-IT/import-export-core/blob/main/UPGRADE.md#0120>`__
+(`core #232 <https://github.com/CPS-IT/import-export-core/issues/232>`__,
+`#290 <https://github.com/dwenzel/t3import_export/issues/290>`__).
+
+- **Records are identified by position.**
+  ``IdentifyingTargetInterface::getTargetId()`` and
+  ``ReportsRejectedRecordsInterface::isRejected()`` of the core get a second
+  parameter ``int $position``: the 0-based index of the ``persist()`` call
+  that received the record, counting also calls that returned ``false``.
+  ``DataTargetDB`` and ``DataTargetDBAL`` identify the records they wrote by
+  this position, no longer by the record value. Equal records of one batch,
+  e.g. two new records after ``processor.target-id@1`` removed
+  ``__identity``, now get the IDs of their own rows in the ID map; before, all
+  got the ID of the first one. A record skipped by ``skip`` of
+  ``DataTargetDB`` counts for the positions as well.
+- **Message of the exception 1794700024 changed.** ``getTargetId()`` of
+  ``DataTargetDB`` and ``DataTargetDBAL`` throws ``The record at position %d
+  was not written in the current batch.`` for a position without written
+  record.
+
+Who is affected: code that calls ``getTargetId()`` of ``DataTargetDB`` or
+another target itself, classes that extend ``DataTargetDB`` and override
+``getTargetId()`` or ``persist()``, own targets that implement one of the two
+interfaces, subclasses of ``DataTransferProcessor`` of the core that override
+or call ``recordMapping()`` or ``countAcceptedRecords()``, and code that
+checks the message of the exception 1794700024. Tasks configured in YAML need
+no change.
+
+Migration:
+
+- Pass the position: ``$target->getTargetId($record, $position)``, e.g. ``0``
+  for the first record after ``flushBatch()``.
+- Overrides of ``DataTargetDB::getTargetId()`` take ``int $position`` and pass
+  it to the parent. An override of ``persist()`` should call the parent for
+  every record, also for records it does not write: the parent counts the
+  call.
+- Own targets store the results by position, as described in the UPGRADE
+  notes of the core. A task run from a listener of ``BatchProcessed`` must not
+  use the target instance of the outer task.
 
 Changed in 4.5
 ==============

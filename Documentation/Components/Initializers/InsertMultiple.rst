@@ -102,7 +102,7 @@ for four fields, and the insert fails.
 
 The parsing is kept as it is, so that existing configurations do not change.
 
-The core ``cpsit/import-export-core`` (^0.11) has no initializer that takes the
+The core ``cpsit/import-export-core`` (^0.12) has no initializer that takes the
 rows as a list of maps (``field: value``) yet. Initializers for the core's DBAL
 layer are planned in
 `core#138 <https://github.com/CPS-IT/import-export-core/issues/138>`__.

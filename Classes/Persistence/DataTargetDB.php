@@ -95,9 +95,10 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     private ?string $identity = null;
 
     /**
-     * Records skipped since the last commit or rollback (`skip`)
+     * Positions of the `persist()` calls of the current batch whose record
+     * was skipped (`skip`), as keys
      *
-     * @var list<array<array-key, mixed>>
+     * @var array<int<0, max>, true>
      */
     private array $skipped = [];
 
@@ -176,6 +177,26 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
      */
     public function persist(array|object $object, ?array $configuration = null): bool
     {
+        // Every call counts for the positions (see IdentifyingTargetInterface),
+        // also one that skips the record or throws: the position is taken
+        // here, and the core writes at the same position.
+        $position = $this->startPosition();
+        try {
+            return $this->persistAt($position, $object, $configuration);
+        } finally {
+            $this->position = $position + 1;
+        }
+    }
+
+    /**
+     * Writes the record of the `persist()` call at `$position`
+     *
+     * @param int<0, max> $position
+     * @param array<array-key, mixed>|object $object
+     * @param array<array-key, mixed>|null $configuration
+     */
+    private function persistAt(int $position, array|object $object, ?array $configuration): bool
+    {
         $configuration = $this->withoutLegacyMode($configuration ?? $this->configuration, true);
         if (!$this->isConfigurationValid($configuration)) {
             throw new InvalidConfigurationException(
@@ -187,12 +208,8 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
             // the core rejects objects, as the target did before 4.0
             return parent::persist($object, $configuration);
         }
-        if ($this->skippedOfLastBatch) {
-            $this->skipped = [];
-            $this->skippedOfLastBatch = false;
-        }
         if ($this->shouldSkip($object, $configuration)) {
-            $this->skipped[] = $object;
+            $this->skipped[$position] = true;
 
             return false;
         }
@@ -203,7 +220,6 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
             );
         }
 
-        $input = $object;
         $object = $this->unsetKeys($object, $configuration);
         $record = $object;
         unset($record[self::DEFAULT_IDENTITY_FIELD]);
@@ -250,16 +266,30 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         } finally {
             $this->identity = null;
         }
-        if (!$written) {
-            return false;
+
+        return $written;
+    }
+
+    /**
+     * Starts a new batch on the first `persist()` call after `flushBatch()`
+     * or `persistAll()`, as the core does, and returns the position of the
+     * call. The core then writes the record at this position.
+     *
+     * @return int<0, max>
+     */
+    private function startPosition(): int
+    {
+        if ($this->batchFlushed) {
+            $this->written = [];
+            $this->position = 0;
+            $this->batchFlushed = false;
         }
-        // the processor asks for the ID with the record it gave to persist()
-        $last = array_key_last($this->written);
-        if ($last !== null && $this->written[$last][0] === $record) {
-            $this->written[$last][0] = $input;
+        if ($this->skippedOfLastBatch) {
+            $this->skipped = [];
+            $this->skippedOfLastBatch = false;
         }
 
-        return true;
+        return $this->position;
     }
 
     /**
@@ -285,17 +315,19 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     }
 
     /**
-     * Returns the `uid` of a record of the current batch, given as it was
-     * passed to `persist()`.
+     * Returns the `uid` of the record written by the `persist()` call at
+     * `$position` of the current batch (see `IdentifyingTargetInterface`).
+     * The record itself is not compared: it may be given as it was passed to
+     * `persist()`, before `unsetKeys`.
      *
      * @throws \LogicException for a record that was skipped (`skip`) or not written
      */
-    public function getTargetId(array|object $record): string
+    public function getTargetId(array|object $record, int $position): string
     {
         try {
-            return parent::getTargetId($record);
+            return parent::getTargetId($record, $position);
         } catch (\LogicException $exception) {
-            if (\in_array($record, $this->skipped, true)) {
+            if (isset($this->skipped[$position])) {
                 throw new \LogicException(
                     'The record was skipped by the option "skip" of DataTargetDB and has no ID. With an ID map, use "disable" instead of "skip".',
                     self::SKIPPED_RECORD_HAS_NO_ID_EXCEPTION_CODE,
@@ -314,6 +346,16 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     {
         $this->skippedOfLastBatch = true;
         parent::flushBatch($result);
+    }
+
+    /**
+     * The next `persist()` call starts at position 0, also for the skipped
+     * records.
+     */
+    public function persistAll(mixed $result = null, ?array $configuration = null): void
+    {
+        $this->skippedOfLastBatch = true;
+        parent::persistAll($result, $configuration);
     }
 
     public function fail(\Throwable $error): void
@@ -429,7 +471,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
      * Updates the row `__identity` and sets its `uid` to the one of the record
      * with the connection of TYPO3, as before 4.0. The core cannot change the
      * field it identifies a row by. The row is written in the transaction of
-     * the current batch.
+     * the current batch, at the position of the current `persist()` call.
      *
      * @deprecated since 4.0, will be removed in 5.0
      * @param array<array-key, mixed> $record
@@ -445,16 +487,12 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         /** @var string $connectionName */
         $connectionName = $configuration[self::KEY_CONNECTION];
         $connection = $this->connectionProvider->getConnection($connectionName);
-        if ($this->batchFlushed) {
-            $this->written = [];
-            $this->batchFlushed = false;
-        }
         if (!isset($this->transactions[$connectionName])) {
             $connection->beginTransaction();
             $this->transactions[$connectionName] = $connection;
         }
         $connection->update((string)$configuration[self::KEY_TABLE], $record, [self::UID_FIELD => $identity]);
-        $this->written[] = [$record, (string)$record[self::UID_FIELD]];
+        $this->written[$this->position] = (string)$record[self::UID_FIELD];
     }
 
     /**

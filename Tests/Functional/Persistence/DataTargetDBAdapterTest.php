@@ -553,17 +553,20 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
     {
         $subject = $this->get(DataTargetDB::class);
         $first = ['header' => 'First batch'];
+        $second = ['header' => 'First batch too'];
         $moved = ['__identity' => 2, 'uid' => 20, 'header' => 'Moved'];
 
         $subject->persist($first, ['table' => self::TABLE]);
+        $subject->persist($second, ['table' => self::TABLE]);
         $subject->flushBatch(new TaskResult());
         $subject->persist($moved, ['table' => self::TABLE]);
         $subject->persistAll();
 
-        self::assertSame('20', $subject->getTargetId($moved));
+        self::assertSame('20', $subject->getTargetId($moved, 0));
+        // the IDs of the first batch are forgotten
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1794700024);
-        $subject->getTargetId($first);
+        $subject->getTargetId($second, 1);
     }
 
     /**
@@ -590,6 +593,45 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
 
         $rows = $this->rows();
         self::assertSame(['Root', 'Subpage 1'], \array_slice(array_column($rows, 'header'), 3));
+        self::assertSame(
+            [
+                ['source_id' => '1', 'target_id' => (string)$rows[3]['uid']],
+                ['source_id' => '2', 'target_id' => (string)$rows[4]['uid']],
+            ],
+            $this->get(ConnectionPool::class)->getConnectionForTable(IdMapFactory::TABLE)
+                ->select(['source_id', 'target_id'], IdMapFactory::TABLE, ['namespace' => 'pages'], [], ['source_id' => 'ASC'])
+                ->fetchAllAssociative()
+        );
+    }
+
+    /**
+     * Since core 0.12, equal records of one batch get the IDs of their own
+     * rows in the ID map: the target identifies them by the position of the
+     * `persist()` call, not by their value (core #232).
+     */
+    #[Test]
+    public function idMapGetsTheUidsOfEqualRecordsOfOneBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/dataSourceDBPages.csv');
+        $task = $this->get(TransferTaskFactory::class)->create('idMapWithEqualRecords', [
+            'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'fields' => 'uid', 'orderBy' => 'uid', 'limit' => 2]],
+            'idMap' => ['namespace' => 'pages', 'sourceIdField' => 'uid'],
+            'preProcessors' => [
+                10 => [
+                    'class' => 'CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor',
+                    'config' => ['rules' => [
+                        ['rule' => 'default', 'field' => 'header', 'value' => 'Equal'],
+                        ['rule' => 'remove', 'fields' => ['uid']],
+                    ]],
+                ],
+            ],
+            'target' => ['class' => DataTargetDB::class, 'config' => ['table' => self::TABLE]],
+        ]);
+
+        $this->get(TransferService::class)->run([$task]);
+
+        $rows = $this->rows();
+        self::assertSame(['Equal', 'Equal'], \array_slice(array_column($rows, 'header'), 3));
         self::assertSame(
             [
                 ['source_id' => '1', 'target_id' => (string)$rows[3]['uid']],

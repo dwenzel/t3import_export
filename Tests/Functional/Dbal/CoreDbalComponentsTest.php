@@ -166,8 +166,8 @@ class CoreDbalComponentsTest extends FunctionalTestCase
         // since core 0.8, persist() returns true for updates as well
         self::assertTrue($target->persist($updated, $configuration));
         self::assertTrue($target->persist($inserted, $configuration));
-        self::assertSame('2', $target->getTargetId($updated));
-        $insertedId = $target->getTargetId($inserted);
+        self::assertSame('2', $target->getTargetId($updated, 0));
+        $insertedId = $target->getTargetId($inserted, 1);
         $target->persistAll(null, $configuration);
 
         self::assertSame(
