@@ -20,7 +20,7 @@ Dependencies
 
 Installed by Composer:
 
-- **Import-Export-Core**: cpsit/import-export-core ^0.9
+- **Import-Export-Core**: cpsit/import-export-core ^0.10
 - **Extension tools**: dwenzel/t3extension-tools
 - **Symfony Components**: symfony/expression-language
 
