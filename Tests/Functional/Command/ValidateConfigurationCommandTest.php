@@ -49,8 +49,14 @@ class ValidateConfigurationCommandTest extends FunctionalTestCase
         self::assertStringContainsString('Additional object properties are not allowed: tabel', $display);
         self::assertStringContainsString('Referenced by class name; the identifier is "processor.lookup-db@1".', $display);
         self::assertStringContainsString('[NOT CHECKED] import.tasks.pages.target (CPSIT\\T3importExport\\Persistence\\DataTargetDB)', $display);
-        self::assertStringContainsString('Checked 5 components in 1 task: 1 error, 1 component not checked, 1 notice.', $display);
-        self::assertStringNotContainsString('preProcessors.10', $display);
+        // the identifier of LookUpDB is deprecated (#235); preProcessors.10 is
+        // valid otherwise
+        self::assertStringContainsString(
+            '[NOTICE] import.tasks.pages.preProcessors.10 (processor.lookup-db@1): Component "processor.lookup-db@1" is deprecated, use "processor.lookup@1" instead.',
+            $display
+        );
+        self::assertStringNotContainsString('[ERROR] import.tasks.pages.preProcessors.10', $display);
+        self::assertStringContainsString('Checked 5 components in 1 task: 1 error, 1 component not checked, 2 notices.', $display);
     }
 
     /**

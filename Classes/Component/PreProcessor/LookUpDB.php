@@ -6,10 +6,12 @@ namespace CPSIT\T3importExport\Component\PreProcessor;
 
 use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
+use CPSIT\ImportExportCore\Dbal\LookupPreProcessor;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\Persistence\Query\QueryFacade;
 use CPSIT\T3importExport\Persistence\Query\SelectQuery;
+use CPSIT\T3importExport\Utility\DeprecationUtility;
 
 /***************************************************************
  *  Copyright notice
@@ -36,8 +38,13 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
  * Children must implement PreProcessorInterface
  *
  * Configuration @see SelectQuery, SelectJoinQuery
+ *
+ * @deprecated since 4.5, will be removed in 5.0. Use `processor.lookup@1`
+ * (`CPSIT\ImportExportCore\Dbal\LookupPreProcessor`), see
+ * Documentation/Components/PreProcessors/LOOK_UP_DB.rst for the migration and
+ * the configurations that have no equivalent in the core yet.
  */
-#[AsComponent('processor.lookup-db@1')]
+#[AsComponent('processor.lookup-db@1', deprecated: 'processor.lookup@1')]
 class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
 {
     use DatabaseTrait;
@@ -99,6 +106,11 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
      */
     public function process(array $configuration, array &$record): bool
     {
+        DeprecationUtility::trigger(
+            self::class . ' is deprecated since 4.5. Use processor.lookup@1 (' . LookupPreProcessor::class . ').',
+            DeprecationUtility::LOOKUP_ISSUE_URL
+        );
+
         /**
          * todo method cannot be tested because of its complexity and
          * the dependency from  SelectQuery

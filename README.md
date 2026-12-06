@@ -54,7 +54,7 @@ process.
 
 - **[PreProcessors](./Documentation/Components/PREPROCESSOR.rst)** - Data transformation
   - Pre-processors of `cpsit/import-export-core`, e.g. `ValueRulesPreProcessor`, `SetValuesPreProcessor`, `CleanPreProcessor`: see [Deprecations](./Documentation/DEPRECATIONS.rst#deprecations-deprecated-in-32)
-  - [LookUpDB](./Documentation/Components/PreProcessors/LOOK_UP_DB.rst)
+  - [LookUpDB](./Documentation/Components/PreProcessors/LOOK_UP_DB.rst) (deprecated, use `LookupPreProcessor`)
   - [LookupPreProcessor](https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html) (core)
   - [ValidateXMLPreProcessor](./Documentation/Components/PreProcessors/VALIDATE_XML.rst) (core)
   - [XMLMapperPreProcessor](./Documentation/Components/PreProcessors/XML_MAPPER.rst) (core)
@@ -64,7 +64,7 @@ process.
 
 - **[PostProcessors](./Documentation/Components/POSTPROCESSOR.rst)** - Object enhancement
   - [GenerateFileReference](./Documentation/Components/PostProcessors/GenerateFileReferenc.rst)
-  - [SetL10nParent](./Documentation/Components/PostProcessors/SetL10nParent.rst)
+  - [SetL10nParent](./Documentation/Components/PostProcessors/SetL10nParent.rst) (deprecated, use `LookupPreProcessor`)
   - [RecreateSlug](./Documentation/Components/PostProcessors/RecreateSlug.rst)
 
 - **[Finishers](./Documentation/Components/FINISHER.rst)** - Post-execution tasks
@@ -181,7 +181,7 @@ vendor/bin/typo3 t3import-export:import-set --yaml-config path/to/config.yaml
 - **TYPO3**: 14.3 LTS
 - **PHP**: 8.3 or 8.4
 - **Dependencies** (installed by Composer):
-  - cpsit/import-export-core ^0.10
+  - cpsit/import-export-core ^0.11
   - dwenzel/t3extension-tools
   - symfony/expression-language
 

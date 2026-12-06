@@ -44,21 +44,21 @@ import:
               pid: 42
 
         40:
-          component: processor.lookup-db@1
+          # lookup of the core (the deprecated LookUpDB is not needed)
+          component: processor.lookup@1
           config:
-            select:
-              table: "sys_category"
-              fields: "uid"
-              where:
-                AND:
-                  # title of the category equals the field "category" of the record
-                  condition: "title="
-                  value: "category"
-              singleRow: true
-            targetField: "categories"
-            fields:
-              uid:
-                mapTo: "categories"
+            table: "sys_category"
+            # the table mapping of TYPO3 is not read
+            connection: "Default"
+            match:
+              # title of the category equals the field "category" of the record
+              title: "category"
+            values:
+              deleted: 0
+            columns:
+              - {column: uid, field: categories}
+            # remove "categories" if no category is found
+            onMissing: remove
 
       converters:
         10:
@@ -78,8 +78,9 @@ import:
 
         20:
           # makes the news a translation of the news whose uid is in the
-          # field "parent_uid" of the record (domain objects only; use
-          # SetL10nParent for array records)
+          # field "parent_uid" of the record (domain objects only; for array
+          # records, look up the parent with the pre-processor
+          # processor.lookup@1)
           component: post-processor.translate-object@1
           config:
             parentField: "parent_uid"

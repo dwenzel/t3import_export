@@ -17,7 +17,73 @@ Presets > Debug, or
 Unreleased
 ==========
 
-No changes yet.
+..  _deprecations-changes-of-cpsitimport-export-core-011:
+
+Changes of ``cpsit/import-export-core`` 0.11
+--------------------------------------------
+
+The extension requires ``cpsit/import-export-core`` ^0.11. The release of the
+core has no breaking changes, see its
+`changelog <https://github.com/CPS-IT/import-export-core/blob/main/CHANGELOG.md>`__.
+It extends the pre-processor ``processor.lookup@1``, which can be used in tasks:
+conditions with prefixes and further operators (including ``in`` with
+``keepOrder``), ``filter`` with OR groups and dates relative to the current
+time, columns written to free fields, lists of rows (``multiple``) and
+``onMissing: remove``. Migration: none.
+
+..  _deprecations-lookupdb-and-setl10nparent:
+
+``LookUpDB`` and ``SetL10nParent``
+----------------------------------
+
+The pre-processor ``LookUpDB`` (``processor.lookup-db@1``) and the
+post-processor ``SetL10nParent`` (``post-processor.l10n-parent@1``) are
+deprecated in favour of the pre-processor ``processor.lookup@1`` of the core
+(`#235 <https://github.com/dwenzel/t3import_export/issues/235>`__). They write a
+message to the deprecation log, work as before through 4.x and will be removed
+in 5.0. Their identifiers are marked as deprecated: if a task references them
+by identifier, the core writes a second message (``Component
+"processor.lookup-db@1" is deprecated, use "processor.lookup@1" instead.``),
+``t3import-export:components`` lists them as deprecated and
+``t3import-export:config:validate`` reports a notice.
+
+..  list-table::
+    :header-rows: 1
+
+    *   - Deprecated
+        - Replacement
+
+    *   - ``Component\PreProcessor\LookUpDB``
+        - ``CPSIT\ImportExportCore\Dbal\LookupPreProcessor``
+          (``processor.lookup@1``)
+
+    *   - ``Component\PostProcessor\SetL10nParent``
+        - ``CPSIT\ImportExportCore\Dbal\LookupPreProcessor``
+          (``processor.lookup@1``), as pre-processor
+
+Who is affected: tasks that use one of the two components.
+
+Migration: replace the component by ``processor.lookup@1``, see
+:ref:`Migration to the core lookup <components-preprocessors-look-up-db-core-lookup>`
+for ``LookUpDB`` and
+:ref:`Migration to the core lookup <components-postprocessors-setl10nparent-migration>`
+for ``SetL10nParent``. Things to check:
+
+- The core lookup does not read the table mapping of TYPO3: set
+  ``connection`` for a table on another connection than ``Default``.
+- The core lookup applies no restrictions of TYPO3. ``SetL10nParent`` applied
+  the default restrictions (deleted, hidden, start and end time); write them
+  in ``values`` and ``filter``.
+- ``LookUpDB`` removes ``targetField`` if no row is found; use
+  ``onMissing: remove``.
+
+Some configurations have no equivalent in the core yet and can keep using the
+deprecated components until 5.0:
+
+- ``LookUpDB``: joins, ``groupBy``, SQL in ``fields`` and ``orderBy``,
+  ``childRecords``, ``OR`` with values of the record.
+- ``SetL10nParent``: field names and restrictions from the TCA, the role as
+  post-processor on converted records.
 
 Changed in 4.4
 ==============

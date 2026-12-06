@@ -17,6 +17,15 @@ The LookUpDB PreProcessor gets a value from the source record, creates a sql
 lookup query and sets a new value based on the lookup result to the processed
 record.
 
+``LookUpDB`` is deprecated since 4.5 and will be removed in 5.0
+(`#235 <https://github.com/dwenzel/t3import_export/issues/235>`__). Use the
+pre-processor ``processor.lookup@1`` of the core, see
+:ref:`Migration to the core lookup <components-preprocessors-look-up-db-core-lookup>`.
+It writes a message to the deprecation log and works as before. Configurations
+with features that the core lookup does not have yet (joins, ``groupBy``, SQL in
+``fields`` or ``orderBy``, ``childRecords``) can keep using ``LookUpDB`` until
+5.0.
+
 Example
 -------
 
@@ -152,30 +161,76 @@ target field that was not in the record is not set.
 
 ..  _components-preprocessors-look-up-db-core-lookup:
 
-LookUpDB and the core lookup
+Migration to the core lookup
 ----------------------------
 
-Since ``cpsit/import-export-core`` 0.9, the core has the pre-processor
-``processor.lookup@1`` (``CPSIT\ImportExportCore\Dbal\LookupPreProcessor``),
-see
+The core pre-processor ``processor.lookup@1``
+(``CPSIT\ImportExportCore\Dbal\LookupPreProcessor``, since
+``cpsit/import-export-core`` 0.9, extended in 0.11) replaces ``LookUpDB``. Its
+options are described in
 `LookupPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html>`__
-in the configuration reference of the core. It reads one row per record, found
-by equality conditions combined with AND, and copies selected columns into the
-record. ``LookUpDB`` is not deprecated: the core lookup covers only a part of
-its configurations
-(`#235 <https://github.com/dwenzel/t3import_export/issues/235>`__).
+in the configuration reference of the core. Values of the record are passed as
+parameters, not as SQL, and the configuration has no SQL.
 
-A ``LookUpDB`` configuration can be written with ``processor.lookup@1`` if
+..  list-table::
+    :header-rows: 1
 
-*   it uses ``singleRow``,
-*   its ``where`` has only an ``AND`` constraint whose ``condition`` compares
-    columns with ``=``: one column with the value of a record field
-    (``value``, without ``prefix``) and optionally further columns with
-    constants,
-*   it uses neither ``IN``, ``OR``, ``join``, ``leftJoin``, ``groupBy`` nor
-    ``childRecords``, and ``orderBy`` names columns only,
-*   the fields in ``mapTo`` are the names of the columns, all with the same
-    prefix.
+    *   - ``LookUpDB``
+        - ``processor.lookup@1``
+
+    *   - ``select.table``
+        - ``table``; set ``connection`` if the table is mapped to another
+          connection than ``Default`` (see below)
+
+    *   - ``AND`` with ``condition: "column="`` and ``value``
+        - ``match: {column: field}``
+
+    *   - ``prefix`` of ``AND``
+        - ``match: {column: {field: <field>, prefix: <prefix>}}``
+
+    *   - other operators in ``condition`` (``<``, ``>``, ``<>``, ``LIKE``, ...)
+          with a value of the record
+        - ``match: {column: {field: <field>, op: <op>}}`` with ``=``, ``<>``,
+          ``<``, ``<=``, ``>``, ``>=``, ``like``, ``notLike``, ``in``, ``notIn``
+
+    *   - SQL conditions on constants (``deleted=0``, ``hidden=0``)
+        - ``values: {deleted: 0, hidden: 0}``
+
+    *   - SQL conditions on constants with other operators, ``OR``, ``IS NULL``,
+          ``NOT``, the current time
+        - ``filter`` with comparisons, ``isNull``/``isNotNull``, the groups
+          ``all``, ``any`` and ``not``, and ``{date: P0D}`` for the current time
+
+    *   - ``IN`` with ``values.field`` (and ``values.prefix``)
+        - ``match: {column: {field: <field>, op: in, prefix: <prefix>}}``
+
+    *   - ``keepOrder`` of ``IN``
+        - ``keepOrder: true`` in the ``in`` entry of ``match``
+
+    *   - ``select.fields`` and ``fields.<column>.mapTo``
+        - ``columns``: a column name is written to ``prefix`` + column name, a map
+          ``{column, field}`` to ``field``; a column may be written to several
+          fields
+
+    *   - ``select.singleRow``
+        - default: the first row is copied into the record
+
+    *   - without ``select.singleRow``: list of rows in ``targetField``
+        - ``multiple: {field: <targetField>}``
+
+    *   - ``select.limit``
+        - ``multiple.limit``; without ``multiple`` one row is read
+
+    *   - ``select.orderBy`` (column names)
+        - ``orderBy: {column: ASC|DESC}``
+
+    *   - empty result: ``targetField`` is removed
+        - ``onMissing: remove`` (removes the fields of ``columns``, or the field of
+          ``multiple``); ``keep`` (default) leaves the record unchanged, ``fail``
+          lets the task fail
+
+Single row
+~~~~~~~~~~
 
 Before:
 
@@ -192,6 +247,7 @@ Before:
             where:
               AND:
                 condition: "deleted=0 AND import_id="
+                prefix: "category_"
                 value: category_import_id
             orderBy: uid DESC
             singleRow: true
@@ -199,7 +255,7 @@ Before:
             uid:
               mapTo: category_uid
             title:
-              mapTo: category_title
+              mapTo: category_name
 
 After:
 
@@ -210,47 +266,178 @@ After:
         component: processor.lookup@1
         config:
           table: sys_category
+          connection: Default
           match:
-            import_id: category_import_id
+            import_id:
+              field: category_import_id
+              prefix: "category_"
           values:
             deleted: 0
-          columns: [uid, title]
-          prefix: category_
+          columns:
+            - { column: uid, field: category_uid }
+            - { column: title, field: category_name }
           orderBy:
             uid: DESC
+          onMissing: remove
 
-Differences to keep in mind:
+With ``onMissing: remove``, both ``category_uid`` and ``category_name`` are
+removed if no row is found; ``LookUpDB`` removes only ``targetField``
+(``category_uid``). Use ``onMissing: keep`` and the rules of
+``processor.value-rules@1`` if only one field should be removed.
 
-*   If no row is found, ``LookUpDB`` removes ``targetField`` from the record;
-    ``processor.lookup@1`` leaves the record unchanged (``onMissing: keep``) or
-    lets the task fail (``onMissing: fail``).
-*   If the field of the record is empty (``null`` or ``''``), ``LookUpDB``
-    runs the query with ``''`` and can find a row whose column is empty; a
-    missing field gives the same query and a PHP warning. The core lookup runs
-    no query if a ``match`` field is missing, ``null`` or ``''``: the record is
-    kept unchanged, or with ``onMissing: fail`` an exception (code 1794700041)
-    lets the task fail.
+Several rows in the order of a list (IN)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Before:
+
+..  code-block:: yaml
+
+    preProcessors:
+      10:
+        component: processor.lookup-db@1
+        config:
+          targetField: pages
+          select:
+            table: pages
+            fields: uid,title
+            where:
+              IN:
+                field: uid
+                keepOrder: 1
+                values:
+                  field: pageIds
+            limit: 10
+          fields:
+            uid:
+              mapTo: id
+            title:
+              mapTo: title
+
+After:
+
+..  code-block:: yaml
+
+    preProcessors:
+      10:
+        component: processor.lookup@1
+        config:
+          table: pages
+          connection: Default
+          match:
+            uid:
+              field: pageIds
+              op: in
+              keepOrder: true
+          columns:
+            - { column: uid, field: id }
+            - title
+          multiple:
+            field: pages
+            limit: 10
+          onMissing: remove
+
+The record ``['pageIds' => ['3', '7', '2']]`` gets
+``'pages' => [['id' => 3, 'title' => '...'], ['id' => 7, ...], ['id' => 2, ...]]``.
+Values without a row are left out. Without any row (also for an empty list),
+``pages`` is removed from the record, as with ``LookUpDB``.
+
+OR and other operators
+~~~~~~~~~~~~~~~~~~~~~~
+
+Conditions on constants go into ``filter``; values of the record can only be
+compared in ``match``, whose entries are combined with AND.
+
+Before:
+
+..  code-block:: yaml
+
+    preProcessors:
+      10:
+        component: processor.lookup-db@1
+        config:
+          targetField: event_uid
+          select:
+            table: tx_events_event
+            fields: uid
+            where:
+              AND:
+                condition: "(status='published' OR status='archived') AND begin>"
+                value: date
+            orderBy: begin ASC
+            singleRow: true
+          fields:
+            uid:
+              mapTo: event_uid
+
+After:
+
+..  code-block:: yaml
+
+    preProcessors:
+      10:
+        component: processor.lookup@1
+        config:
+          table: tx_events_event
+          connection: Default
+          match:
+            begin:
+              field: date
+              op: '>'
+          filter:
+            any:
+              - { field: status, op: '=', value: published }
+              - { field: status, op: '=', value: archived }
+          columns:
+            - { column: uid, field: event_uid }
+          orderBy:
+            begin: ASC
+          onMissing: remove
+
+``filter: {field: status, op: in, value: [published, archived]}`` is the same
+condition in short form.
+
+Differences
+~~~~~~~~~~~
+
 *   ``LookUpDB`` uses the connection that ``select.table`` is mapped to in
     ``$GLOBALS['TYPO3_CONF_VARS']['DB']['TableMapping']``. The core lookup does
-    not read the table mapping: set ``connection`` for a table on another
-    connection, see
+    not read the table mapping: without ``connection`` it uses ``Default``. Set
+    ``connection`` for a table on another connection, see
     :ref:`Database components of the core <persistence-database-components-of-the-core>`.
-*   ``LookUpDB`` passes the value as quoted string and compares strings. The
-    core lookup passes a string of digits without leading zeros (e.g.
-    ``'42'``) as integer, other values as they are. On MySQL and MariaDB, an
-    integer compared with a string column (e.g. ``import_id`` of type
-    ``varchar``) is compared as number: the value ``'42'`` also matches rows
-    with ``'042'`` or ``' 42'``, and an index on the column cannot be used. See
-    `core#226 <https://github.com/CPS-IT/import-export-core/issues/226>`__.
-*   Neither applies the restrictions of TYPO3 (``deleted``, ``hidden``); state
-    them in ``values``, e.g. ``deleted: 0``. Conditions on start and end time
-    cannot be written, since only equality is supported.
-*   A value with a prefix (``prefix`` of ``AND``) can be prepared in a field of
-    its own before the lookup, e.g. with the rules ``copy`` and ``wrap`` of
-    ``processor.value-rules@1``. Fields with other names than prefix and column
-    name can be set after the lookup with the rules ``copy`` and ``remove``.
+*   If a field of ``match`` is missing, ``null`` or ``''``, the core lookup runs
+    no query and applies ``onMissing``. ``LookUpDB`` runs the query with ``''``
+    (with ``prefix`` of ``AND``: with the prefix alone) and can find a row
+    whose column has this value; a missing field gives the same query and a PHP
+    warning.
+*   ``LookUpDB`` passes the value as quoted string. The core lookup passes
+    values with the type of the column: a string of digits (e.g. ``'42'``) is
+    passed as integer for an integer column, an integer as string for a string
+    column.
+*   ``LookUpDB`` sorts the rows of ``keepOrder`` in PHP and compares the values
+    case-insensitively and without trailing spaces. The core lookup sorts in
+    the query (``ORDER BY CASE``); the values are compared by the database.
+    ``limit`` (``multiple.limit``) applies after sorting in both. For values
+    such as ``'03'`` and an integer column, the database compares numerically
+    (on MySQL and MariaDB ``'03'`` sorts the row ``3``), while ``LookUpDB``
+    compared the strings and moved the row to the end.
+*   With ``IN``, ``LookUpDB`` changes nothing if the field of the record is not
+    an array. The core lookup uses a single integer or string as a list with
+    one value.
+*   Neither applies the restrictions of TYPO3 (``deleted``, ``hidden``, start
+    and end time); state them in ``values`` and ``filter``, see the
+    :ref:`migration of SetL10nParent <components-postprocessors-setl10nparent-migration>`.
+*   ``LIKE`` patterns in ``match`` are not escaped: ``%`` and ``_`` in the
+    value of the record are wildcards, as in ``LookUpDB``.
 
-Configurations with several rows (without ``singleRow``), ``IN`` (with
-``keepOrder``), ``OR``, operators other than ``=``, joins, ``groupBy``, SQL in
-``fields`` or ``orderBy`` and ``childRecords`` have no replacement in the core
-yet.
+No equivalent in the core yet
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+These configurations can keep using ``LookUpDB`` until 5.0:
+
+*   joins (``join``, ``type: selectJoin`` with ``leftJoin``, ``alias``),
+*   ``groupBy``,
+*   SQL in ``fields`` (e.g. ``COUNT(*)``, functions) and in ``orderBy``,
+*   ``childRecords`` (a lookup for each element of a list of child records),
+*   ``OR`` with values of the record (``filter`` accepts constants only),
+*   the connection from the TYPO3 table mapping (set ``connection``
+    explicitly instead).

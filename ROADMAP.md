@@ -45,8 +45,9 @@ Bug fixes and small changes, independent of the identifiers:
 
 ## 4.x: components moved to the core
 
-4.2.0, 4.3.0 (core ^0.9) and 4.4.0 (core ^0.10) are released. Components that need no TYPO3 move into the core (core
-0.11.0 for #137 to #140; core 0.9.0 contains a first part of #139). The
+4.2.0, 4.3.0 (core ^0.9) and 4.4.0 (core ^0.10) are released. Components that need no TYPO3 move into the core
+(core issues #137 to #140). The lookup of core #139 is released with core
+0.9.0 and 0.11.0. The
 extension keeps deprecated adapters, adds the TYPO3-specific parts (FAL, TYPO3
 database connections) and removes the adapters in 5.0.
 
@@ -54,7 +55,7 @@ database connections) and removes the adapters in 5.0.
 |-------|------|------------|
 | [#233](https://github.com/dwenzel/t3import_export/issues/233) | Adapters for `ArrayToXMLStream`, `DataTargetFileStream`, `DataTargetXMLStream` | core [#137](https://github.com/CPS-IT/import-export-core/issues/137) |
 | [#234](https://github.com/dwenzel/t3import_export/issues/234) | Initializers as adapters on the core initializers; SQL `where` deprecated | core [#138](https://github.com/CPS-IT/import-export-core/issues/138) |
-| [#235](https://github.com/dwenzel/t3import_export/issues/235) | `LookUpDB` and `SetL10nParent` deprecated in favour of the core lookup; a first part of the lookup (`processor.lookup@1`) is usable since core 0.9.0 ([#283](https://github.com/dwenzel/t3import_export/pull/283)) | core [#139](https://github.com/CPS-IT/import-export-core/issues/139) |
+| [#235](https://github.com/dwenzel/t3import_export/issues/235) | `LookUpDB` and `SetL10nParent` deprecated in favour of the core lookup (`processor.lookup@1`, core 0.11.0); joins, `groupBy`, SQL parts, `childRecords` and TCA-based field names have no core equivalent yet | core [#139](https://github.com/CPS-IT/import-export-core/issues/139) |
 | [#236](https://github.com/dwenzel/t3import_export/issues/236) | FAL implementation of the core file storage interface; `MoveFile` and `WriteFile` as adapters | core [#140](https://github.com/CPS-IT/import-export-core/issues/140) |
 | [#237](https://github.com/dwenzel/t3import_export/issues/237) | Export module returns downloads as a response; `DownloadFileStream` deprecated (no core change, can come earlier) | |
 

@@ -15,7 +15,8 @@ Available PostProcessors:
 - :ref:`GenerateFileReference <components-postprocessors-generatefilereferenc>`
 - :ref:`RecreateSlug <components-postprocessors-recreateslug>`
 - SetHiddenProperties
-- :ref:`SetL10nParent <components-postprocessors-setl10nparent>`
+- :ref:`SetL10nParent <components-postprocessors-setl10nparent>` (deprecated
+  since 4.5, use the pre-processor ``LookupPreProcessor`` of the core)
 - :ref:`TranslateObject <components-postprocessors-translateobject>`
 
 You may add your own PostProcessors. They **must** implement the

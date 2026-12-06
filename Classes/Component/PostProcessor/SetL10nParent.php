@@ -23,10 +23,12 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  ***************************************************************/
 use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
+use CPSIT\ImportExportCore\Dbal\LookupPreProcessor;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
+use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\SetL10nParentConfigurationValidator;
 use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Database\Connection;
@@ -36,8 +38,13 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * Sets the localization parent (and optionally the translation source)
  * of a converted record (an array) by looking up the parent row in the
  * configured parent table.
+ *
+ * @deprecated since 4.5, will be removed in 5.0. Use the pre-processor
+ * `processor.lookup@1` (`CPSIT\ImportExportCore\Dbal\LookupPreProcessor`),
+ * see Documentation/Components/PostProcessors/SetL10nParent.rst for the
+ * migration.
  */
-#[AsComponent('post-processor.l10n-parent@1')]
+#[AsComponent('post-processor.l10n-parent@1', deprecated: 'processor.lookup@1')]
 class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterface
 {
     use DatabaseTrait;
@@ -84,6 +91,11 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
      */
     public function process(array $configuration, mixed &$convertedRecord, array &$record): bool
     {
+        DeprecationUtility::trigger(
+            self::class . ' is deprecated since 4.5. Use processor.lookup@1 (' . LookupPreProcessor::class . ').',
+            DeprecationUtility::LOOKUP_ISSUE_URL
+        );
+
         $subjectParentField = $configuration['subject']['parentField'];
 
         if (empty($convertedRecord[$subjectParentField])) {

@@ -2,7 +2,8 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "urn:cpsit:import-export:component:post-processor.l10n-parent@1.base",
 	"title": "Localization parent",
-	"description": "Sets the localization parent field of the converted record (an array) to the UID of its localization parent (class `CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent`): the value of `subject.parentField`, with `parent.prefix` in front of it, is looked up in `parent.matchField` of `parent.table`. The field is `ctrl.transOrigPointerField` from the TCA of `parent.table`, `l10n_parent` if not defined. If the value is empty or no parent is found, the record is not changed. The query uses the connection of the table mapping and the default restrictions of TYPO3: deleted and hidden parents and parents outside their start and end time are not found.",
+	"description": "Deprecated since 4.5, will be removed in 5.0: use `processor.lookup@1` of the core. Sets the localization parent field of the converted record (an array) to the UID of its localization parent (class `CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent`): the value of `subject.parentField`, with `parent.prefix` in front of it, is looked up in `parent.matchField` of `parent.table`. The field is `ctrl.transOrigPointerField` from the TCA of `parent.table`, `l10n_parent` if not defined. If the value is empty or no parent is found, the record is not changed. The query uses the connection of the table mapping and the default restrictions of TYPO3: deleted and hidden parents and parents outside their start and end time are not found.",
+	"deprecated": true,
 	"type": "object",
 	"required": [
 		"subject",

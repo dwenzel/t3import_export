@@ -313,23 +313,24 @@ Database Lookup
 ..  code-block:: yaml
 
     preProcessors:
-      - component: processor.lookup-db@1
+      - component: processor.lookup@1
         config:
-          targetField: "category_uid"               # Removed from the record if nothing is found
-          select:
-            table: "sys_category"                   # Lookup table
-            fields: "uid"                           # Columns to read
-            where:
-              AND:
-                condition: "title="                 # SQL condition, followed by the quoted value
-                value: "category_name"              # Record field with the lookup value
-            singleRow: true                         # Use only the first row
-          fields:
-            uid:
-              mapTo: "category_uid"                 # Record field for the column uid
+          table: "sys_category"                     # Lookup table
+          connection: "Default"                     # TYPO3 connection (the table mapping is not read)
+          match:
+            title: "category_name"                  # Column title = value of the record field category_name
+          values:
+            deleted: 0                              # No restrictions apply implicitly
+          columns:
+            - {column: uid, field: category_uid}    # Record field for the column uid
+          onMissing: remove                         # Remove category_uid if nothing is found
 
-See :ref:`LookUpDB <components-preprocessors-look-up-db>` for the ``IN``
-constraint and the other options.
+``processor.lookup@1`` is the lookup of ``cpsit/import-export-core``, see
+`LookupPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html>`__
+for lists of rows (``multiple``), ``in`` with ``keepOrder``, further operators
+and ``filter``. The pre-processor ``LookUpDB`` (``processor.lookup-db@1``) of
+the extension is deprecated, see
+:ref:`Migration to the core lookup <components-preprocessors-look-up-db-core-lookup>`.
 
 String to Time Conversion
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -375,17 +376,31 @@ for array records.
 Set Localization Parent
 ~~~~~~~~~~~~~~~~~~~~~~~
 
+The post-processor ``SetL10nParent`` (``post-processor.l10n-parent@1``) is
+deprecated. Look up the parent with the pre-processor ``processor.lookup@1``
+of the core, see
+:ref:`Migration to the core lookup <components-postprocessors-setl10nparent-migration>`:
+
 ..  code-block:: yaml
 
-    postProcessors:
-      - component: post-processor.l10n-parent@1
+    preProcessors:
+      - component: processor.lookup@1
         config:
-          subject:
-            parentField: "l10n_parent"              # Field with the value to match
-          parent:
-            table: "tx_myext_record"                # Table of the localization parent
-            matchField: "import_id"                 # Field compared with the value
-            identityField: "uid"                    # Required: written to the localization parent field
+          table: "tx_myext_record"                  # Table of the localization parent
+          connection: "Default"
+          match:
+            import_id: "l10n_parent"                # Column import_id = value of the field l10n_parent
+          values:                                   # Restrictions are written explicitly
+            deleted: 0
+            hidden: 0
+          filter:
+            all:
+              - {field: starttime, op: '<=', value: {date: P0D}}
+              - any:
+                  - {field: endtime, op: '=', value: 0}
+                  - {field: endtime, op: '>', value: {date: P0D}}
+          columns:
+            - {column: uid, field: l10n_parent}     # The uid of the parent replaces the value
 
 Recreate Slug
 ~~~~~~~~~~~~~
@@ -554,20 +569,17 @@ Complex Data Transformation Pipeline
 
             # Step 4: Lookup categories
             40:
-              component: processor.lookup-db@1
+              component: processor.lookup@1
               config:
-                targetField: "category_uid"
-                select:
-                  table: "sys_category"
-                  fields: "uid"
-                  where:
-                    AND:
-                      condition: "title="
-                      value: "category_name"
-                  singleRow: true
-                fields:
-                  uid:
-                    mapTo: "category_uid"
+                table: "sys_category"
+                connection: "Default"
+                match:
+                  title: "category_name"
+                values:
+                  deleted: 0
+                columns:
+                  - {column: uid, field: category_uid}
+                onMissing: remove
 
             # Step 5: Set default values and remove fields
             50:

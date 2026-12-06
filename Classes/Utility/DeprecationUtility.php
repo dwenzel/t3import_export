@@ -16,6 +16,7 @@ final class DeprecationUtility
     public const DATABASE_ISSUE_URL = 'https://github.com/dwenzel/t3import_export/issues/132';
     public const XML_COMPONENTS_ISSUE_URL = 'https://github.com/dwenzel/t3import_export/issues/154';
     public const MAX_ITEMS_ISSUE_URL = 'https://github.com/dwenzel/t3import_export/issues/228';
+    public const LOOKUP_ISSUE_URL = 'https://github.com/dwenzel/t3import_export/issues/235';
 
     /**
      * @var array<string, true>

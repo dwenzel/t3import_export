@@ -1,0 +1,10 @@
+"pages",,,,,,,,,
+,"uid","pid","title","slug","sys_language_uid","deleted","hidden","starttime","endtime"
+,1,0,"Root","/",0,0,0,0,0
+,2,1,"News","/news",0,0,0,0,0
+,3,1,"Events","/events",0,0,0,0,0
+,4,1,"Deleted","/deleted",0,1,0,0,0
+,5,1,"Hidden","/hidden",0,0,1,0,0
+,6,1,"Future","/future",0,0,0,4102444800,0
+,7,1,"Expired","/expired",0,0,0,0,946684800
+,8,1,"Visible until 2100","/visible",0,0,0,946684800,4102444800

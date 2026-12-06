@@ -12,6 +12,39 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Added
+
+* The options of `processor.lookup@1` added in `cpsit/import-export-core`
+  0.11 can be used in tasks: `match` entries with `prefix`, further operators
+  (`<>`, `<`, `<=`, `>`, `>=`, `like`, `notLike`, `in`, `notIn`) and
+  `keepOrder`, `filter` with `all`/`any`/`not` groups and dates relative to
+  the current time, columns written to free fields (`{column, field}`), lists
+  of rows (`multiple`) and `onMissing: remove`
+  ([#235](https://github.com/dwenzel/t3import_export/issues/235), see
+  [LookupPreProcessor](https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html))
+
+### Changed
+
+* Requires `cpsit/import-export-core` ^0.11. The release has no breaking
+  changes, see the
+  [changelog of the core](https://github.com/CPS-IT/import-export-core/blob/main/CHANGELOG.md)
+
+### Deprecated
+
+* `LookUpDB` (`processor.lookup-db@1`) and `SetL10nParent`
+  (`post-processor.l10n-parent@1`) are deprecated in favour of the core
+  pre-processor `processor.lookup@1` and will be removed in 5.0. They write a
+  message to the deprecation log and work as before; their identifiers are
+  marked as deprecated, so `t3import-export:components` and
+  `t3import-export:config:validate` report them. The documentation of both
+  components contains a migration. Configurations with joins, `groupBy`, SQL
+  in `fields` and `orderBy`, `childRecords` or `OR` with values of the record
+  (`LookUpDB`), or that depend on field names and restrictions from the TCA or
+  on the role as post-processor (`SetL10nParent`), have no equivalent in the
+  core yet and can keep using the deprecated components until 5.0
+  ([#235](https://github.com/dwenzel/t3import_export/issues/235), see
+  [Deprecations](Documentation/DEPRECATIONS.rst))
+
 ## 4.4.0 - 2026-12-06
 
 ### Changed

@@ -14,9 +14,10 @@ Available PreProcessors:
 
 - :ref:`EvaluateExpressionsPreProcessor <components-preprocessors-evaluate-expressions>`
   (core)
-- :ref:`LookUpDB <components-preprocessors-look-up-db>`
+- :ref:`LookUpDB <components-preprocessors-look-up-db>` (deprecated since 4.5,
+  use ``LookupPreProcessor``)
 - ``LookupPreProcessor`` (core, ``processor.lookup@1``): copies columns of one
-  row of a table into the record, see
+  row, or a list of rows, of a table into the record, see
   `LookupPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html>`__
   in the configuration reference of the core and
   :ref:`LookUpDB and the core lookup <components-preprocessors-look-up-db-core-lookup>`
