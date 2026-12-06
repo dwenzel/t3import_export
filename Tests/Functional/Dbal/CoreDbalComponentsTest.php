@@ -7,12 +7,14 @@ namespace CPSIT\T3importExport\Tests\Functional\Dbal;
 use CPSIT\ImportExportCore\Dbal\ConnectionProviderInterface;
 use CPSIT\ImportExportCore\Dbal\DataSourceDBAL;
 use CPSIT\ImportExportCore\Dbal\DataTargetDBAL;
+use CPSIT\ImportExportCore\Dbal\LookupPreProcessor;
 use CPSIT\ImportExportCore\Dbal\RelationListPreProcessor;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\Exception\MissingResourceException;
 use CPSIT\ImportExportCore\Factory\ComponentFactoryInterface;
 use CPSIT\ImportExportCore\Factory\TransferTaskFactory;
 use CPSIT\ImportExportCore\Pipeline\PreProcessorInterface;
+use CPSIT\ImportExportCore\Processor\NotEmptyFilter;
 use CPSIT\ImportExportCore\Processor\SetValuesPreProcessor;
 use CPSIT\T3importExport\Dbal\Typo3ConnectionProvider;
 use CPSIT\T3importExport\Service\TransferService;
@@ -27,6 +29,8 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  * connections of TYPO3.
  */
 #[CoversClass(Typo3ConnectionProvider::class)]
+#[CoversClass(LookupPreProcessor::class)]
+#[CoversClass(NotEmptyFilter::class)]
 class CoreDbalComponentsTest extends FunctionalTestCase
 {
     // typo3/cms-install is required by t3extension_tools
@@ -251,6 +255,106 @@ class CoreDbalComponentsTest extends FunctionalTestCase
         self::assertSame(
             ['uid' => 1, 'categories' => ''],
             $preProcessor->process(['uid' => 1])
+        );
+    }
+
+    #[Test]
+    public function lookupPreProcessorReadsTypo3Table(): void
+    {
+        $preProcessor = $this->get(ComponentFactoryInterface::class)->create(PreProcessorInterface::class, [
+            'component' => 'processor.lookup@1',
+            'config' => [
+                'table' => 'pages',
+                'match' => ['uid' => 'parent'],
+                'values' => ['deleted' => 0],
+                'columns' => ['title', 'slug'],
+                'prefix' => 'parent_',
+            ],
+        ]);
+
+        self::assertInstanceOf(LookupPreProcessor::class, $preProcessor);
+        self::assertSame(
+            ['uid' => 2, 'parent' => '1', 'parent_title' => 'Root', 'parent_slug' => '/'],
+            $preProcessor->process(['uid' => 2, 'parent' => '1'])
+        );
+        // no row: the record is kept unchanged (`onMissing: keep`)
+        self::assertSame(
+            ['uid' => 1, 'parent' => 0],
+            $preProcessor->process(['uid' => 1, 'parent' => 0])
+        );
+    }
+
+    #[Test]
+    public function lookupPreProcessorUsesTheFirstRowOfTheOrder(): void
+    {
+        $preProcessor = $this->get(ComponentFactoryInterface::class)->create(PreProcessorInterface::class, [
+            'component' => 'processor.lookup@1',
+            'config' => [
+                'table' => 'pages',
+                'connection' => ConnectionPool::DEFAULT_CONNECTION_NAME,
+                'match' => ['pid' => 'uid'],
+                'columns' => ['title'],
+                'prefix' => 'last_child_',
+                'orderBy' => ['uid' => 'DESC'],
+            ],
+        ]);
+
+        self::assertSame(
+            ['uid' => 1, 'last_child_title' => 'Subpage 2'],
+            $preProcessor->process(['uid' => 1])
+        );
+    }
+
+    /**
+     * The lookup copies the title of the parent page into the record; the
+     * not-empty filter skips the record of the root page, which has no
+     * parent. Both are referenced by their identifiers.
+     */
+    #[Test]
+    public function taskRunsLookupAndNotEmptyFilter(): void
+    {
+        $task = $this->get(TransferTaskFactory::class)->create('copyParentTitles', [
+            'source' => [
+                'class' => DataSourceDBAL::class,
+                'config' => [
+                    'table' => 'pages',
+                    'fields' => ['pid'],
+                    'orderBy' => ['uid' => 'ASC'],
+                ],
+            ],
+            'preProcessors' => [
+                10 => [
+                    'component' => 'processor.lookup@1',
+                    'config' => [
+                        'table' => 'pages',
+                        'match' => ['uid' => 'pid'],
+                        'values' => ['deleted' => 0],
+                        'columns' => ['title'],
+                    ],
+                ],
+            ],
+            'filters' => [
+                10 => [
+                    'component' => 'filter.not-empty@1',
+                    'config' => ['fields' => ['title']],
+                ],
+            ],
+            'target' => [
+                'class' => DataTargetDBAL::class,
+                'config' => ['table' => 'pages', 'idField' => 'uid'],
+            ],
+        ]);
+
+        $this->get(TransferService::class)->run([$task]);
+
+        $pages = $this->fetchPages();
+        self::assertCount(5, $pages);
+        self::assertSame(
+            [['pid' => 1, 'title' => 'Root'], ['pid' => 1, 'title' => 'Root']],
+            array_map(
+                static fn (array $page): array => ['pid' => $page['pid'], 'title' => $page['title']],
+                \array_slice($pages, 3)
+            )
         );
     }
 
