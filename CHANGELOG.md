@@ -12,6 +12,20 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.4.0 - 2026-12-06
+
+### Changed
+
+* Requires `cpsit/import-export-core` ^0.10. With a target that implements
+  `ReportsRejectedRecordsInterface` of the core, `DataSourceQueue` marks the
+  queue items of rejected records as failed instead of finished; the targets
+  of the extension and of the core do not implement it. Lookups of
+  `processor.lookup@1` and `processor.relation-list@1` pass condition values
+  with the type of their column (see
+  [Deprecations](Documentation/DEPRECATIONS.rst) and the
+  [UPGRADE.md](https://github.com/CPS-IT/import-export-core/blob/main/UPGRADE.md#0100)
+  of the core)
+
 ### Fixed
 
 * `TransferService` (commands and backend modules) no longer reads tasks

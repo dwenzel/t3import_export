@@ -17,6 +17,38 @@ Presets > Debug, or
 Unreleased
 ==========
 
+No changes yet.
+
+Changed in 4.4
+==============
+
+..  _deprecations-changes-of-cpsitimport-export-core-010:
+
+Changes of ``cpsit/import-export-core`` 0.10
+--------------------------------------------
+
+The extension requires ``cpsit/import-export-core`` ^0.10. The core describes
+all changes in its
+`UPGRADE.md <https://github.com/CPS-IT/import-export-core/blob/main/UPGRADE.md#0100>`__.
+Changes that concern tasks and code of the extension:
+
+- **Items of rejected records are marked as failed**
+  (`core #218 <https://github.com/CPS-IT/import-export-core/issues/218>`__). If
+  the target of a task with ``DataSourceQueue`` implements
+  ``ReportsRejectedRecordsInterface`` of the core, the queue items of the
+  records it rejected are marked as failed instead of finished. The targets of
+  the extension and of the core do not implement the interface, so tasks with
+  them are not affected.
+- **Lookups pass values with the type of their column**
+  (`core #226 <https://github.com/CPS-IT/import-export-core/issues/226>`__).
+  ``processor.lookup@1`` and ``processor.relation-list@1`` pass a value of
+  digits as string for string, text, enum, binary and blob columns, so on MySQL
+  and MariaDB ``'42'`` no longer matches ``'042'``. Integer columns are
+  compared as before.
+
+Migration: none, unless a lookup relied on the numeric comparison of a string
+column.
+
 ..  _deprecations-queue-sources-in-the-transferservice:
 
 Queue sources in ``TransferService``

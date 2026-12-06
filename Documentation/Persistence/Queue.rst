@@ -131,7 +131,9 @@ failed.
   batch are marked as finished once the batch was written. If a later batch
   fails, the items of the batches written before stay finished; only the items
   of the failed batch are marked as failed, claimed items not read yet are set
-  back to new. This also holds for tasks run by the commands and the backend
+  back to new. Since core 0.10, the items of records that a target rejected
+  are marked as failed if the target implements ``ReportsRejectedRecordsInterface``
+  of the core; the targets of the extension and of the core do not. This also holds for tasks run by the commands and the backend
   modules (``TransferService``): they do not read queue sources in advance
   (`#274 <https://github.com/dwenzel/t3import_export/issues/274>`__). It only
   matters if ``limit`` is larger than the batch size of the processor (100

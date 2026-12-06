@@ -254,7 +254,7 @@ System Requirements
 - **PHP**: 8.3 or 8.4
 - **Dependencies** (installed by Composer):
 
-  - cpsit/import-export-core ^0.9
+  - cpsit/import-export-core ^0.10
   - dwenzel/t3extension-tools
   - symfony/expression-language
 
