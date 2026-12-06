@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Render with the TYPO3 render-guides
         # --minimal-test fails on warnings, e.g. unresolved references.
