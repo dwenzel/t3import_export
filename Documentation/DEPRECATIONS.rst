@@ -17,6 +17,11 @@ Presets > Debug, or
 Unreleased
 ==========
 
+No changes yet.
+
+Changed in 4.6
+==============
+
 ..  _deprecations-changes-of-cpsitimport-export-core-012:
 
 Changes of ``cpsit/import-export-core`` 0.12

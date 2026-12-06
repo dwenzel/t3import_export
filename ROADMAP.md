@@ -45,7 +45,7 @@ Bug fixes and small changes, independent of the identifiers:
 
 ## 4.x: components moved to the core
 
-4.2.0, 4.3.0 (core ^0.9), 4.4.0 (core ^0.10) and 4.5.0 (core ^0.11, #235) are released. Components that need no TYPO3 move into the core
+4.2.0, 4.3.0 (core ^0.9), 4.4.0 (core ^0.10), 4.5.0 (core ^0.11, #235) and 4.6.0 (core ^0.12, #290) are released. Components that need no TYPO3 move into the core
 (core issues #137 to #140). The lookup of core #139 is released with core
 0.9.0 and 0.11.0. The
 extension keeps deprecated adapters, adds the TYPO3-specific parts (FAL, TYPO3

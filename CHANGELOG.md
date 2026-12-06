@@ -12,6 +12,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.6.0 - 2026-12-06
+
 ### Changed
 
 * Requires `cpsit/import-export-core` ^0.12. Breaking for code that calls or
