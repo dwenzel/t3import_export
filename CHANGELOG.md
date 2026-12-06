@@ -12,6 +12,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.3.0 - 2026-12-06
+
 ### Added
 
 * The pre-processor `processor.lookup@1` (`LookupPreProcessor`) and the
