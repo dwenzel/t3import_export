@@ -13,61 +13,22 @@ EvaluateExpressionsPreProcessor
     *   - ``processor.evaluate-expressions@1``
         - ``CPSIT\ImportExportCore\Processor\EvaluateExpressionsPreProcessor``
 
-Sets fields of the record from expressions. The pre-processor is part of
-``cpsit/import-export-core``; it replaces ``EvaluateExpressions`` of this
-extension since version 4.0. The expressions are evaluated with the
+Sets fields of the record from expressions of the
 `Symfony ExpressionLanguage <https://symfony.com/doc/current/reference/formats/expression_language.html>`__.
+The pre-processor is part of ``cpsit/import-export-core``; it replaces
+``EvaluateExpressions`` of this extension since version 4.0.
 
-The fields are evaluated in the configured order. Each expression gets the
-variable ``record`` with the current record, including fields set by earlier
-expressions of the same pre-processor.
+The options, the functions available in the expressions (``upper``, ``lower``,
+``trim``, ``date``, ``strtotime``) and the errors are described in the
+configuration reference of the core:
+`EvaluateExpressionsPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/EvaluateExpressionsPreProcessor.html>`__.
 
-Configuration
-=============
-
-Required
---------
-
-- **component** (or **class**) *string* identifier
-  ``processor.evaluate-expressions@1`` or class name
-  *CPSIT\\ImportExportCore\\Processor\\EvaluateExpressionsPreProcessor*
-
-- **config.fields** *array* field name => expression. The result of the
-  expression is written to the field.
-
-An invalid expression throws an ``InvalidConfigurationException``.
-
-Functions
----------
-
-Besides the
-`built-in syntax <https://symfony.com/doc/current/reference/formats/expression_language.html>`__
-(``~`` concatenates strings, ``?:``, ``??``, ``? :``, ``in``, ``matches``), the
-following functions are available:
-
-..  list-table::
-    :header-rows: 1
-
-    *   - Function
-        - PHP function
-
-    *   - ``upper(string)``
-        - ``mb_strtoupper()``
-
-    *   - ``lower(string)``
-        - ``mb_strtolower()``
-
-    *   - ``trim(string)``
-        - ``trim()``
-
-    *   - ``date(format, timestamp)``
-        - ``date()``
-
-    *   - ``strtotime(string)``
-        - ``strtotime()``
+The extension registers the ``ExpressionEvaluator`` of the core; no other
+functions are added. The same functions are available in the values of
+:ref:`DataSourceDB <persistence-datasourcedb>` given as ``expression``.
 
 Example
--------
+=======
 
 ..  code-block:: yaml
 

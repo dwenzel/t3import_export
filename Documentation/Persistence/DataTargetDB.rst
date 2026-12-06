@@ -87,33 +87,19 @@ Optional
           ``$GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']``; default: the
           connection of the table mapping, see below
 
-    *   - **config.key**
-        - list of strings
-        - option of the core: fields that identify an existing row for records
-          without ``__identity``, e.g. ``[import_source, import_id]``. A record
-          with the same values updates the row, other records are inserted. Without
-          ``key``, records without ``__identity`` are inserted
-
-    *   - **config.idField**
-        - string
-        - option of the core: primary key column, default ``uid``
-
-    *   - **config.mode**
-        - string
-        - option of the core: ``upsert`` (default) or ``update-only``. In mode
-          ``update-only``, records are only written into existing rows, found by
-          ``targetIdField``
-
-    *   - **config.targetIdField**
-        - string
-        - option of the core, only in mode ``update-only``: field of the record
-          that holds the ``idField`` value of the row to update. Records without it
-          or without row are skipped
-
     *   - **config.disable**
         -
         - disables the target for a record, see
           :ref:`Components <component-disable-components>`
+
+The options ``key``, ``idField``, ``mode`` (``upsert`` or ``update-only``) and
+``targetIdField`` are those of ``DataTargetDBAL``, described in the
+configuration reference of the core:
+`DataTargetDBAL <https://cps-it.github.io/import-export-core/Configuration/Components/Targets/DataTargetDBAL.html>`__.
+In this adapter, ``idField`` defaults to ``uid``, and ``key`` applies only to
+records without ``__identity``: a record with the same values in the ``key``
+fields updates the row, other records are inserted; without ``key``, records
+without ``__identity`` are inserted. See below for mode ``update-only``.
 
 ``persist()`` returns ``false`` for a record that is not written (``skip``, or
 in mode ``update-only`` a record without target ID or row) and ``true`` for a

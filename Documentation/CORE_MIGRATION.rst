@@ -8,7 +8,7 @@ Overview of the extension's components with respect to
 `cpsit/import-export-core <https://github.com/CPS-IT/import-export-core>`__:
 which can move to the core, which are replaced by core components, which stay in
 the extension and which are removed. The plan was made for core 0.2 (see the
-core's ``Documentation/Architecture.md``); the column "Prerequisite" and
+core's `Architecture <https://cps-it.github.io/import-export-core/Architecture.html>`__); the column "Prerequisite" and
 "Differences" show the state of version 4.0, which requires core ^0.7.
 
 A component moves only when its behaviour is covered by tests. The tests are

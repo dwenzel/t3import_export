@@ -17,6 +17,15 @@ Marks fields of a record for writing as XML with ``DataTargetXMLStream``: as
 attribute, as text or CDATA section of the parent element, under another element
 name, or as separate row.
 
+The rules in ``fields`` and their effect are described in the configuration
+reference of the core:
+`XMLMapperPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/XMLMapperPreProcessor.html>`__.
+The core has no XML target. In this extension, the converter
+``ArrayToXMLStream`` (``converter.xml-stream@1``) reads the markers
+(``@attribute``, ``@value``, ``@cdata``, ``@mapTo``, ``@separateRow``) and
+converts the record for ``DataTargetXMLStream``. It does not run automatically:
+configure it under ``converters`` of the task.
+
 Use ``CPSIT\ImportExportCore\Processor\XMLMapperPreProcessor`` of
 ``cpsit/import-export-core``. The pre-processor of the extension,
 ``CPSIT\T3importExport\Component\PreProcessor\XMLMapper``, is deprecated since
@@ -50,40 +59,3 @@ becomes:
     author: {'@value': 'Jane', '@mapTo': 'creator'}
     categories: [{'@attribute': {uid: 4}}]
     '@attribute': {id: 1}
-
-Options
-=======
-
-``fields`` (map of field => rule, required, not empty). Rules:
-
-..  list-table::
-    :header-rows: 1
-
-    *   - Rule
-        - Effect
-
-    *   - ``'@attribute'``
-        - the field is moved into ``@attribute`` of its parent
-
-    *   - ``'@value'``
-        - the field is moved into ``@value`` of its parent, i.e. it becomes the
-          text of the parent element
-
-    *   - ``'@cdata'``
-        - the field becomes ``{@value: value, @cdata: true}``; if the field is
-          missing and the parent has ``@value``, the parent gets ``@cdata: true``
-
-    *   - ``'@value|@cdata'``
-        - ``@value``, then ``@cdata``
-
-    *   - ``'@separateRow'``
-        - the field (an array) gets ``@separateRow: true``
-
-    *   - a map of field => rule
-        - the rules apply inside the field. A field with a string or number becomes
-          ``{@value: value}`` first. In the map, ``mapTo: name`` adds
-          ``@mapTo: name`` (the element name in the XML), ``'@separateRow': true``
-          adds ``@separateRow: true``, and ``children: {field: rule}`` applies the
-          rules to every array in the field, e.g. to every element of a list
-
-Fields that are missing in the record are skipped.

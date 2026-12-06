@@ -22,6 +22,17 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `l10n_source`), e.g. `l18n_parent` for `tt_content`. The query restrictions used for the parent lookup (deleted,
   hidden, start and end time) are documented
   ([#242](https://github.com/dwenzel/t3import_export/issues/242))
+* The documentation pages of components of `cpsit/import-export-core` link
+  to the [configuration reference of the core](https://cps-it.github.io/import-export-core/)
+  for their options instead of repeating them; they keep what is specific
+  to the extension
+  ([#276](https://github.com/dwenzel/t3import_export/issues/276))
+
+### Fixed
+
+* Documentation: the section "Case of source IDs" of the ID map page
+  describes the binary collation `utf8mb4_bin` of the ID map table
+  ([#276](https://github.com/dwenzel/t3import_export/issues/276))
 
 ## 4.2.0 - 2026-12-06
 

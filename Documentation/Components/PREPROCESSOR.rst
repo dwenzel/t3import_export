@@ -27,7 +27,9 @@ Available PreProcessors:
 - ``TargetIdPreProcessor``, ``ResolveReferencePreProcessor`` (core): see
   :ref:`ID map and state components <persistence-idmap>`
 - ``RelationListPreProcessor`` (core): see
-  :ref:`Persistence <persistence-database-components-of-the-core>`
+  :ref:`Persistence <persistence-database-components-of-the-core>` and
+  `RelationListPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/RelationListPreProcessor.html>`__
+  in the configuration reference of the core
 - :ref:`ValidateXMLPreProcessor <components-preprocessors-validate-xml>` (core;
   replaces the deprecated ``ValidateXML``)
 - :ref:`XMLMapperPreProcessor <components-preprocessors-xml-mapper>` (core;
@@ -38,7 +40,9 @@ The pre-processors ``AddArrays``, ``Clean``, ``ConcatenateFields``,
 ``SetFieldValue``, ``StringToTime`` and ``UnsetEmptyFields`` were removed in
 4.0. Use the pre-processors of ``cpsit/import-export-core`` (namespace
 ``CPSIT\ImportExportCore\Processor\``) instead, see
-:ref:`Deprecations <deprecations-deprecated-in-32>`. Lists in their
+:ref:`Deprecations <deprecations-deprecated-in-32>` and the
+`pre-processors <https://cps-it.github.io/import-export-core/Configuration/Components/index.html#pre-processors>`__
+in the configuration reference of the core. Lists in their
 configuration (e.g. ``rules`` of ``ValueRulesPreProcessor``) must be lists.
 
 You may add your own PreProcessors. They **must** implement the

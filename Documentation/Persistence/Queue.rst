@@ -27,6 +27,10 @@ Writes the field ``data`` of each record into a queue.
 
 - **component** (or **class**): ``DataTargetQueue`` (short name) or
   ``CPSIT\T3importExport\Persistence\DataTargetQueue``
+- adapter on ``DataTargetQueue`` of the core, see
+  `DataTargetQueue <https://cps-it.github.io/import-export-core/Configuration/Components/Targets/DataTargetQueue.html>`__
+  in the configuration reference of the core. The table below lists the options
+  of the adapter, including those of earlier versions.
 
 ..  list-table::
     :header-rows: 1
@@ -86,6 +90,10 @@ failed.
 
 - **component** (or **class**): ``DataSourceQueue`` (short name) or
   ``CPSIT\T3importExport\Persistence\DataSourceQueue``
+- adapter on ``DataSourceQueue`` of the core, see
+  `DataSourceQueue <https://cps-it.github.io/import-export-core/Configuration/Components/Sources/DataSourceQueue.html>`__
+  in the configuration reference of the core. The table below lists the options
+  of the adapter, including those of earlier versions.
 
 ..  list-table::
     :header-rows: 1

@@ -42,8 +42,13 @@ Database components of the core
 
 The DBAL components of ``cpsit/import-export-core`` can be used in tasks:
 ``CPSIT\ImportExportCore\Dbal\DataSourceDBAL``, ``DataTargetDBAL`` and
-``RelationListPreProcessor``. Their options are described in the core
-documentation. They get their connections from
+``RelationListPreProcessor``. Their options are described in the configuration
+reference of the core:
+`DataSourceDBAL <https://cps-it.github.io/import-export-core/Configuration/Components/Sources/DataSourceDBAL.html>`__,
+`DataTargetDBAL <https://cps-it.github.io/import-export-core/Configuration/Components/Targets/DataTargetDBAL.html>`__
+and
+`RelationListPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/RelationListPreProcessor.html>`__.
+They get their connections from
 ``CPSIT\T3importExport\Dbal\Typo3ConnectionProvider``, which is registered as
 ``ConnectionProviderInterface`` of the core:
 
