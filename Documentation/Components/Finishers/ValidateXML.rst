@@ -79,8 +79,11 @@ In TYPO3, the extension passes its resource loader to the finisher:
 - With the feature ``security.system.enforceAllowedFileExtensions``, ``xsd``
   must be an allowed file extension of TYPO3 (e.g. in
   ``$GLOBALS['TYPO3_CONF_VARS']['SYS']['miscfile_ext']``).
+- A schema outside of the allowed directories and hosts is treated like a schema
+  that cannot be loaded: ``MissingResourceException`` (1795200901), which stops
+  the task.
 
-The messages have these titles, e.g. in the result of a task in the backend
+The messages have these titles and texts, e.g. in the result of a task in the backend
 module:
 
 ..  list-table::
@@ -88,15 +91,19 @@ module:
 
     *   - ID
         - Title
+        - Message
 
     *   - 1508776068
         - Validation failed
+        - XML is invalid. There were [count] errors.
 
     *   - 1508914030
         - Validation succeeded
+        - XML is valid.
 
     *   - 1508914547
         - Empty resource
+        - Could not load resource or resource empty
 
 Deprecated: Component\\Finisher\\ValidateXML
 ============================================

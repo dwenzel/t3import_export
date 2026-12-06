@@ -60,3 +60,18 @@ In TYPO3, the extension passes its resource loader to the pre-processor:
 - A schema outside of the allowed directories and hosts is treated like a schema
   that cannot be loaded: ``MissingResourceException`` (1646301113), which stops
   the task.
+
+Each error of the XML parser or the schema validation is logged with this
+title and message, e.g. in the result of a task in the backend module; the field,
+the record ID and the error are in the additional information:
+
+..  list-table::
+    :header-rows: 1
+
+    *   - ID
+        - Title
+        - Message
+
+    *   - 1646304431
+        - Validation Error
+        - XML is invalid

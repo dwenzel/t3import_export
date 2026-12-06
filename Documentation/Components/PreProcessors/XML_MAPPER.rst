@@ -20,10 +20,11 @@ name, or as separate row.
 The rules in ``fields`` and their effect are described in the configuration
 reference of the core:
 `XMLMapperPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/XMLMapperPreProcessor.html>`__.
-The core has no XML target; in this extension, the converter
-``ArrayToXMLStream`` reads the markers (``@attribute``, ``@value``, ``@cdata``,
-``@mapTo``, ``@separateRow``) when it converts the record for
-``DataTargetXMLStream``.
+The core has no XML target. In this extension, the converter
+``ArrayToXMLStream`` (``converter.xml-stream@1``) reads the markers
+(``@attribute``, ``@value``, ``@cdata``, ``@mapTo``, ``@separateRow``) and
+converts the record for ``DataTargetXMLStream``. It does not run automatically:
+configure it under ``converters`` of the task.
 
 Use ``CPSIT\ImportExportCore\Processor\XMLMapperPreProcessor`` of
 ``cpsit/import-export-core``. The pre-processor of the extension,

@@ -28,6 +28,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   to the extension
   ([#276](https://github.com/dwenzel/t3import_export/issues/276))
 
+### Fixed
+
+* Documentation: the section "Case of source IDs" of the ID map page
+  describes the binary collation `utf8mb4_bin` of the ID map table
+  ([#276](https://github.com/dwenzel/t3import_export/issues/276))
+
 ## 4.2.0 - 2026-12-06
 
 ### Changed

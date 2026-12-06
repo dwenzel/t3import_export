@@ -220,12 +220,11 @@ but stay deleted, unless the record sets ``deleted``.
 Case of source IDs
 ==================
 
-On MySQL and MariaDB, the table gets the collation of the database (e.g.
-``utf8mb4_unicode_ci``), so ``namespace`` and ``source_id`` are compared without
-case and without trailing spaces: the source IDs ``ABC`` and ``abc`` share one
-mapping and one target record. SQLite compares them with case. Integer IDs are
-not affected. Use source IDs that differ in more than case, or normalise them
-(e.g. to lower case) before the ID map is used. A binary collation for the table
-is proposed in the core
-(`CPS-IT/import-export-core#116 <https://github.com/CPS-IT/import-export-core/issues/116>`__);
-the table of the extension follows the definition of the core.
+On MySQL and MariaDB, the columns ``namespace`` and ``source_id`` have the
+binary collation ``utf8mb4_bin``, so source IDs that differ in case, such as
+``ABC`` and ``abc``, have their own mappings. ``utf8mb4_bin`` is a PAD SPACE
+collation: trailing spaces are ignored, so ``abc`` and ``abc`` with a trailing
+space share one mapping. The core uses ``utf8mb4_0900_bin`` (MySQL) or
+``utf8mb4_nopad_bin`` (MariaDB) for tables it creates itself, which compare
+trailing spaces too. PostgreSQL and SQLite compare the values byte by byte. See
+:ref:`ID map of the core <persistence-id-map-of-the-core>`.
