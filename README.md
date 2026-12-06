@@ -12,7 +12,7 @@ Imports data from different sources into TYPO3 and exports from TYPO3 to differe
 
 | TYPO3 | Branch              | Latest release | Status |
 |-------|---------------------|----------------|--------|
-| 14.3  | `main`              | 4.1.0          | maintained |
+| 14.3  | `main`              | 4.2.0          | maintained |
 | 13.4  | `support/typo3-v13` | 3.3.2          | bugfixes |
 | 12.4  | `support/typo3-v12` | 2.0.6          | bugfixes |
 | 11.5  | `support/typo3-v11` | 1.1.5          | bugfixes |
@@ -180,7 +180,7 @@ vendor/bin/typo3 t3import-export:import-set --yaml-config path/to/config.yaml
 - **TYPO3**: 14.3 LTS
 - **PHP**: 8.3 or 8.4
 - **Dependencies** (installed by Composer):
-  - cpsit/import-export-core ^0.8
+  - cpsit/import-export-core ^0.8.2
   - dwenzel/t3extension-tools
   - symfony/expression-language
 
