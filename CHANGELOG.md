@@ -12,7 +12,24 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Added
+
+* The pre-processor `processor.lookup@1` (`LookupPreProcessor`) and the
+  filter `filter.not-empty@1` (`NotEmptyFilter`) of
+  `cpsit/import-export-core` 0.9 can be used in tasks; the lookup gets its
+  connections from the TYPO3 connection pool like the other DBAL components
+  of the core. The documentation of `LookUpDB` describes which of its
+  configurations can be written with the core lookup; `LookUpDB` and
+  `SetL10nParent` are not deprecated
+  ([#235](https://github.com/dwenzel/t3import_export/issues/235), see
+  [LookupPreProcessor](https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html)
+  and [NotEmptyFilter](https://cps-it.github.io/import-export-core/Configuration/Components/Filters/NotEmptyFilter.html))
+
 ### Changed
+
+* Requires `cpsit/import-export-core` ^0.9. The release has no breaking
+  changes, see the
+  [changelog of the core](https://github.com/CPS-IT/import-export-core/blob/0.9.0/CHANGELOG.md#090---2026-12-06)
 
 * `SetL10nParent` (`post-processor.l10n-parent@1`) reads the names of the
   fields it sets from the TCA of `parent.table` (`ctrl.transOrigPointerField`,

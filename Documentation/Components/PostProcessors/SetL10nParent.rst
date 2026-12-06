@@ -91,6 +91,14 @@ In these cases the record is not changed. A table without ``ctrl.delete`` and
 ``ctrl.enablecolumns`` (e.g. a table without TCA) is looked up without these
 restrictions. The restrictions can not be configured.
 
+The pre-processor ``processor.lookup@1`` of the core (since core 0.9) does not
+replace ``SetL10nParent`` yet: it compares the raw value of a field (no
+``prefix``), supports only equality conditions (no start and end time), does
+not read the TCA for the field names and writes the columns to fields named
+prefix + column name, see
+:ref:`LookUpDB and the core lookup <components-preprocessors-look-up-db-core-lookup>`
+(`#235 <https://github.com/dwenzel/t3import_export/issues/235>`__).
+
 For domain objects (after ``ArrayToDomainObject``) use
 :ref:`TranslateObject <components-postprocessors-translateobject>`.
 

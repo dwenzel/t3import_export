@@ -18,6 +18,14 @@ Currently the following types of components are implemented:
 - :ref:`PostProcessors <components-postprocessor>`
 - :ref:`Finishers <components-finisher>`
 
+The filters of the core (key ``filters`` of a task) skip records after the
+pre-processors: ``filter.unchanged@1`` (see
+:ref:`ID map and state components <persistence-idmap>`) and
+``filter.not-empty@1`` (since core 0.9), which skips records in which one of
+the configured fields is missing or empty, see
+`NotEmptyFilter <https://cps-it.github.io/import-export-core/Configuration/Components/Filters/NotEmptyFilter.html>`__
+in the configuration reference of the core.
+
 A set of standard components is included. You may write your own components and
 include them by configuration (YAML).
 
