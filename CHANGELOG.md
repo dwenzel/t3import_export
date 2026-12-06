@@ -12,6 +12,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.5.0 - 2026-12-06
+
 ### Added
 
 * The options of `processor.lookup@1` added in `cpsit/import-export-core`
