@@ -44,7 +44,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * see Documentation/Components/PostProcessors/SetL10nParent.rst for the
  * migration.
  */
-#[AsComponent('post-processor.l10n-parent@1')]
+#[AsComponent('post-processor.l10n-parent@1', deprecated: 'processor.lookup@1')]
 class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterface
 {
     use DatabaseTrait;

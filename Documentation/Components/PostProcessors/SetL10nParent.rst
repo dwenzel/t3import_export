@@ -287,14 +287,43 @@ Notes:
 *   ``processor.lookup@1`` is a pre-processor: it runs before the converters
     on the record of the source, ``SetL10nParent`` runs after them on the
     converted record. Tasks that write arrays (e.g. with ``DataTargetDB``,
-    without converter) get the same result. If a converter changes the field
-    with the match value, move the lookup or prepare the field with other
-    pre-processors.
+    without converter) get the same result. Configure the lookup as the last
+    pre-processor, since later pre-processors can change its fields as well.
+    If a converter changes the field with the match value, prepare the field
+    with other pre-processors before the lookup.
 *   The core lookup does not read the table mapping of TYPO3; without
     ``connection`` it uses ``Default``.
 *   If the field with the match value is missing, ``null`` or ``''``, neither
     runs a query. ``SetL10nParent`` also runs no query for ``0`` and ``'0'``;
     the core lookup looks for the value ``0`` (or ``prefix`` + ``0``).
+*   ``SetL10nParent`` uses the start and end time of the request (TYPO3's
+    access time, rounded to the minute); the core lookup takes the current time
+    for each record.
+*   ``SetL10nParent`` passes an integer value as integer, also for a string
+    column (on MySQL and MariaDB ``42`` then also matches ``'042'``). The core
+    lookup passes it with the type of the column, as string for a string
+    column, which is stricter.
+
+..  warning::
+
+    With an integer ``matchField`` (e.g. ``uid`` or ``pid``) and without
+    ``prefix``, the value ``0`` makes the core lookup find every row whose
+    column is ``0``, e.g. the root page for ``match: {pid: l10n_parent}``.
+    ``SetL10nParent`` leaves the field unchanged for ``0``. Exclude the value
+    with a condition in ``filter``, so that no row is found and ``onMissing``
+    applies:
+
+    ..  code-block:: yaml
+
+        match:
+          pid: l10n_parent
+        filter:
+          field: pid
+          op: '<>'
+          value: 0
+
+    Combine it with other conditions in an ``all`` group. The example above
+    matches a string column with a prefix and needs no such condition.
 
 No equivalent in the core yet: field names from the TCA, restrictions from the
 TCA, the connection from the table mapping and the role as post-processor.

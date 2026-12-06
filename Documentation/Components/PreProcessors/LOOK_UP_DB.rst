@@ -406,8 +406,9 @@ Differences
     :ref:`Database components of the core <persistence-database-components-of-the-core>`.
 *   If a field of ``match`` is missing, ``null`` or ``''``, the core lookup runs
     no query and applies ``onMissing``. ``LookUpDB`` runs the query with ``''``
-    and can find a row whose column is empty; a missing field gives the same
-    query and a PHP warning.
+    (with ``prefix`` of ``AND``: with the prefix alone) and can find a row
+    whose column has this value; a missing field gives the same query and a PHP
+    warning.
 *   ``LookUpDB`` passes the value as quoted string. The core lookup passes
     values with the type of the column: a string of digits (e.g. ``'42'``) is
     passed as integer for an integer column, an integer as string for a string
@@ -415,7 +416,10 @@ Differences
 *   ``LookUpDB`` sorts the rows of ``keepOrder`` in PHP and compares the values
     case-insensitively and without trailing spaces. The core lookup sorts in
     the query (``ORDER BY CASE``); the values are compared by the database.
-    ``limit`` (``multiple.limit``) applies after sorting in both.
+    ``limit`` (``multiple.limit``) applies after sorting in both. For values
+    such as ``'03'`` and an integer column, the database compares numerically
+    (on MySQL and MariaDB ``'03'`` sorts the row ``3``), while ``LookUpDB``
+    compared the strings and moved the row to the end.
 *   With ``IN``, ``LookUpDB`` changes nothing if the field of the record is not
     an array. The core lookup uses a single integer or string as a list with
     one value.

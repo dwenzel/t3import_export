@@ -41,7 +41,11 @@ post-processor ``SetL10nParent`` (``post-processor.l10n-parent@1``) are
 deprecated in favour of the pre-processor ``processor.lookup@1`` of the core
 (`#235 <https://github.com/dwenzel/t3import_export/issues/235>`__). They write a
 message to the deprecation log, work as before through 4.x and will be removed
-in 5.0.
+in 5.0. Their identifiers are marked as deprecated: if a task references them
+by identifier, the core writes a second message (``Component
+"processor.lookup-db@1" is deprecated, use "processor.lookup@1" instead.``),
+``t3import-export:components`` lists them as deprecated and
+``t3import-export:config:validate`` reports a notice.
 
 ..  list-table::
     :header-rows: 1

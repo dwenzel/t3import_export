@@ -44,7 +44,7 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
  * Documentation/Components/PreProcessors/LOOK_UP_DB.rst for the migration and
  * the configurations that have no equivalent in the core yet.
  */
-#[AsComponent('processor.lookup-db@1')]
+#[AsComponent('processor.lookup-db@1', deprecated: 'processor.lookup@1')]
 class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
 {
     use DatabaseTrait;

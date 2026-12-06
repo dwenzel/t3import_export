@@ -175,6 +175,29 @@ class ListComponentsCommandTest extends FunctionalTestCase
         self::assertMatchesRegularExpression('/\|\s+finisher\.test-old@1\s+\|[^|]+\|\s+deprecated, use finisher\.clear-cache@1\s+\|/', $display);
     }
 
+    /**
+     * `LookUpDB` and `SetL10nParent` are deprecated in favour of the core
+     * lookup (#235)
+     */
+    #[Test]
+    public function lookupComponentsOfTheExtensionAreMarkedAsDeprecated(): void
+    {
+        $byName = array_column($this->executeJson(), null, 'name');
+
+        foreach (['processor.lookup-db@1', 'post-processor.l10n-parent@1'] as $name) {
+            self::assertTrue($byName[$name]['deprecated'], $name);
+            self::assertSame('processor.lookup@1', $byName[$name]['replacement'], $name);
+        }
+        self::assertFalse($byName['processor.lookup@1']['deprecated']);
+
+        $tester = $this->createTester();
+        $tester->execute(['--role' => ['processor']]);
+        self::assertMatchesRegularExpression(
+            '/\|\s+processor\.lookup-db@1\s+\|[^|]+\|\s+deprecated, use processor\.lookup@1\s+\|/',
+            $tester->getDisplay()
+        );
+    }
+
     #[Test]
     public function invalidRoleIsRejected(): void
     {

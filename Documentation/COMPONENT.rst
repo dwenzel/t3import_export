@@ -98,7 +98,9 @@ The components of the extension:
         - ``Component\PreProcessor\GenerateUploadFile``
 
     *   - ``processor.lookup-db@1``
-        - ``Component\PreProcessor\LookUpDB``
+        - ``Component\PreProcessor\LookUpDB`` (deprecated, use
+          ``processor.lookup@1``, see
+          :ref:`Migration <components-preprocessors-look-up-db-core-lookup>`)
 
     *   - ``converter.domain-object@1``
         - ``Component\Converter\ArrayToDomainObject``
@@ -116,7 +118,9 @@ The components of the extension:
         - ``Component\PostProcessor\SetHiddenProperties``
 
     *   - ``post-processor.l10n-parent@1``
-        - ``Component\PostProcessor\SetL10nParent``
+        - ``Component\PostProcessor\SetL10nParent`` (deprecated, use
+          ``processor.lookup@1``, see
+          :ref:`Migration <components-postprocessors-setl10nparent-migration>`)
 
     *   - ``post-processor.translate-object@1``
         - ``Component\PostProcessor\TranslateObject``
