@@ -33,8 +33,9 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
- * Class TranslateObject
- * Translates
+ * Sets the localization parent (and optionally the translation source)
+ * of a converted record (an array) by looking up the parent row in the
+ * configured parent table.
  */
 #[AsComponent('post-processor.l10n-parent@1')]
 class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterface
@@ -44,12 +45,12 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
     /**
      * Written if the TCA of the parent table defines no `transOrigPointerField`
      */
-    public const DEFAULT_PARENT_FIELD = 'l10n_parent';
+    private const DEFAULT_PARENT_FIELD = 'l10n_parent';
 
     /**
      * Written (with `setL10nSource`) if the TCA of the parent table defines no `translationSource`
      */
-    public const DEFAULT_SOURCE_FIELD = 'l10n_source';
+    private const DEFAULT_SOURCE_FIELD = 'l10n_source';
 
     public function __construct(
         protected ConnectionPool $connectionPool,
@@ -70,8 +71,10 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
     }
 
     /**
-     * Finds the localization parent of the converted record
-     * and translates it (adding the converted record as translation)
+     * Looks up the localization parent of the converted record in
+     * `parent.table` and writes its identity to the localization parent
+     * field (and the translation source field with `setL10nSource`).
+     * Returns false if the match value is empty or no parent is found.
      *
      * @param array $configuration
      * @param mixed $convertedRecord

@@ -87,8 +87,9 @@ depend on the TCA of ``parent.table`` (``ctrl.delete`` and
 *   not yet visible (start time in the future) or
 *   no longer visible (end time in the past).
 
-In these cases the record is not changed. The restrictions can not be
-configured.
+In these cases the record is not changed. A table without ``ctrl.delete`` and
+``ctrl.enablecolumns`` (e.g. a table without TCA) is looked up without these
+restrictions. The restrictions can not be configured.
 
 For domain objects (after ``ArrayToDomainObject``) use
 :ref:`TranslateObject <components-postprocessors-translateobject>`.

@@ -144,8 +144,22 @@ class SetL10nParentTest extends FunctionalTestCase
         $record = [];
 
         self::assertTrue($this->subject->process($this->configuration([], ['setL10nSource' => true]), $convertedRecord, $record));
-        self::assertSame(2, $convertedRecord[SetL10nParent::DEFAULT_PARENT_FIELD]);
-        self::assertSame(2, $convertedRecord[SetL10nParent::DEFAULT_SOURCE_FIELD]);
+        self::assertSame(2, $convertedRecord['l10n_parent']);
+        self::assertSame(2, $convertedRecord['l10n_source']);
+    }
+
+    #[Test]
+    public function processFallsBackToDefaultFieldsForEmptyTcaValues(): void
+    {
+        $GLOBALS['TCA']['pages']['ctrl']['transOrigPointerField'] = '';
+        $GLOBALS['TCA']['pages']['ctrl']['translationSource'] = '';
+        $convertedRecord = ['parentTitle' => 'Subpage 1'];
+        $record = [];
+
+        self::assertTrue($this->subject->process($this->configuration([], ['setL10nSource' => true]), $convertedRecord, $record));
+        self::assertSame(2, $convertedRecord['l10n_parent']);
+        self::assertSame(2, $convertedRecord['l10n_source']);
+        self::assertArrayNotHasKey('', $convertedRecord);
     }
 
     /**
