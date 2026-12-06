@@ -17,7 +17,30 @@ Presets > Debug, or
 Unreleased
 ==========
 
-No changes yet.
+..  _deprecations-queue-sources-in-the-transferservice:
+
+Queue sources in ``TransferService``
+------------------------------------
+
+``TransferService`` (commands and backend modules) no longer reads the records
+of tasks in advance whose source implements ``BatchCompletableSourceInterface``
+of the core, e.g. ``DataSourceQueue``
+(`#274 <https://github.com/dwenzel/t3import_export/issues/274>`__). The
+processor of the core reads them while it processes the task and marks the
+items of each batch as finished once the batch was written. Before, all items
+of a failed task were marked as failed, also those of batches already written.
+The records of other sources are still read before the first task of a set
+writes.
+
+Who is affected: sets in which a task writes into a queue that a later task of
+the same set reads with ``DataSourceQueue``. The later task now also reads the
+items written in the same run; before, it read them only in the next run. A dry
+run (``TransferService::run($tasks, true)``) no longer reads queue sources, so
+it claims no items; before, they stayed in processing until they were released
+with ``queue:release``.
+
+Migration: none needed. To read only the items written by earlier runs, put the
+reading task before the writing task in the set.
 
 Changed in 4.2
 ==============

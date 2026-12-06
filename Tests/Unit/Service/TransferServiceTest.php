@@ -6,6 +6,8 @@ namespace CPSIT\T3importExport\Tests\Unit\Service;
 
 use CPSIT\ImportExportCore\Domain\Model\ResultInterface;
 use CPSIT\ImportExportCore\Domain\Model\TransferTask;
+use CPSIT\ImportExportCore\Persistence\BatchAwareInterface;
+use CPSIT\ImportExportCore\Persistence\BatchCompletableSourceInterface;
 use CPSIT\ImportExportCore\Persistence\DataSourceInterface;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\ImportExportCore\Service\DataTransferProcessor;
@@ -45,6 +47,65 @@ class TransferServiceTest extends TestCase
             {
                 $this->test->calls[] = 'fail';
             }
+        };
+    }
+
+    /**
+     * A source that is told after each batch, like DataSourceQueue
+     */
+    protected function createBatchCompletableSource(array $records): DataSourceInterface
+    {
+        $test = $this;
+        return new class ($records, $test) implements BatchCompletableSourceInterface, CompletableSourceInterface, DataSourceInterface {
+            public function __construct(private readonly array $records, private readonly TransferServiceTest $test) {}
+
+            public function getRecords(array $configuration): iterable
+            {
+                $this->test->calls[] = 'read batch source';
+                return $this->records;
+            }
+
+            public function completeBatch(int $recordCount, ResultInterface $result): void
+            {
+                $this->test->calls[] = 'completeBatch ' . $recordCount;
+            }
+
+            public function complete(ResultInterface $result): void
+            {
+                $this->test->calls[] = 'complete';
+            }
+
+            public function fail(): void
+            {
+                $this->test->calls[] = 'fail';
+            }
+        };
+    }
+
+    /**
+     * A batch aware target that fails for the record with uid $failingUid
+     */
+    protected function createBatchAwareTarget(int $failingUid = 0): DataTargetInterface
+    {
+        $test = $this;
+        return new class ($failingUid, $test) implements BatchAwareInterface, DataTargetInterface {
+            public function __construct(private readonly int $failingUid, private readonly TransferServiceTest $test) {}
+
+            public function persist($object, ?array $configuration = null)
+            {
+                if ($object['uid'] === $this->failingUid) {
+                    throw new \RuntimeException('target failed', 1796900001);
+                }
+                $this->test->calls[] = 'persist ' . $object['uid'];
+                return true;
+            }
+
+            public function flushBatch(ResultInterface $result): void
+            {
+                $this->test->calls[] = 'flushBatch';
+            }
+
+            public function persistAll($result = null, ?array $configuration = null) {}
         };
     }
 
@@ -109,6 +170,62 @@ class TransferServiceTest extends TestCase
             self::assertSame(1795000001, $exception->getCode());
         }
         self::assertSame(['read', 'fail'], $this->calls);
+    }
+
+    #[Test]
+    public function runReadsBatchCompletableSourcesWhileProcessingAndCompletesTheirBatches(): void
+    {
+        $subject = new TransferService(new DataTransferProcessor(1));
+        $queueTask = new TransferTask();
+        $queueTask->setIdentifier('queue');
+        $queueTask->setSource($this->createBatchCompletableSource([['uid' => 2], ['uid' => 3]]));
+        $queueTask->setTarget($this->createBatchAwareTarget());
+
+        $result = $subject->run([$this->createTask('foo', [['uid' => 1]]), $queueTask]);
+
+        self::assertSame([['uid' => 1], ['uid' => 2], ['uid' => 3]], $result);
+        self::assertSame(
+            [
+                'read', 'persist 1', 'complete',
+                'read batch source', 'persist 2', 'flushBatch', 'completeBatch 1',
+                'persist 3', 'flushBatch', 'completeBatch 1', 'complete',
+            ],
+            $this->calls
+        );
+    }
+
+    #[Test]
+    public function runCompletesBatchesWrittenBeforeALaterBatchFails(): void
+    {
+        $subject = new TransferService(new DataTransferProcessor(1));
+        $task = new TransferTask();
+        $task->setIdentifier('queue');
+        $task->setSource($this->createBatchCompletableSource([['uid' => 1], ['uid' => 2]]));
+        $task->setTarget($this->createBatchAwareTarget(2));
+
+        try {
+            $subject->run([$task]);
+            self::fail('Exception expected');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(1796900001, $exception->getCode());
+        }
+        self::assertSame(
+            ['read batch source', 'persist 1', 'flushBatch', 'completeBatch 1', 'fail'],
+            $this->calls
+        );
+    }
+
+    #[Test]
+    public function runDoesNotReadBatchCompletableSourcesInDryRun(): void
+    {
+        $subject = new TransferService(new DataTransferProcessor());
+        $queueTask = new TransferTask();
+        $queueTask->setIdentifier('queue');
+        $queueTask->setSource($this->createBatchCompletableSource([['uid' => 2]]));
+        $queueTask->setTarget($this->createBatchAwareTarget());
+
+        self::assertSame([], $subject->run([$this->createTask('foo', [['uid' => 1]]), $queueTask], true));
+        self::assertSame(['read'], $this->calls);
     }
 
     #[Test]
