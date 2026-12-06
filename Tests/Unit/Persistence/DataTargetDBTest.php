@@ -738,8 +738,58 @@ class DataTargetDBTest extends TestCase
         $this->subject->persist($inserted, ['table' => 'foo']);
         $this->subject->persist($updated, ['table' => 'foo']);
 
-        self::assertSame('2', $this->subject->getTargetId($inserted));
-        self::assertSame('1', $this->subject->getTargetId($updated));
+        self::assertSame('2', $this->subject->getTargetId($inserted, 0));
+        self::assertSame('1', $this->subject->getTargetId($updated, 1));
+    }
+
+    /**
+     * Equal records of one batch, e.g. two new records without ID, get the
+     * IDs of their own rows (core #232).
+     */
+    #[Test]
+    public function getTargetIdReturnsTheUidsOfEqualRecordsOfOneBatch(): void
+    {
+        $record = ['title' => 'new'];
+
+        $this->subject->persist($record, ['table' => 'foo']);
+        $this->subject->persist($record, ['table' => 'foo']);
+        $this->subject->flushBatch(new TaskResult());
+
+        self::assertSame('2', $this->subject->getTargetId($record, 0));
+        self::assertSame('3', $this->subject->getTargetId($record, 1));
+    }
+
+    /**
+     * A skipped record counts for the positions: the record after it has
+     * the next position.
+     */
+    #[Test]
+    public function getTargetIdCountsSkippedRecords(): void
+    {
+        $skipped = ['title' => 'skipped', 'bar' => ''];
+        $written = ['title' => 'written', 'bar' => 'x'];
+
+        self::assertFalse($this->subject->persist($skipped, self::VALID_CONFIG_EMPTY_FIELD));
+        self::assertTrue($this->subject->persist($written, self::VALID_CONFIG_EMPTY_FIELD));
+        $this->subject->flushBatch(new TaskResult());
+
+        self::assertSame('2', $this->subject->getTargetId($written, 1));
+    }
+
+    /**
+     * A failed task does not change the positions of the next one: the
+     * processor starts it at 0.
+     */
+    #[Test]
+    public function positionsStartAtZeroAfterFail(): void
+    {
+        $this->subject->persist(['title' => 'rolled back'], ['table' => 'foo']);
+        $this->subject->fail(new \RuntimeException('failed'));
+
+        $this->subject->persist(['title' => 'new'], ['table' => 'foo']);
+
+        self::assertSame(['first', 'new'], $this->titles());
+        self::assertSame((string)$this->connections['Default']->lastInsertId(), $this->subject->getTargetId(['title' => 'new'], 0));
     }
 
     #[Test]
@@ -751,7 +801,7 @@ class DataTargetDBTest extends TestCase
 
     /**
      * The processor asks for the ID with the record it gave to persist(),
-     * before `unsetKeys` was applied.
+     * before `unsetKeys` was applied; the target identifies it by position.
      */
     #[Test]
     public function getTargetIdAcceptsTheRecordBeforeUnsetKeys(): void
@@ -763,8 +813,8 @@ class DataTargetDBTest extends TestCase
         $this->subject->persist($inserted, $configuration);
         $this->subject->persist($identity, $configuration);
 
-        self::assertSame('2', $this->subject->getTargetId($inserted));
-        self::assertSame('3', $this->subject->getTargetId($identity));
+        self::assertSame('2', $this->subject->getTargetId($inserted, 0));
+        self::assertSame('3', $this->subject->getTargetId($identity, 1));
         $this->subject->persistAll();
     }
 
@@ -777,7 +827,7 @@ class DataTargetDBTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(DataTargetDB::SKIPPED_RECORD_HAS_NO_ID_EXCEPTION_CODE);
 
-        $this->subject->getTargetId($record);
+        $this->subject->getTargetId($record, 0);
     }
 
     #[Test]
@@ -786,7 +836,7 @@ class DataTargetDBTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1794700024);
 
-        $this->subject->getTargetId(['title' => 'unknown']);
+        $this->subject->getTargetId(['title' => 'unknown'], 0);
     }
 
     /**
@@ -822,9 +872,9 @@ class DataTargetDBTest extends TestCase
         $this->subject->persist($second, self::VALID_CONFIG_EMPTY_FIELD);
         $this->subject->flushBatch(new TaskResult());
 
-        foreach ([$first, $second] as $record) {
+        foreach ([$first, $second] as $position => $record) {
             try {
-                $this->subject->getTargetId($record);
+                $this->subject->getTargetId($record, $position);
                 self::fail('An exception should be thrown.');
             } catch (\LogicException $exception) {
                 self::assertSame(DataTargetDB::SKIPPED_RECORD_HAS_NO_ID_EXCEPTION_CODE, $exception->getCode());

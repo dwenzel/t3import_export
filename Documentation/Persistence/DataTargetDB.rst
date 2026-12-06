@@ -42,7 +42,7 @@ Records
   ``__identity`` is not converted.
 - With an ID map (``idMap`` of the task), the processor asks for the ``uid`` of
   each written record; it gets it for inserted and updated records, also with
-  ``unsetKeys``. A record skipped by ``skip`` is counted as skipped and gets no
+  ``unsetKeys`` and for equal records of one batch (core 0.12). A record skipped by ``skip`` is counted as skipped and gets no
   mapping (since core 0.8; before, the task failed with a ``LogicException``,
   code 1796600002). See :ref:`ID map and state components <persistence-idmap>`
   for updating the records of earlier runs.

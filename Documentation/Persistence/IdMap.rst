@@ -42,7 +42,9 @@ for the checksum, the batches and the errors.
 
 - The target ID is the one the target reports (``IdentifyingTargetInterface``):
   the ``uid`` for ``DataTargetDB``, the value of ``idField`` for
-  ``DataTargetDBAL``.
+  ``DataTargetDBAL``. Since core 0.12, the target identifies a record by the
+  position of its ``persist()`` call in the batch, so equal records of one
+  batch, e.g. two new records, get the IDs of their own rows.
 - Records that the target did not write (``persist()`` returns ``false``, e.g. a
   record skipped by ``skip`` of ``DataTargetDB``) get no mapping and are counted
   as skipped (core 0.8). Before, ``skip`` failed the task with a

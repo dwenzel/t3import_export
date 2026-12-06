@@ -553,17 +553,73 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
     {
         $subject = $this->get(DataTargetDB::class);
         $first = ['header' => 'First batch'];
+        $second = ['header' => 'First batch too'];
         $moved = ['__identity' => 2, 'uid' => 20, 'header' => 'Moved'];
 
         $subject->persist($first, ['table' => self::TABLE]);
+        $subject->persist($second, ['table' => self::TABLE]);
         $subject->flushBatch(new TaskResult());
         $subject->persist($moved, ['table' => self::TABLE]);
         $subject->persistAll();
 
-        self::assertSame('20', $subject->getTargetId($moved));
+        self::assertSame('20', $subject->getTargetId($moved, 0));
+        // the IDs of the first batch are forgotten
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1794700024);
-        $subject->getTargetId($first);
+        $subject->getTargetId($second, 1);
+    }
+
+    /**
+     * Every `persist()` call counts for the positions: an insert, the
+     * deprecated change of the uid, a skipped record and a call that throws.
+     * The next batch starts at position 0, also in mode `update-only`, where
+     * `isDisabled()` starts the batch before `persist()`, and does not keep
+     * the skipped records of the batch before.
+     */
+    #[Test]
+    public function positionsCountEveryPersistCallOfABatch(): void
+    {
+        $subject = $this->get(DataTargetDB::class);
+        $table = ['table' => self::TABLE];
+        $skip = ['table' => self::TABLE, 'skip' => ['ifEmpty' => ['field' => 'bodytext']]];
+        self::assertTrue($subject->persist(['header' => 'Inserted', 'bodytext' => 'x'], $table));
+        $subject->persist(['__identity' => 2, 'uid' => 20, 'header' => 'Moved'], $table);
+        self::assertFalse($subject->persist(['header' => 'Skipped', 'bodytext' => ''], $skip));
+        try {
+            $subject->persist(['header' => 'Invalid', 'unknown' => 'x'], $table);
+            self::fail('An exception should be thrown.');
+        } catch (PersistenceException) {
+        }
+        self::assertTrue($subject->persist(['header' => 'Inserted too', 'bodytext' => 'x'], $table));
+        $subject->flushBatch(new TaskResult());
+
+        $uids = array_column($this->rows(), 'uid', 'header');
+        self::assertSame((string)$uids['Inserted'], $subject->getTargetId([], 0));
+        self::assertSame('20', $subject->getTargetId([], 1));
+        $this->assertGetTargetIdThrows($subject, 2, DataTargetDB::SKIPPED_RECORD_HAS_NO_ID_EXCEPTION_CODE);
+        $this->assertGetTargetIdThrows($subject, 3, 1794700024);
+        self::assertSame((string)$uids['Inserted too'], $subject->getTargetId([], 4));
+
+        $updateOnly = ['table' => self::TABLE, 'mode' => 'update-only'];
+        $updated = ['uid' => $uids['Inserted'], 'header' => 'Updated'];
+        self::assertFalse($subject->isDisabled($updateOnly, $updated));
+        self::assertTrue($subject->persist($updated, $updateOnly));
+        $subject->flushBatch(new TaskResult());
+
+        self::assertSame((string)$uids['Inserted'], $subject->getTargetId($updated, 0));
+        $this->assertGetTargetIdThrows($subject, 2, 1794700024);
+        // the order depends on the next uid of the platform after the uid change
+        self::assertEqualsCanonicalizing(['First', 'Third', 'Updated', 'Moved', 'Inserted too'], array_column($this->rows(), 'header'));
+    }
+
+    private function assertGetTargetIdThrows(DataTargetDB $subject, int $position, int $code): void
+    {
+        try {
+            $subject->getTargetId([], $position);
+            self::fail('An exception should be thrown.');
+        } catch (\LogicException $exception) {
+            self::assertSame($code, $exception->getCode());
+        }
     }
 
     /**
@@ -590,6 +646,45 @@ class DataTargetDBAdapterTest extends FunctionalTestCase
 
         $rows = $this->rows();
         self::assertSame(['Root', 'Subpage 1'], \array_slice(array_column($rows, 'header'), 3));
+        self::assertSame(
+            [
+                ['source_id' => '1', 'target_id' => (string)$rows[3]['uid']],
+                ['source_id' => '2', 'target_id' => (string)$rows[4]['uid']],
+            ],
+            $this->get(ConnectionPool::class)->getConnectionForTable(IdMapFactory::TABLE)
+                ->select(['source_id', 'target_id'], IdMapFactory::TABLE, ['namespace' => 'pages'], [], ['source_id' => 'ASC'])
+                ->fetchAllAssociative()
+        );
+    }
+
+    /**
+     * Since core 0.12, equal records of one batch get the IDs of their own
+     * rows in the ID map: the target identifies them by the position of the
+     * `persist()` call, not by their value (core #232).
+     */
+    #[Test]
+    public function idMapGetsTheUidsOfEqualRecordsOfOneBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/dataSourceDBPages.csv');
+        $task = $this->get(TransferTaskFactory::class)->create('idMapWithEqualRecords', [
+            'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'fields' => 'uid', 'orderBy' => 'uid', 'limit' => 2]],
+            'idMap' => ['namespace' => 'pages', 'sourceIdField' => 'uid'],
+            'preProcessors' => [
+                10 => [
+                    'class' => 'CPSIT\\ImportExportCore\\Processor\\ValueRulesPreProcessor',
+                    'config' => ['rules' => [
+                        ['rule' => 'default', 'field' => 'header', 'value' => 'Equal'],
+                        ['rule' => 'remove', 'fields' => ['uid']],
+                    ]],
+                ],
+            ],
+            'target' => ['class' => DataTargetDB::class, 'config' => ['table' => self::TABLE]],
+        ]);
+
+        $this->get(TransferService::class)->run([$task]);
+
+        $rows = $this->rows();
+        self::assertSame(['Equal', 'Equal'], \array_slice(array_column($rows, 'header'), 3));
         self::assertSame(
             [
                 ['source_id' => '1', 'target_id' => (string)$rows[3]['uid']],
