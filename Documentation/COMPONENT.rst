@@ -22,7 +22,8 @@ The filters of the core (key ``filters`` of a task) skip records after the
 pre-processors: ``filter.unchanged@1`` (see
 :ref:`ID map and state components <persistence-idmap>`) and
 ``filter.not-empty@1`` (since core 0.9), which skips records in which one of
-the configured fields is missing or empty, see
+the configured fields is missing or has the value ``null``, ``''``, ``0``,
+``'0'`` or ``[]``, see
 `NotEmptyFilter <https://cps-it.github.io/import-export-core/Configuration/Components/Filters/NotEmptyFilter.html>`__
 in the configuration reference of the core.
 

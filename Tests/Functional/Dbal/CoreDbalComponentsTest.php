@@ -25,7 +25,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
- * The DBAL source and target of the core on TYPO3 tables, with the
+ * The DBAL components of the core (source, target, relation list and
+ * lookup pre-processors) and the not-empty filter on TYPO3 tables, with the
  * connections of TYPO3.
  */
 #[CoversClass(Typo3ConnectionProvider::class)]
@@ -347,6 +348,8 @@ class CoreDbalComponentsTest extends FunctionalTestCase
 
         $this->get(TransferService::class)->run([$task]);
 
+        // the target inserts a new page for each of the two subpages; the
+        // root page has no parent and is skipped by the filter
         $pages = $this->fetchPages();
         self::assertCount(5, $pages);
         self::assertSame(

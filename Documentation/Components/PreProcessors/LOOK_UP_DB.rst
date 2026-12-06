@@ -223,16 +223,25 @@ Differences to keep in mind:
 
 *   If no row is found, ``LookUpDB`` removes ``targetField`` from the record;
     ``processor.lookup@1`` leaves the record unchanged (``onMissing: keep``) or
-    lets the task fail (``onMissing: fail``). If the record has no value in a
-    ``match`` field (missing, ``null`` or ``''``), no query is run.
+    lets the task fail (``onMissing: fail``).
+*   If the field of the record is empty (``null`` or ``''``), ``LookUpDB``
+    runs the query with ``''`` and can find a row whose column is empty; a
+    missing field gives the same query and a PHP warning. The core lookup runs
+    no query if a ``match`` field is missing, ``null`` or ``''``: the record is
+    kept unchanged, or with ``onMissing: fail`` an exception (code 1794700041)
+    lets the task fail.
 *   ``LookUpDB`` uses the connection that ``select.table`` is mapped to in
     ``$GLOBALS['TYPO3_CONF_VARS']['DB']['TableMapping']``. The core lookup does
     not read the table mapping: set ``connection`` for a table on another
     connection, see
     :ref:`Database components of the core <persistence-database-components-of-the-core>`.
-*   ``LookUpDB`` passes the value as quoted string. The core lookup passes a
-    string of digits without leading zeros (e.g. ``'42'``) as integer, other
-    values as they are.
+*   ``LookUpDB`` passes the value as quoted string and compares strings. The
+    core lookup passes a string of digits without leading zeros (e.g.
+    ``'42'``) as integer, other values as they are. On MySQL and MariaDB, an
+    integer compared with a string column (e.g. ``import_id`` of type
+    ``varchar``) is compared as number: the value ``'42'`` also matches rows
+    with ``'042'`` or ``' 42'``, and an index on the column cannot be used. See
+    `core#226 <https://github.com/CPS-IT/import-export-core/issues/226>`__.
 *   Neither applies the restrictions of TYPO3 (``deleted``, ``hidden``); state
     them in ``values``, e.g. ``deleted: 0``. Conditions on start and end time
     cannot be written, since only equality is supported.

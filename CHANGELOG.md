@@ -30,7 +30,6 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * Requires `cpsit/import-export-core` ^0.9. The release has no breaking
   changes, see the
   [changelog of the core](https://github.com/CPS-IT/import-export-core/blob/0.9.0/CHANGELOG.md#090---2026-12-06)
-
 * `SetL10nParent` (`post-processor.l10n-parent@1`) reads the names of the
   fields it sets from the TCA of `parent.table` (`ctrl.transOrigPointerField`,
   `ctrl.translationSource`) and falls back to `l10n_parent` and
