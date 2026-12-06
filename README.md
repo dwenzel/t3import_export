@@ -396,7 +396,7 @@ export:
 
 ### Common Issues
 
-1. **Memory Limits**: The records of a task are read before they are processed; for large datasets, increase the PHP memory limit or split the data with a queue
+1. **Memory Limits**: The records of a task (except queue sources) are read before they are processed; for large datasets, increase the PHP memory limit or split the data with a queue
 2. **File Permissions**: Ensure TYPO3 can read source files and write to target locations
 3. **Database Connections**: Verify database credentials for external sources
 4. **Component Configuration**: Check component configuration syntax and required parameters
