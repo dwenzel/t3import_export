@@ -385,7 +385,7 @@ Set Localization Parent
           parent:
             table: "tx_myext_record"                # Table of the localization parent
             matchField: "import_id"                 # Field compared with the value
-            identityField: "uid"                    # Required: written to l10n_parent
+            identityField: "uid"                    # Required: written to the localization parent field
 
 Recreate Slug
 ~~~~~~~~~~~~~

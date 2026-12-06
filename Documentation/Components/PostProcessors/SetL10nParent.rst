@@ -37,16 +37,59 @@ Configuration Example
 
 Reads the value of ``subject.parentField`` of the converted record, puts
 ``parent.prefix`` in front of it and looks for a row in ``parent.table`` whose
-``parent.matchField`` has this value. If a row is found, the field
-``l10n_parent`` of the converted record is set to the value of
-``parent.identityField`` of that row (and ``l10n_source`` with
-``setL10nSource``). If the value is empty or no row is found, the record is not
-changed.
+``parent.matchField`` has this value. If a row is found, the localization parent
+field of the converted record is set to the value of ``parent.identityField`` of
+that row (and the translation source field with ``setL10nSource``). If the value
+is empty or no row is found, the record is not changed.
 
-The field that is set is always ``l10n_parent``, also if ``subject.parentField``
-names another field. The query uses the connection that ``parent.table`` is
-mapped to and the default restrictions of TYPO3: deleted and hidden parents, and
-parents outside their start and end time, are not found.
+The query uses the connection that ``parent.table`` is mapped to.
+
+..  _components-postprocessors-setl10nparent-fields:
+
+Target fields
+-------------
+
+The names of the fields that are set are read from ``ctrl`` in the TCA of
+``parent.table`` (records and their translations are stored in the same
+table):
+
+..  list-table::
+    :header-rows: 1
+
+    *   - field
+        - TCA ``ctrl`` key
+        - fallback
+
+    *   - localization parent
+        - ``transOrigPointerField``
+        - ``l10n_parent``
+
+    *   - translation source (only with ``setL10nSource``)
+        - ``translationSource``
+        - ``l10n_source``
+
+If the TCA does not define a key, the fallback is used. For tables like
+``pages`` this gives ``l10n_parent`` and ``l10n_source``, for ``tt_content``
+``l18n_parent`` and ``l10n_source``. The field that is set does not depend on
+``subject.parentField``.
+
+..  _components-postprocessors-setl10nparent-restrictions:
+
+Query restrictions
+------------------
+
+The parent is looked up with the default query restrictions of TYPO3. They
+depend on the TCA of ``parent.table`` (``ctrl.delete`` and
+``ctrl.enablecolumns``). A parent is not found if it is
+
+*   deleted,
+*   hidden (disabled),
+*   not yet visible (start time in the future) or
+*   no longer visible (end time in the past).
+
+In these cases the record is not changed. A table without ``ctrl.delete`` and
+``ctrl.enablecolumns`` (e.g. a table without TCA) is looked up without these
+restrictions. The restrictions can not be configured.
 
 For domain objects (after ``ArrayToDomainObject``) use
 :ref:`TranslateObject <components-postprocessors-translateobject>`.
@@ -80,7 +123,8 @@ Options
     *   - config.parent.identityField
         - string
         - yes
-        - field of the parent row that is written to ``l10n_parent``, e.g. ``uid``.
+        - field of the parent row that is written to the localization parent
+          field, e.g. ``uid``.
           Without it the configuration is invalid.
 
     *   - config.parent.prefix
@@ -91,7 +135,8 @@ Options
     *   - config.setL10nSource
         - bool
         - no
-        - also set ``l10n_source``
+        - also set the translation source field (see
+          :ref:`Target fields <components-postprocessors-setl10nparent-fields>`)
 
 Example records
 ---------------

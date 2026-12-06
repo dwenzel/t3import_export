@@ -6,6 +6,7 @@ namespace CPSIT\T3importExport\Tests\Functional\Component\PostProcessor;
 
 use CPSIT\T3importExport\Component\PostProcessor\SetL10nParent;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -115,5 +116,78 @@ class SetL10nParentTest extends FunctionalTestCase
 
         self::assertTrue($this->subject->process($configuration, $convertedRecord, $record));
         self::assertSame(2, $convertedRecord['l10n_parent']);
+    }
+
+    #[Test]
+    public function processWritesFieldsFromTca(): void
+    {
+        $GLOBALS['TCA']['pages']['ctrl']['transOrigPointerField'] = 'custom_parent';
+        $GLOBALS['TCA']['pages']['ctrl']['translationSource'] = 'custom_source';
+        $convertedRecord = ['parentTitle' => 'Subpage 1'];
+        $record = [];
+
+        self::assertTrue($this->subject->process($this->configuration([], ['setL10nSource' => true]), $convertedRecord, $record));
+        self::assertSame(2, $convertedRecord['custom_parent']);
+        self::assertSame(2, $convertedRecord['custom_source']);
+        self::assertArrayNotHasKey('l10n_parent', $convertedRecord);
+        self::assertArrayNotHasKey('l10n_source', $convertedRecord);
+    }
+
+    #[Test]
+    public function processFallsBackToDefaultFieldsWithoutTca(): void
+    {
+        unset(
+            $GLOBALS['TCA']['pages']['ctrl']['transOrigPointerField'],
+            $GLOBALS['TCA']['pages']['ctrl']['translationSource']
+        );
+        $convertedRecord = ['parentTitle' => 'Subpage 1'];
+        $record = [];
+
+        self::assertTrue($this->subject->process($this->configuration([], ['setL10nSource' => true]), $convertedRecord, $record));
+        self::assertSame(2, $convertedRecord['l10n_parent']);
+        self::assertSame(2, $convertedRecord['l10n_source']);
+    }
+
+    #[Test]
+    public function processFallsBackToDefaultFieldsForEmptyTcaValues(): void
+    {
+        $GLOBALS['TCA']['pages']['ctrl']['transOrigPointerField'] = '';
+        $GLOBALS['TCA']['pages']['ctrl']['translationSource'] = '';
+        $convertedRecord = ['parentTitle' => 'Subpage 1'];
+        $record = [];
+
+        self::assertTrue($this->subject->process($this->configuration([], ['setL10nSource' => true]), $convertedRecord, $record));
+        self::assertSame(2, $convertedRecord['l10n_parent']);
+        self::assertSame(2, $convertedRecord['l10n_source']);
+        self::assertArrayNotHasKey('', $convertedRecord);
+    }
+
+    /**
+     * @return array<string, array{0: array<string, int>}>
+     */
+    public static function restrictedParentDataProvider(): array
+    {
+        return [
+            'hidden' => [['hidden' => 1]],
+            'deleted' => [['deleted' => 1]],
+            'start time in the future' => [['starttime' => time() + 86400]],
+            'end time in the past' => [['endtime' => time() - 86400]],
+        ];
+    }
+
+    /**
+     * @param array<string, int> $fields
+     */
+    #[Test]
+    #[DataProvider('restrictedParentDataProvider')]
+    public function processDoesNotFindRestrictedParent(array $fields): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')
+            ->update('pages', $fields, ['uid' => 2]);
+        $convertedRecord = ['parentTitle' => 'Subpage 1'];
+        $record = [];
+
+        self::assertFalse($this->subject->process($this->configuration(), $convertedRecord, $record));
+        self::assertArrayNotHasKey('l10n_parent', $convertedRecord);
     }
 }

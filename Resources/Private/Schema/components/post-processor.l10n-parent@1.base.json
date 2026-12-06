@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "urn:cpsit:import-export:component:post-processor.l10n-parent@1.base",
 	"title": "Localization parent",
-	"description": "Sets `l10n_parent` of the converted record (an array) to the UID of its localization parent (class `CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent`): the value of `subject.parentField`, with `parent.prefix` in front of it, is looked up in `parent.matchField` of `parent.table`. If the value is empty or no parent is found, the record is not changed. The query uses the connection of the table mapping and the default restrictions of TYPO3.",
+	"description": "Sets the localization parent field of the converted record (an array) to the UID of its localization parent (class `CPSIT\\T3importExport\\Component\\PostProcessor\\SetL10nParent`): the value of `subject.parentField`, with `parent.prefix` in front of it, is looked up in `parent.matchField` of `parent.table`. The field is `ctrl.transOrigPointerField` from the TCA of `parent.table`, `l10n_parent` if not defined. If the value is empty or no parent is found, the record is not changed. The query uses the connection of the table mapping and the default restrictions of TYPO3: deleted and hidden parents and parents outside their start and end time are not found.",
 	"type": "object",
 	"required": [
 		"subject",
@@ -41,7 +41,7 @@
 				},
 				"identityField": {
 					"$ref": "urn:cpsit:import-export:common:v1#/$defs/column",
-					"description": "Column of the parent row written to `l10n_parent`, e.g. `uid`."
+					"description": "Column of the parent row written to the localization parent field, e.g. `uid`."
 				},
 				"prefix": {
 					"type": "string",
@@ -53,7 +53,7 @@
 		"setL10nSource": {
 			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/booleanLike",
 			"default": false,
-			"description": "Sets `l10n_source` as well."
+			"description": "Sets the translation source field as well: `ctrl.translationSource` from the TCA of `parent.table`, `l10n_source` if not defined."
 		},
 		"disable": {
 			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"

@@ -33,13 +33,24 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
- * Class TranslateObject
- * Translates
+ * Sets the localization parent (and optionally the translation source)
+ * of a converted record (an array) by looking up the parent row in the
+ * configured parent table.
  */
 #[AsComponent('post-processor.l10n-parent@1')]
 class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterface
 {
     use DatabaseTrait;
+
+    /**
+     * Written if the TCA of the parent table defines no `transOrigPointerField`
+     */
+    private const DEFAULT_PARENT_FIELD = 'l10n_parent';
+
+    /**
+     * Written (with `setL10nSource`) if the TCA of the parent table defines no `translationSource`
+     */
+    private const DEFAULT_SOURCE_FIELD = 'l10n_source';
 
     public function __construct(
         protected ConnectionPool $connectionPool,
@@ -60,8 +71,10 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
     }
 
     /**
-     * Finds the localization parent of the converted record
-     * and translates it (adding the converted record as translation)
+     * Looks up the localization parent of the converted record in
+     * `parent.table` and writes its identity to the localization parent
+     * field (and the translation source field with `setL10nSource`).
+     * Returns false if the match value is empty or no parent is found.
      *
      * @param array $configuration
      * @param mixed $convertedRecord
@@ -113,12 +126,23 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
             return false;
         }
 
-        $convertedRecord['l10n_parent'] = $result[$parentIdentityField];
+        $convertedRecord[$this->getTranslationFieldName($parentTable, 'transOrigPointerField', self::DEFAULT_PARENT_FIELD)] = $result[$parentIdentityField];
 
         if (!empty($configuration['setL10nSource'])) {
-            $convertedRecord['l10n_source'] = $result[$parentIdentityField];
+            $convertedRecord[$this->getTranslationFieldName($parentTable, 'translationSource', self::DEFAULT_SOURCE_FIELD)] = $result[$parentIdentityField];
         }
 
         return true;
+    }
+
+    /**
+     * Returns the field name from `ctrl` of the TCA of the given table,
+     * or the default if the TCA does not define it.
+     */
+    protected function getTranslationFieldName(string $table, string $ctrlKey, string $default): string
+    {
+        $fieldName = $GLOBALS['TCA'][$table]['ctrl'][$ctrlKey] ?? null;
+
+        return is_string($fieldName) && $fieldName !== '' ? $fieldName : $default;
     }
 }
