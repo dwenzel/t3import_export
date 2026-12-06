@@ -12,6 +12,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Changed
+
+* Requires `cpsit/import-export-core` ^0.8.2. With 0.8.2, an include of an
+  XML schema with `..` segments below a schema given as `EXT:` path is
+  rejected by the path resolver as not allowed (code 1795300101), no longer
+  as directory not allowed (1795300102); it was rejected before as well
+
 ### Deprecated
 
 * `children.maxItems` of the property mapping configures `maxItems` + 1
