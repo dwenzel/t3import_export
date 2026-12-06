@@ -15,8 +15,11 @@ ValidateXMLFinisher
 
 Validates an XML file after the task, e.g. the file written by the target, and
 optionally against an XML schema (XSD). The finisher does **not** stop the task
-or change the file if the validation fails. Instead a message is logged (see
-*Messages*).
+or change the file if the validation fails. Instead a message is logged.
+
+The options, the validation, the messages and the exceptions are described in
+the configuration reference of the core:
+`ValidateXMLFinisher <https://cps-it.github.io/import-export-core/Configuration/Components/Finishers/ValidateXMLFinisher.html>`__.
 
 Use ``CPSIT\ImportExportCore\File\ValidateXMLFinisher`` of
 ``cpsit/import-export-core``. The finisher of the extension,
@@ -59,119 +62,41 @@ The host must be in the allowed hosts (see :ref:`Files <persistence-files>`).
               config:
                 url: https://typo3.org/xml-feeds/rss.xml
 
-Options
--------
+Files and schemas in TYPO3
+==========================
 
-..  list-table::
-    :header-rows: 1
+In TYPO3, the extension passes its resource loader to the finisher:
 
-    *   - option
-        - type
-        - required
-        - description
+- ``file``, ``url``, ``schema.file`` and ``schema.url`` follow the rules of the
+  extension, see :ref:`Files <persistence-files>`: an ``EXT:`` path, a path
+  relative to the public directory or an absolute path in the allowed
+  directories, or a URL from the allowed hosts. ``file`` must have the type
+  ``xml``, schema files the type ``xsd``.
+- Schemas named in ``xs:include``, ``xs:import``, ``xs:redefine`` or
+  ``xs:override`` are loaded with the same rules, relative to the schema that
+  names them; they must be ``xsd`` files. Use relative locations in schemas
+  named by an ``EXT:`` path or a path relative to the public directory.
+- With the feature ``security.system.enforceAllowedFileExtensions``, ``xsd``
+  must be an allowed file extension of TYPO3 (e.g. in
+  ``$GLOBALS['TYPO3_CONF_VARS']['SYS']['miscfile_ext']``).
 
-    *   - config.file
-        - string
-        - \*
-        - Path to the XML file (type ``xml``): ``EXT:`` path, path relative to the
-          public directory or absolute path in the allowed directories.
-
-    *   - config.url
-        - string
-        - \*
-        - URL of the XML file, from the allowed hosts.
-
-    *   - config.schema.file
-        - string
-        -
-        - Path to an XML schema (type ``xsd``) to validate against.
-
-    *   - config.schema.url
-        - string
-        -
-        - URL of an XML schema to validate against.
-
-\* Exactly one of **config.file** and **config.url** must be set.
-
-Paths and URLs follow the rules of the extension, see
-:ref:`Files <persistence-files>`. Schemas named in ``xs:include``,
-``xs:import``, ``xs:redefine`` or ``xs:override`` are loaded with the same
-rules, relative to the schema that names them; they must be ``xsd`` files. Use
-relative locations in schemas named by an ``EXT:`` path or a path relative to
-the public directory. With the feature
-``security.system.enforceAllowedFileExtensions``, ``xsd`` must be an allowed
-file extension of TYPO3 (e.g. in
-``$GLOBALS['TYPO3_CONF_VARS']['SYS']['miscfile_ext']``).
-
-Validation
-----------
-
-The file is read element by element, so large files are not held in memory.
-Without a schema, a well-formed document is valid. A DTD in the document is not
-used, and external DTDs and external entities are not loaded.
-
-A schema that cannot be loaded, is empty, includes a schema that cannot be
-loaded or is not a valid XML schema stops the task with an exception (see
-*Errors*).
-
-Messages
---------
-
-**Notices**
+The messages have these titles, e.g. in the result of a task in the backend
+module:
 
 ..  list-table::
     :header-rows: 1
 
     *   - ID
-        - title
-        - message
-        - additional information
+        - Title
 
     *   - 1508776068
         - Validation failed
-        - XML is invalid. There were [count] errors.
-        - Validation errors (``Line 3, column 5: ...``)
 
     *   - 1508914030
         - Validation succeeded
-        - XML is valid.
-        -
-
-**Errors**
-
-..  list-table::
-    :header-rows: 1
-
-    *   - ID
-        - title
-        - message
 
     *   - 1508914547
         - Empty resource
-        - Could not load resource or resource empty
-
-**Exceptions**
-
-..  list-table::
-    :header-rows: 1
-
-    *   - Code
-        - Exception
-        - Cause
-
-    *   - 1795200901
-        - ``MissingResourceException``
-        - The schema or a schema it includes cannot be loaded, is empty or is not
-          allowed.
-
-    *   - 1795200904
-        - ``ParseException``
-        - The schema is not a valid XML schema.
-
-    *   - 1795200801
-        - ``InvalidConfigurationException``
-        - ``file``, the schema or a schema it includes has a file type that is not
-          allowed.
 
 Deprecated: Component\\Finisher\\ValidateXML
 ============================================

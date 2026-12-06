@@ -9,8 +9,9 @@ Writes records into a CSV file, one row per record. Since 4.0 the target of
 
 - **component**: ``target.csv@1`` (or **class**:
   ``CPSIT\ImportExportCore\File\DataTargetCSV``)
-- Options:
-  `core reference <https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Components.md#datatargetcsv>`__
+- Options, messages and errors: see
+  `DataTargetCSV <https://cps-it.github.io/import-export-core/Configuration/Components/Targets/DataTargetCSV.html>`__
+  in the configuration reference of the core
 
 The file is created, or replaced, when the first record is written. Missing
 directories are created.
@@ -24,52 +25,15 @@ target throws a ``PersistenceException`` (code 1795200702 of the core) whose
 previous exception has the code 1795400103 (name rules of the extension) or
 1795300103 (``fileDenyPattern`` and allowed file extensions of TYPO3).
 
-Options
-=======
+Options in TYPO3
+================
 
-..  list-table::
-    :header-rows: 1
-
-    *   - Option
-        - Type
-        - Default
-        - Description
-
-    *   - ``file``
-        - string
-        - –
-        - Path of the file, see :ref:`Files <persistence-files-paths>`
-
-    *   - ``fields``
-        - list or comma-separated string
-        - fields of the first record
-        - Fields to write, in this order
-
-    *   - ``header``
-        - bool
-        - true
-        - Writes the field names in the first row
-
-    *   - ``delimiter``
-        - char
-        - ``,``
-        -
-
-    *   - ``enclosure``
-        - char
-        - ``"``
-        -
-
-    *   - ``escape``
-        - char
-        - ``\``
-        - ``''`` for none
-
-    *   - ``bom``
-        - bool
-        - false
-        - Starts the file with a UTF-8 byte order mark, e.g. for spreadsheet
-          applications
+- ``file`` is a path as described in :ref:`Files <persistence-files-paths>`,
+  relative to the public directory or absolute, in the allowed directories.
+  ``EXT:`` paths cannot be written.
+- The other options (``fields``, ``header``, ``delimiter``, ``enclosure``,
+  ``escape``, ``bom``) are those of the core. The defaults are those of the
+  core, e.g. ``bom: false``; the deprecated class below keeps other defaults.
 
 Example
 =======

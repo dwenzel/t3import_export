@@ -25,56 +25,14 @@ Required
 Options of the core
 -------------------
 
-..  list-table::
-    :header-rows: 1
-
-    *   - property
-        - type
-        - description
-
-    *   - **config.connection**
-        - string
-        - name of the connection in
-          ``$GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']``; default: the
-          connection of the table mapping, see below
-
-    *   - **config.fields**
-        - list of strings
-        - fields to read, default all fields
-
-    *   - **config.where**
-        - map field => value
-        - equality conditions combined with AND; ``null`` means IS NULL, a list
-          means IN (...)
-
-    *   - **config.filter**
-        - condition
-        - further conditions: comparisons, NULL checks, ``all``/``any``/``not``
-          groups, relative dates and ``exists``/``notExists`` on a related table
-
-    *   - **config.orderBy**
-        - map field => ASC/DESC
-        - sort order
-
-    *   - **config.limit**
-        - int
-        - maximum number of records
-
-    *   - **config.cursorField**
-        - string
-        - a unique, sortable field (e.g. ``uid``); records are read in pages and an
-          interrupted task continues after the last processed record
-
-    *   - **config.pageSize**
-        - int
-        - records per query with ``cursorField``, default 1000
-
-    *   - **config.timezone**
-        - string
-        - time zone of the relative dates in ``filter``
-
-The options are described in the
-`documentation of the core <https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Components.md#datasourcedbal>`__.
+The source accepts the options of ``DataSourceDBAL``: ``connection``,
+``fields``, ``where``, ``filter``, ``orderBy``, ``limit``, ``cursorField``,
+``pageSize`` and ``timezone``. They are described in the configuration
+reference of the core:
+`DataSourceDBAL <https://cps-it.github.io/import-export-core/Configuration/Components/Sources/DataSourceDBAL.html>`__.
+In this adapter, ``connection`` names a TYPO3 connection and defaults to the
+connection of the table mapping, see
+:ref:`Database connection <persistence-datasourcedb-database-connection>`.
 The values are passed to the database as parameters; table and field names must
 be plain names (letters, digits, underscore).
 

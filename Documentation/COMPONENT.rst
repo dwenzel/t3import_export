@@ -59,8 +59,9 @@ The command ``t3import-export:components`` lists the registered identifiers, see
 :ref:`Listing the components <component-listing-the-components>`.
 
 The components of ``cpsit/import-export-core`` have identifiers such as
-``source.database@1``, ``processor.set-values@1`` or ``target.queue@1`` (see the
-`documentation of the core <https://cps-it.github.io/import-export-core/>`__).
+``source.database@1``, ``processor.set-values@1`` or ``target.queue@1``; their
+options are described in the
+`configuration reference of the core <https://cps-it.github.io/import-export-core/Configuration/Components/index.html>`__.
 The components of the extension:
 
 ..  list-table::
@@ -204,6 +205,9 @@ Disable Components
 
 Any component can be disabled with the option ``disable`` in its ``config``,
 including the components of ``cpsit/import-export-core``.
+For the components of the core, the option is described in
+`Disabling components <https://cps-it.github.io/import-export-core/Configuration/index.html#disabling-components>`__
+in the configuration reference of the core.
 
 Manually
 --------

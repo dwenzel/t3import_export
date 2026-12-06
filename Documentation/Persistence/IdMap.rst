@@ -14,9 +14,12 @@ Since 4.0 the ID map of ``cpsit/import-export-core`` is stored in the table
 :ref:`Persistence <persistence-id-map-of-the-core>`. The processor and the
 components below get this ID map; nothing has to be configured besides the task.
 
-The core describes the ID map in its documentation
-(``Documentation/Developer/State.md`` and
-``Documentation/Configuration/Components.md`` of ``cpsit/import-export-core``).
+The core describes the ID map and the task option ``idMap`` in
+`ID map <https://cps-it.github.io/import-export-core/Developer/State.html#id-map>`__
+and
+`Incremental mode <https://cps-it.github.io/import-export-core/Developer/State.html#incremental-mode>`__,
+and the options of the components below in its configuration reference. This
+page lists what is specific to the extension.
 
 Recording the target IDs
 ========================
@@ -31,38 +34,15 @@ record:
       sourceIdField: uid        # field of the source record holding its ID
       targetIdField: __identity # optional: field in which TargetIdPreProcessor sets the target ID
 
-..  list-table::
-    :header-rows: 1
-
-    *   - Option
-        - Type
-        - Description
-
-    *   - ``namespace``
-        - string
-        - required; mappings are unique per namespace and source ID
-
-    *   - ``sourceIdField``
-        - string
-        - required; field of the source record that holds its ID. A record without
-          a value fails the task (``UnexpectedValueException``, code 1794600032)
-
-    *   - ``targetIdField``
-        - string
-        - field in which ``TargetIdPreProcessor`` sets the target ID, if it is not
-          ``sourceIdField``. It is left out of the checksum, like ``sourceIdField``
+``namespace`` and ``sourceIdField`` are required; ``targetIdField`` is the
+field in which ``TargetIdPreProcessor`` sets the target ID, if it is not
+``sourceIdField``. See
+`ID map <https://cps-it.github.io/import-export-core/Developer/State.html#id-map>`__
+for the checksum, the batches and the errors.
 
 - The target ID is the one the target reports (``IdentifyingTargetInterface``):
   the ``uid`` for ``DataTargetDB``, the value of ``idField`` for
-  ``DataTargetDBAL``. A task with ``idMap`` and a target without this interface
-  fails (``InvalidConfigurationException``).
-- The checksum is computed from the record after the pre-processors, without
-  ``sourceIdField`` and ``targetIdField``; ``UnchangedRecordFilter`` compares
-  it.
-- The mappings of a batch are stored after the batch was written. A record
-  cannot refer to another record of the same batch through the ID map. Use a
-  second task for such references, e.g. the parent of a record of the same
-  table.
+  ``DataTargetDBAL``.
 - Records that the target did not write (``persist()`` returns ``false``, e.g. a
   record skipped by ``skip`` of ``DataTargetDB``) get no mapping and are counted
   as skipped (core 0.8). Before, ``skip`` failed the task with a
@@ -80,28 +60,9 @@ removed, so the target inserts the record.
   ``CPSIT\ImportExportCore\State\Component\TargetIdPreProcessor``)
 - **key in the task**: ``preProcessors``
 
-..  list-table::
-    :header-rows: 1
-
-    *   - Option
-        - Type
-        - Default
-        - Description
-
-    *   - ``namespace``
-        - string
-        - –
-        - required; as in ``idMap``
-
-    *   - ``sourceIdField``
-        - string
-        - –
-        - required; as in ``idMap``
-
-    *   - ``targetIdField``
-        - string
-        - ``sourceIdField``
-        - field for the target ID
+Options:
+`TargetIdPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/TargetIdPreProcessor.html>`__
+in the configuration reference of the core.
 
 With ``DataTargetDB``, set the target ID in ``__identity``: the target updates
 the row with this ``uid``, and inserts records without ``__identity``. Remove
@@ -121,38 +82,10 @@ parent of a record or the categories of a record imported by another task.
   ``CPSIT\ImportExportCore\State\Component\ResolveReferencePreProcessor``)
 - **key in the task**: ``preProcessors``
 
-..  list-table::
-    :header-rows: 1
-
-    *   - Option
-        - Type
-        - Default
-        - Description
-
-    *   - ``field``
-        - string
-        - –
-        - required; field holding one ID, a list (array) of IDs, or IDs separated
-          by ``separator``
-
-    *   - ``namespace``
-        - string
-        - –
-        - required; namespace of the referenced records
-
-    *   - ``separator``
-        - string
-        - –
-        - separator of IDs in a string, e.g. ``,``
-
-    *   - ``onMissing``
-        - string
-        - ``fail``
-        - an ID without mapping: ``fail`` fails the task
-          (``UnexpectedValueException``, code 1794600012), ``keep`` keeps the
-          source ID, ``empty`` removes it; ``keep`` and ``empty`` log a warning
-
-Empty values (``null``, ``''``, ``0``, ``'0'``, ``[]``) are not resolved.
+Options, and what happens with IDs without mapping (``onMissing``) and with
+empty values:
+`ResolveReferencePreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/ResolveReferencePreProcessor.html>`__
+in the configuration reference of the core.
 
 UnchangedRecordFilter
 =====================
@@ -165,29 +98,12 @@ record after the pre-processors.
   ``CPSIT\ImportExportCore\State\Component\UnchangedRecordFilter``)
 - **key in the task**: ``filters``
 
-..  list-table::
-    :header-rows: 1
-
-    *   - Option
-        - Type
-        - Default
-        - Description
-
-    *   - ``namespace``
-        - string
-        - –
-        - required; as in ``idMap``
-
-    *   - ``sourceIdField``
-        - string
-        - –
-        - required; as in ``idMap``
-
-    *   - ``targetIdField``
-        - string
-        - –
-        - as in ``idMap``; required if ``TargetIdPreProcessor`` sets the target ID
-          in another field, otherwise the records are written again in every run
+Options:
+`UnchangedRecordFilter <https://cps-it.github.io/import-export-core/Configuration/Components/Filters/UnchangedRecordFilter.html>`__
+in the configuration reference of the core. ``targetIdField`` is required if
+``TargetIdPreProcessor`` sets the target ID in another field, e.g.
+``__identity`` for ``DataTargetDB``; otherwise the records are written again in
+every run.
 
 - The filter runs after the pre-processors, so values that pre-processors add
   are part of the checksum. Changes of converters, post-processors or of the

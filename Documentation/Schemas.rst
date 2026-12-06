@@ -11,7 +11,7 @@ the components of the extension by the files in ``Resources/Private/Schema/``
 ``t3import-export:config:validate`` checks the tasks against them.
 
 The schemas follow the conventions of the core, see
-`Schemas <https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Schemas.md>`__
+`Schemas <https://cps-it.github.io/import-export-core/Configuration/Schemas.html>`__
 in the documentation of the core.
 
 Files

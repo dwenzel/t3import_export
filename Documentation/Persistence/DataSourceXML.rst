@@ -9,58 +9,28 @@ Reads records from an XML file, one record per element. Since 4.0 the source of
 
 - **component**: ``source.xml@1`` (or **class**:
   ``CPSIT\ImportExportCore\File\DataSourceXML``)
-- Options:
-  `core reference <https://github.com/CPS-IT/import-export-core/blob/main/Documentation/Configuration/Components.md#datasourcexml>`__
+- Options, messages and errors: see
+  `DataSourceXML <https://cps-it.github.io/import-export-core/Configuration/Components/Sources/DataSourceXML.html>`__
+  in the configuration reference of the core
 
 With ``element``, the file is read element by element, so large files are not
 held in memory. With ``expression``, the whole document is loaded and the
 records are selected with XPath. See :ref:`Files <persistence-files>`.
 
-Each record element becomes an array: attributes in ``@attributes``, child
-elements as fields named by their local name (lists for repeated elements,
-strings for elements with only text), and text next to attributes or child
-elements in ``@value``.
+How a record element is converted into an array (``@attributes``, child
+elements, ``@value``) is described in the reference of the core.
 
-Options
-=======
+Options in TYPO3
+================
 
-..  list-table::
-    :header-rows: 1
-
-    *   - Option
-        - Type
-        - Description
-
-    *   - ``file``
-        - string
-        - Path of the file, see :ref:`Files <persistence-files-paths>`. Either
-          ``file`` or ``url``.
-
-    *   - ``url``
-        - string
-        - URL of the file (http or https), from an
-          :ref:`allowed host <persistence-files-urls>`
-
-    *   - ``element``
-        - string
-        - Name of the record elements, e.g. ``item``. Either ``element`` or
-          ``expression``.
-
-    *   - ``expression``
-        - string
-        - XPath expression selecting the record elements, e.g. ``//channel/item``
-
-    *   - ``namespaces``
-        - map
-        - Prefixes and URIs of namespaces used in ``element`` or ``expression``
-
-    *   - ``lists``
-        - list
-        - Child elements that are always lists, also with one or no element
-
-    *   - ``recordNumberField``
-        - string
-        - Adds the number of the record as this field
+- ``file`` is a path as described in :ref:`Files <persistence-files-paths>`:
+  relative to the public directory, absolute, or an ``EXT:`` path, in the
+  allowed directories.
+- ``url`` is a URL (http or https) from an
+  :ref:`allowed host <persistence-files-urls>`.
+- Either ``file`` or ``url`` is required. The other options (``element``,
+  ``expression``, ``namespaces``, ``lists``, ``recordNumberField``) are those
+  of the core.
 
 Example
 =======
