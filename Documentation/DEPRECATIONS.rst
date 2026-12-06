@@ -17,6 +17,11 @@ Presets > Debug, or
 Unreleased
 ==========
 
+No changes yet.
+
+Changed in 4.2
+==============
+
 ..  _deprecations-maxitems-of-the-property-mapping:
 
 ``maxItems`` of the property mapping
