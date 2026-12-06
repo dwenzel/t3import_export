@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\TypoScript\TypoScriptStringFactory;
  *
  * Imports with `EXT:` paths are resolved. Content objects (values with
  * sub-properties, e.g. `TEXT`) are kept as they are and reported, since
- * they have to be migrated by hand (see Documentation/DEPRECATIONS.md).
+ * they have to be migrated by hand (see Documentation/DEPRECATIONS.rst).
  * Constants (`{$...}`) are substituted with the values of the given constants
  * TypoScript and additional values (e.g. site settings); constants without a
  * value are kept and reported.

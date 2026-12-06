@@ -75,7 +75,7 @@ services:
     # Files: paths are resolved like TYPO3 file names, inside the allowed
     # directories; EXT: paths only for reading. The resolver of the targets
     # also checks the names of written files. URLs are loaded with the HTTP
-    # client of TYPO3, only from the allowed hosts. See Documentation/Persistence/Files.md
+    # client of TYPO3, only from the allowed hosts. See Documentation/Persistence/Files.rst
     CPSIT\T3importExport\Resource\Typo3PathResolver:
       arguments:
         $allowExtensionPaths: true

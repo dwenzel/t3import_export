@@ -48,7 +48,7 @@ final class FileOptionsCheck
                 continue;
             }
             $messages[] = \sprintf(
-                'The option $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'%s\'] of version 3.3 is not read. %s See Documentation/DEPRECATIONS.md (Files).',
+                'The option $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'%s\'] of version 3.3 is not read. %s See Documentation/DEPRECATIONS.rst (Files).',
                 $option,
                 $option === 'fileTargetExtensions'
                     ? 'It has no equivalent: DataTargetCSV writes only files of the types csv, tsv and txt.'
@@ -56,10 +56,10 @@ final class FileOptionsCheck
             );
         }
         if (\array_key_exists('allowActiveContentTargets', $configuration) && !\is_bool($configuration['allowActiveContentTargets'])) {
-            $messages[] = 'The option $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'allowActiveContentTargets\'] is not a boolean and has no effect. Set it to true or false, see Documentation/Persistence/Files.md (Names of written files).';
+            $messages[] = 'The option $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'allowActiveContentTargets\'] is not a boolean and has no effect. Set it to true or false, see Documentation/Persistence/Files.rst (Names of written files).';
         }
         if (\is_string($configuration['allowedHosts'] ?? null)) {
-            $messages[] = 'The option $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'allowedHosts\'] is a string and is not read, so no host is allowed. Use a list, e.g. [\'data.example.org\'], see Documentation/Persistence/Files.md (URLs).';
+            $messages[] = 'The option $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'allowedHosts\'] is a string and is not read, so no host is allowed. Use a list, e.g. [\'data.example.org\'], see Documentation/Persistence/Files.rst (URLs).';
         }
 
         return $messages;

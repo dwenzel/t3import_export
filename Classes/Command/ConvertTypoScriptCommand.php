@@ -60,7 +60,7 @@ class ConvertTypoScriptCommand extends Command
             )
             ->setHelp(
                 'Content objects (e.g. TEXT, COA) and constants ({$...}) without a value are kept as they are and listed;'
-                . ' they have to be migrated by hand, see Documentation/DEPRECATIONS.md.'
+                . ' they have to be migrated by hand, see Documentation/DEPRECATIONS.rst.'
             );
     }
 

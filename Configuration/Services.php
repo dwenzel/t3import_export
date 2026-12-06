@@ -85,7 +85,7 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
     // opis/json-schema. The validator, which does, is created by the command
     // t3import-export:config:validate; it is not defined as a service, so the
     // component factory does not validate configurations when tasks are
-    // created (opt-in in the core). See Documentation/Schemas.md
+    // created (opt-in in the core). See Documentation/Schemas.rst
     $services->set(ComponentSchemaRegistry::class)
         ->public()
         ->call('addDirectory', [dirname(__DIR__) . '/Resources/Private/Schema']);
@@ -97,7 +97,7 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
     $services->get(MessageContainer::class)->share(false);
 
     // Files: the resolver of the targets checks the names of written files,
-    // see Services.yaml and Documentation/Persistence/Files.md
+    // see Services.yaml and Documentation/Persistence/Files.rst
     $services->get(DataTargetCSV::class)
         ->arg('$pathResolver', service('t3import_export.target_path_resolver'));
 };

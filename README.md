@@ -37,58 +37,58 @@ process.
 - [Processing Flow](#processing-flow)
 
 ### 🔧 Configuration
-- [Configuration](./Documentation/CONFIGURATION.md)
-- [YAML Configuration](./Documentation/YAML_CONFIGURATION.md)
+- [Configuration](./Documentation/CONFIGURATION.rst)
+- [YAML Configuration](./Documentation/YAML_CONFIGURATION.rst)
 - [Configuration Examples](#configuration-examples)
 
 ### 🧩 Components
-- [Component Overview](./Documentation/COMPONENT.md)
+- [Component Overview](./Documentation/COMPONENT.rst)
 - [Component Types](#component-types)
 
 #### Component Types
-- **[Initializers](./Documentation/Components/INITIALIZER.md)** - Pre-execution setup
-  - [TruncateTables](./Documentation/Components/Initializers/TruncateTables.md)
-  - [DeleteFromTable](./Documentation/Components/Initializers/DeleteFromTable.md)
-  - [InsertMultiple](./Documentation/Components/Initializers/InsertMultiple.md)
-  - [UpdateTable](./Documentation/Components/Initializers/UpdateTable.md)
+- **[Initializers](./Documentation/Components/INITIALIZER.rst)** - Pre-execution setup
+  - [TruncateTables](./Documentation/Components/Initializers/TruncateTables.rst)
+  - [DeleteFromTable](./Documentation/Components/Initializers/DeleteFromTable.rst)
+  - [InsertMultiple](./Documentation/Components/Initializers/InsertMultiple.rst)
+  - [UpdateTable](./Documentation/Components/Initializers/UpdateTable.rst)
 
-- **[PreProcessors](./Documentation/Components/PREPROCESSOR.md)** - Data transformation
-  - Pre-processors of `cpsit/import-export-core`, e.g. `ValueRulesPreProcessor`, `SetValuesPreProcessor`, `CleanPreProcessor`: see [Deprecations](./Documentation/DEPRECATIONS.md#deprecated-in-32)
-  - [LookUpDB](./Documentation/Components/PreProcessors/LOOK_UP_DB.md)
-  - [ValidateXMLPreProcessor](./Documentation/Components/PreProcessors/VALIDATE_XML.md) (core)
-  - [XMLMapperPreProcessor](./Documentation/Components/PreProcessors/XML_MAPPER.md) (core)
+- **[PreProcessors](./Documentation/Components/PREPROCESSOR.rst)** - Data transformation
+  - Pre-processors of `cpsit/import-export-core`, e.g. `ValueRulesPreProcessor`, `SetValuesPreProcessor`, `CleanPreProcessor`: see [Deprecations](./Documentation/DEPRECATIONS.rst#deprecations-deprecated-in-32)
+  - [LookUpDB](./Documentation/Components/PreProcessors/LOOK_UP_DB.rst)
+  - [ValidateXMLPreProcessor](./Documentation/Components/PreProcessors/VALIDATE_XML.rst) (core)
+  - [XMLMapperPreProcessor](./Documentation/Components/PreProcessors/XML_MAPPER.rst) (core)
 
-- **[Converters](./Documentation/Components/CONVERTER.md)** - Format transformation
-  - [ArrayToDomainObject](./Documentation/Components/Converters/ArrayToDomainObject.md)
+- **[Converters](./Documentation/Components/CONVERTER.rst)** - Format transformation
+  - [ArrayToDomainObject](./Documentation/Components/Converters/ArrayToDomainObject.rst)
 
-- **[PostProcessors](./Documentation/Components/POSTPROCESSOR.md)** - Object enhancement
-  - [GenerateFileReference](./Documentation/Components/PostProcessors/GenerateFileReferenc.md)
-  - [SetL10nParent](./Documentation/Components/PostProcessors/SetL10nParent.md)
-  - [RecreateSlug](./Documentation/Components/PostProcessors/RecreateSlug.md)
+- **[PostProcessors](./Documentation/Components/POSTPROCESSOR.rst)** - Object enhancement
+  - [GenerateFileReference](./Documentation/Components/PostProcessors/GenerateFileReferenc.rst)
+  - [SetL10nParent](./Documentation/Components/PostProcessors/SetL10nParent.rst)
+  - [RecreateSlug](./Documentation/Components/PostProcessors/RecreateSlug.rst)
 
-- **[Finishers](./Documentation/Components/FINISHER.md)** - Post-execution tasks
-  - [ClearCache](./Documentation/Components/Finishers/ClearCache.md)
-  - [ValidateXMLFinisher](./Documentation/Components/Finishers/ValidateXML.md) (core)
-  - [MoveFile](./Documentation/Components/Finishers/MoveFile.md)
-  - [WriteFile](./Documentation/Components/Finishers/WriteFile.md)
-  - [DownloadFileStream](./Documentation/Components/Finishers/DownloadFileStream.md)
+- **[Finishers](./Documentation/Components/FINISHER.rst)** - Post-execution tasks
+  - [ClearCache](./Documentation/Components/Finishers/ClearCache.rst)
+  - [ValidateXMLFinisher](./Documentation/Components/Finishers/ValidateXML.rst) (core)
+  - [MoveFile](./Documentation/Components/Finishers/MoveFile.rst)
+  - [WriteFile](./Documentation/Components/Finishers/WriteFile.rst)
+  - [DownloadFileStream](./Documentation/Components/Finishers/DownloadFileStream.rst)
 
 ### 💾 Data Sources & Targets
-- [Data Persistence Overview](./Documentation/Persistence.md)
+- [Data Persistence Overview](./Documentation/Persistence.rst)
 - **Data Sources**
-  - [CSV Files](./Documentation/Persistence/DataSourceCSV.md)
-  - [XML Files](./Documentation/Persistence/DataSourceXML.md)
-  - [Database Tables](./Documentation/Persistence/DataSourceDB.md)
-  - [Queue](./Documentation/Persistence/Queue.md#datasourcequeue)
+  - [CSV Files](./Documentation/Persistence/DataSourceCSV.rst)
+  - [XML Files](./Documentation/Persistence/DataSourceXML.rst)
+  - [Database Tables](./Documentation/Persistence/DataSourceDB.rst)
+  - [Queue](./Documentation/Persistence/Queue.rst#persistence-queue-datasourcequeue)
 - **Data Targets**
-  - [Database Tables](./Documentation/Persistence/DataTargetDB.md)
-  - [CSV Files](./Documentation/Persistence/DataTargetCSV.md)
-  - [Queue](./Documentation/Persistence/Queue.md#datatargetqueue)
-- [ID map and state components](./Documentation/Persistence/IdMap.md)
-- [Files: paths and URLs](./Documentation/Persistence/Files.md)
+  - [Database Tables](./Documentation/Persistence/DataTargetDB.rst)
+  - [CSV Files](./Documentation/Persistence/DataTargetCSV.rst)
+  - [Queue](./Documentation/Persistence/Queue.rst#persistence-queue-datatargetqueue)
+- [ID map and state components](./Documentation/Persistence/IdMap.rst)
+- [Files: paths and URLs](./Documentation/Persistence/Files.rst)
 
 ### 🔌 Services & Utilities
-- [Database Connection Service](./Documentation/Service/DatabaseConnectionService.md)
+- [Database Connection Service](./Documentation/Service/DatabaseConnectionService.rst)
 
 ### 🚀 Execution Methods
 - [Backend Module](#backend-module)
@@ -96,7 +96,7 @@ process.
 - [Scheduler Integration](#scheduler-integration)
 
 ### 🛠️ Development
-- [Development Guide](./Documentation/DEVELOPMENT.md)
+- [Development Guide](./Documentation/DEVELOPMENT.rst)
 
 ---
 
@@ -126,13 +126,13 @@ composer require cpsit/t3import_export
 In Composer mode the extension is active after installation. Update the
 database schema afterwards (`vendor/bin/typo3 extension:setup`).
 
-For detailed installation instructions, troubleshooting, and environment setup, see [Installation Guide](./Documentation/INSTALL.md).
+For detailed installation instructions, troubleshooting, and environment setup, see [Installation Guide](./Documentation/INSTALL.rst).
 
 ## Quick Start Guide
 
 ### 1. Basic Configuration
 
-Create a YAML file in one of the configured directories (see [YAML configuration](./Documentation/YAML_CONFIGURATION.md)) with an import task:
+Create a YAML file in one of the configured directories (see [YAML configuration](./Documentation/YAML_CONFIGURATION.rst)) with an import task:
 
 ```yaml
 import:
@@ -161,7 +161,7 @@ import:
 Components are referenced by identifiers such as `source.csv@1` in
 `component`; a class name works as well (`class` is a synonym of
 `component`). The TYPO3 database adapter `DataTargetDB` has no identifier
-and is referenced by class name. See [Identifiers](./Documentation/COMPONENT.md#identifiers).
+and is referenced by class name. See [Identifiers](./Documentation/COMPONENT.rst#component-identifiers).
 
 ### 2. Execution
 
@@ -186,17 +186,17 @@ vendor/bin/typo3 t3import-export:import-set --yaml-config path/to/config.yaml
 
 ## Architecture Overview
 
-For detailed architecture information, see [Architecture Overview](./Documentation/OVERVIEW.md).
+For detailed architecture information, see [Architecture Overview](./Documentation/OVERVIEW.rst).
 
 ## Configuration Overview
 
 Tasks and sets are configured in YAML files. The TypoScript configuration
 (`module.tx_t3importexport.settings`) was removed in version 4.0; the command
 `t3import-export:convert-typoscript` converts it to YAML, see
-[Deprecations](./Documentation/DEPRECATIONS.md#typoscript-configuration).
+[Deprecations](./Documentation/DEPRECATIONS.rst#deprecations-typoscript-configuration).
 
-- **[Configuration](./Documentation/CONFIGURATION.md)** - Tasks and sets
-- **[YAML Configuration](./Documentation/YAML_CONFIGURATION.md)** - Reference and examples
+- **[Configuration](./Documentation/CONFIGURATION.rst)** - Tasks and sets
+- **[YAML Configuration](./Documentation/YAML_CONFIGURATION.rst)** - Reference and examples
 
 ## Tasks and Sets
 
@@ -278,16 +278,16 @@ Available commands:
 - `t3import-export:export-set <setId>` - Execute export set
 - `t3import-export:export-task <taskId>` - Execute single export task
 - `t3import-export:queue:status` - Show the number of queue items by status,
-  see [Queue](./Documentation/Persistence/Queue.md#commands)
+  see [Queue](./Documentation/Persistence/Queue.rst#persistence-queue-commands)
 - `t3import-export:queue:release` - Set queue items in processing back to new
 - `t3import-export:config:validate` - Check the tasks against the JSON
   schemas of the components (requires `opis/json-schema`), see
-  [Schemas](./Documentation/Schemas.md)
+  [Schemas](./Documentation/Schemas.rst)
 - `t3import-export:convert-typoscript` - Convert tasks and sets from
   TypoScript to YAML (command line only)
 - `t3import-export:components` - List the registered component identifiers
   with role and class (`--role`, `--format=json`), see
-  [Components](./Documentation/COMPONENT.md#listing-the-components)
+  [Components](./Documentation/COMPONENT.rst#component-listing-the-components)
 
 The commands have the short aliases `import:task`, `import:set`,
 `export:task`, `export:set`, `queue:status` and `queue:release`.
@@ -417,7 +417,7 @@ updated for 4.0.
 
 Planned changes are listed in [ROADMAP.md](ROADMAP.md).
 
-Please refer to [DEVELOPMENT.md](./Documentation/DEVELOPMENT.md) for guidelines on:
+Please refer to [Development guide](./Documentation/DEVELOPMENT.rst) for guidelines on:
 - Setting up development environment
 - Coding standards
 - Testing procedures

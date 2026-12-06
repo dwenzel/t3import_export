@@ -5,7 +5,7 @@ project follows [Semantic Versioning](https://semver.org/).
 
 Each pull request adds its changes to the section `Unreleased`. Breaking
 changes and deprecations are also described, with migration steps, in
-[DEPRECATIONS.md](Documentation/DEPRECATIONS.md). See
+[Deprecations](Documentation/DEPRECATIONS.rst). See
 [CONTRIBUTING.md](CONTRIBUTING.md#releases) for the release steps.
 
 Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
@@ -18,6 +18,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   XML schema with `..` segments below a schema given as `EXT:` path is
   rejected by the path resolver as not allowed (code 1795300101), no longer
   as directory not allowed (1795300102); it was rejected before as well
+* The documentation in `Documentation/` is written in reStructuredText for
+  the TYPO3 render-guides (docs.typo3.org); a workflow renders it
+  ([#143](https://github.com/dwenzel/t3import_export/issues/143))
 
 ### Deprecated
 
@@ -26,11 +29,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   documents it; `ArrayToDomainObject` writes a deprecation message if a
   record has a child with properties at index `maxItems`. 5.0 will
   configure exactly `maxItems` children; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#maxitems-of-the-property-mapping)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-maxitems-of-the-property-mapping)
   ([#228](https://github.com/dwenzel/t3import_export/issues/228))
 * `ArrayToXMLStream`: the unused property mapper, mapping configuration
   builder and `getMappingConfiguration()`; removal in 5.0, see
-  [Deprecations](Documentation/DEPRECATIONS.md#property-mapping-of-arraytoxmlstream)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-property-mapping-of-arraytoxmlstream)
   ([#240](https://github.com/dwenzel/t3import_export/issues/240))
 
 ### Fixed
@@ -62,19 +65,19 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `processor.set-values@1`, besides class names. The components of the core
   and of the extension are registered by their identifiers
   (`#[AsComponent]`) when the container is built; see
-  [Components](Documentation/COMPONENT.md#identifiers)
+  [Components](Documentation/COMPONENT.rst#component-identifiers)
   ([#229](https://github.com/dwenzel/t3import_export/issues/229))
 * Command `t3import-export:components`: lists the registered component
   identifiers and short names with role, task key and class; marks
   deprecated identifiers and the default source and target. Options
   `--role` and `--format` (`table`, `json`); see
-  [Components](Documentation/COMPONENT.md#listing-the-components)
+  [Components](Documentation/COMPONENT.rst#component-listing-the-components)
   ([#231](https://github.com/dwenzel/t3import_export/issues/231))
 * Other extensions register their components with `#[AsComponent]` or the
   tag `import_export.component` in their own `Services.yaml`, with
   identifiers of the form `<role>.<vendor>.<name>@<major>`; an identifier
   registered by two classes fails when the container is built. See
-  [Components of other extensions](Documentation/Developer/Components.md)
+  [Components of other extensions](Documentation/Developer/Components.rst)
   ([#230](https://github.com/dwenzel/t3import_export/issues/230))
 * Extension setting `allowClassNames` (default on). When off, tasks
   reference components only by identifier or registered short name; class
@@ -99,7 +102,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * JSON schemas (draft 2020-12) for the options of the 22 components of the
   extension with an identifier, in `Resources/Private/Schema/`, with the
   conventions and `$id`s of the schemas of the core; see
-  [Schemas](Documentation/Schemas.md)
+  [Schemas](Documentation/Schemas.rst)
   ([#232](https://github.com/dwenzel/t3import_export/issues/232))
 * Command `t3import-export:config:validate`: checks the tasks against the
   schemas of the components of the core and the extension, reports errors
@@ -120,7 +123,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   ([#231](https://github.com/dwenzel/t3import_export/issues/231))
 * Requires `cpsit/import-export-core` ^0.8 and `symfony/expression-language`
   ^7.2; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#changes-of-cpsitimport-export-core-08)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-changes-of-cpsitimport-export-core-08)
 * Records that a target did not write count as skipped and are not collected
   in the result (core 0.8): records of `DataTargetQueue` that are already in
   the queue ([#248](https://github.com/dwenzel/t3import_export/issues/248))
@@ -145,7 +148,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   deprecated in the schemas: `identifier` of the table initializers,
   `siteId` of `RecreateSlug`, `mapping` of `TranslateObject`, and `fields`
   and the mapping options of `ArrayToXMLStream`; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#options-without-effect)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-options-without-effect)
 
 ### Fixed
 
@@ -194,7 +197,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   fails with code 1795200302 instead of 1795200301; in `GenerateFileResource`
   and `GenerateUploadFile` a redirect to such a port stops the task instead
   of logging warning 1795300501
-  ([Files](Documentation/Persistence/Files.md#urls))
+  ([Files](Documentation/Persistence/Files.rst#persistence-files-urls))
 
 ## 4.0.0 - 2026-11-30
 
@@ -252,7 +255,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   on MySQL and MariaDB
   (core [#116](https://github.com/CPS-IT/import-export-core/issues/116));
   trailing spaces are ignored (PAD SPACE), see
-  [Persistence](Documentation/Persistence.md#id-map-of-the-core)
+  [Persistence](Documentation/Persistence.rst#persistence-id-map-of-the-core)
 * `Component\DisableableTrait` implements `disable` for components that do
   not extend `AbstractComponent`
 * The XML components of the core (`ValidateXMLPreProcessor`,
@@ -265,15 +268,15 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 * `t3import-export:import-task` returns 1 instead of 0 for an invalid task
   configuration and 2 right away for an empty task identifier; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#exit-codes-of-t3import-exportimport-task)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-exit-codes-of-t3import-exportimport-task)
 * Requires TYPO3 14.3 and `cpsit/import-export-core` ^0.7. Components of a
   task run in the order of their integer keys (core
   [#81](https://github.com/CPS-IT/import-export-core/issues/81)); see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#changes-of-cpsitimport-export-core-06)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-changes-of-cpsitimport-export-core-06)
 * If a task fails, the processor of the core tells the target before the
   source, and `DataSourceQueue` marks only items that are still claimed by
   the run as finished or failed (core 0.7); see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#changes-of-cpsitimport-export-core-07)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-changes-of-cpsitimport-export-core-07)
 * Tasks are run by the processor of the core; tasks, sets and components are
   created by the factories of the core
   ([#71](https://github.com/dwenzel/t3import_export/issues/71))
@@ -290,8 +293,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   and checks the scheme and the allowed host and port of each redirect; a
   redirect from `https` to `http` is not followed. URLs that redirect to an allowed host are loaded. The
   redirect settings of TYPO3 do not apply to them
-  ([Files](Documentation/Persistence/Files.md#urls)); see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files)
+  ([Files](Documentation/Persistence/Files.rst#persistence-files-urls)); see
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-files)
 * The backend modules use the module access `user`
 * The file finishers use the resource API of TYPO3 14
 * `DataTargetFileStream` and `DataTargetXMLStream` write their temporary files
@@ -305,10 +308,10 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   import module ([#62](https://github.com/dwenzel/t3import_export/issues/62))
 * `LookUpDB` without `singleRow` no longer sets a target field that was not
   in the record to `[]` for an empty result; the field stays unset; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#lookupdb)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-lookupdb)
   ([#180](https://github.com/dwenzel/t3import_export/issues/180))
 * `LookUpDB` with `keepOrder` and `groupBy` runs the query without sorting
-  (3.x created invalid SQL); `keepOrder: 0` turns the sorting off; see [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#lookupdb)
+  (3.x created invalid SQL); `keepOrder: 0` turns the sorting off; see [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-lookupdb)
   ([#180](https://github.com/dwenzel/t3import_export/issues/180))
 * `DataSourceQueue` and `DataTargetQueue` are adapters on the queue
   components of the core and use the table `tx_t3importexport_queue_item`.
@@ -320,7 +323,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   before, are treated as false. The
   `identifier` of the queue no longer needs the prefix `import.` or
   `export.`. See
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#queue)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-queue)
   ([#132](https://github.com/dwenzel/t3import_export/issues/132))
 * `DataSourceDB` is an adapter on `DataSourceDBAL` of the core and stays the
   default source. Configurations of earlier versions return the same
@@ -333,7 +336,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `cursorField`), and `isConfigurationValid()` also checks the options of
   the core and rejects an empty `table`; invalid configurations throw the
   code 1796500001. See
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#datasourcedb)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-datasourcedb)
   ([#132](https://github.com/dwenzel/t3import_export/issues/132))
 * `DataTargetDB` is an adapter on `DataTargetDBAL` of the core.
   Configurations and records of earlier versions write the same rows; a
@@ -349,7 +352,7 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `getDatabase()` is removed, and invalid configurations throw the code
   1796600001. With an ID map, a record skipped by `skip` fails the task
   (1796600002) after its batch was committed; use `disable`. See
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#datatargetdb)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-datatargetdb)
   ([#132](https://github.com/dwenzel/t3import_export/issues/132))
 
 ### Deprecated
@@ -367,14 +370,14 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * `DataSourceDB`: SQL in the options (`where` as string, `join`, `alias`,
   `groupBy`, SQL in `fields` and `orderBy`) and the connection selected by
   `identifier`; use the options of the core, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#sql-in-the-options-of-datasourcedb)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-sql-in-the-options-of-datasourcedb)
 * `DataTargetDB`: a record with `__identity` and another `uid` (changes
   the `uid` of the row) and the option `identifier`, which has no effect;
-  see [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#records-of-datatargetdb)
+  see [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-records-of-datatargetdb)
 * `Component\PreProcessor\ValidateXML`, `Component\Finisher\ValidateXML`
   and `Component\PreProcessor\XMLMapper`; use `ValidateXMLPreProcessor`,
   `ValidateXMLFinisher` and `XMLMapperPreProcessor` of the core, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#xml-components)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-xml-components)
   ([#154](https://github.com/dwenzel/t3import_export/issues/154))
 
 ### Removed
@@ -382,16 +385,16 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * Support for TYPO3 13; it is maintained on the branch `support/typo3-v13`
 * Rendering content with TypoScript: pre-processor `RenderContent`, content
   objects in `disable` and in `DataSourceDB` queries; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#rendering-content-with-typoscript)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-rendering-content-with-typoscript)
   ([#75](https://github.com/dwenzel/t3import_export/issues/75))
 * The pre-processors that the core replaces (`AddArrays`, `Clean`,
   `ConcatenateFields`, `ImplodeArray`, `MapFields`, `MapFieldValues`,
   `RemoveFields`, `SetFieldValue`, `StringToTime`, `UnsetEmptyFields`); see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#pre-processors-replaced-by-the-core)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-pre-processors-replaced-by-the-core)
   ([#132](https://github.com/dwenzel/t3import_export/issues/132))
 * Pre-processor `EvaluateExpressions`, `Expression\ExpressionEvaluator` and
   `Expression\ExpressionEvaluatorInterface`; use the classes of the core, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#expressions-and-conditions-of-the-core)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-expressions-and-conditions-of-the-core)
 * `Service\DataTransferProcessor`; use `Service\TransferService`
 * `Domain\Model\TransferTask`, `TransferSet`, `Dto\TaskDemand` and
   `Dto\DemandInterface`; use the models of the core
@@ -399,20 +402,20 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `ComponentFactoryMap`, `AbstractFactory`, `FactoryInterface`,
   `FactoryMapInterface`, the component factories, `DataSourceFactory` and
   `DataTargetFactory`; use the factories of the core, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#processor-and-factories-of-the-core)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-processor-and-factories-of-the-core)
 * `ext_tables.php`
 * Tasks and sets in TypoScript (`module.tx_t3importexport.settings`),
   `ext_typoscript_setup.typoscript`, the static template and the TypoScript
   examples; use YAML. The command `t3import-export:convert-typoscript`
   converts existing configurations, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#typoscript-configuration)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-typoscript-configuration)
   ([#75](https://github.com/dwenzel/t3import_export/issues/75))
 * `Domain\Model\QueueItem`, `Domain\Repository\QueueItemRepository` and
   the TCA of the table `tx_t3importexport_domain_model_queueitem` (list of
   queue items in the backend); use the queue of the core and the commands
   `queue:status` and `queue:release`. The table stays defined through 4.x
   for the upgrade wizard and will be removed in 5.0; see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#queue)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-queue)
   ([#132](https://github.com/dwenzel/t3import_export/issues/132))
 
 ### Fixed
@@ -471,14 +474,14 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `sourcePath`, the values of a record can only be URLs. A value of a record
   which names a local file or an `EXT:` path itself is refused (exception
   code 1795300101). Configurations which copy local files without
-  `sourcePath` need one, see [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files)
+  `sourcePath` need one, see [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-files)
 * `allowedHosts` checks the port: an entry `host` allows only the default
   port of the scheme (80, 443), an entry `host:port` only that port,
   `*.example.org` the subdomains and `*` every host and port. This applies to
   the URL and to the target of every redirect (`Resource\AllowedHosts`,
   `Resource\AllowedHostsClient`). Configurations which load URLs with
   another port need an entry `host:port`, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-files)
 * If `sourcePath` of `GenerateFileResource` or `GenerateUploadFile` is a URL,
   the value of a record cannot change its scheme, host, port or user
   information
@@ -499,12 +502,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `a?b.csv` are refused (`PersistenceException` 1795200702 of the core;
   the previous exception has the code 1795400103, or 1795300103 for
   `fileDenyPattern` and file extensions), see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files)
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-files)
 * The finishers `WriteFile` and `MoveFile` apply the same rules to
   `target.name`
 * The options `fileSourceDirectories`, `fileTargetDirectories` and
   `fileTargetExtensions` of 3.3.1 are not read; use `fileDirectories`, see
-  [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files). If they are set, or if
+  [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-files). If they are set, or if
   `allowedHosts` is a string instead of a list, the import and export
   commands show a warning and `TransferService` logs one for each run
 * `GenerateFileResource` and `GenerateUploadFile` sanitize SVG files (by the
@@ -523,4 +526,4 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   (code 1795400103). XML files with XHTML or SVG elements or an
   `xml-stylesheet` processing instruction, or whose root start tag is not
   complete within the first megabyte, are written, with a warning
-  (1795300503). See [DEPRECATIONS.md](Documentation/DEPRECATIONS.md#files)
+  (1795300503). See [Deprecations](Documentation/DEPRECATIONS.rst#deprecations-files)
