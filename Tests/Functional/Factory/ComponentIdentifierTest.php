@@ -6,6 +6,7 @@ namespace CPSIT\T3importExport\Tests\Functional\Factory;
 
 use CPSIT\ImportExportCore\Component\ComponentInterface;
 use CPSIT\ImportExportCore\Dbal\DataSourceDBAL;
+use CPSIT\ImportExportCore\Dbal\LookupPreProcessor;
 use CPSIT\ImportExportCore\DependencyInjection\CoreServices;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Factory\ComponentIdentifierRegistryInterface;
@@ -15,6 +16,7 @@ use CPSIT\ImportExportCore\Factory\ComponentRole;
 use CPSIT\ImportExportCore\Factory\TransferTaskFactory;
 use CPSIT\ImportExportCore\Persistence\DataSourceQueue as CoreDataSourceQueue;
 use CPSIT\ImportExportCore\Persistence\DataTargetQueue as CoreDataTargetQueue;
+use CPSIT\ImportExportCore\Processor\NotEmptyFilter;
 use CPSIT\ImportExportCore\Processor\SetValuesPreProcessor;
 use CPSIT\ImportExportCore\Processor\ValueRulesPreProcessor;
 use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
@@ -149,6 +151,8 @@ class ComponentIdentifierTest extends FunctionalTestCase
         self::assertSame(ValueRulesPreProcessor::class, $registered['processor.value-rules@1'] ?? null);
         self::assertSame(CoreDataSourceQueue::class, $registered['source.queue@1'] ?? null);
         self::assertSame(CoreDataTargetQueue::class, $registered['target.queue@1'] ?? null);
+        self::assertSame(LookupPreProcessor::class, $registered['processor.lookup@1'] ?? null);
+        self::assertSame(NotEmptyFilter::class, $registered['filter.not-empty@1'] ?? null);
     }
 
     /**

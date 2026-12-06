@@ -24,7 +24,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
  * Provides the connections of TYPO3 to the DBAL components of the core
- * (`DataSourceDBAL`, `DataTargetDBAL`, `RelationListPreProcessor`).
+ * (`DataSourceDBAL`, `DataTargetDBAL`, `RelationListPreProcessor`,
+ * `LookupPreProcessor`).
  *
  * Connection names are the names in
  * `$GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']`. The default name of the

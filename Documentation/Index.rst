@@ -64,6 +64,8 @@ Component Types
     ``CleanPreProcessor``: see
     :ref:`Deprecations <deprecations-deprecated-in-32>`
   - :ref:`LookUpDB <components-preprocessors-look-up-db>`
+  - ``LookupPreProcessor`` (core): see
+    `LookupPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html>`__
   - ``TargetIdPreProcessor``, ``ResolveReferencePreProcessor`` (core): see
     :ref:`ID map <persistence-idmap>`
   - :ref:`EvaluateExpressionsPreProcessor <components-preprocessors-evaluate-expressions>`
@@ -252,7 +254,7 @@ System Requirements
 - **PHP**: 8.3 or 8.4
 - **Dependencies** (installed by Composer):
 
-  - cpsit/import-export-core ^0.8
+  - cpsit/import-export-core ^0.9
   - dwenzel/t3extension-tools
   - symfony/expression-language
 

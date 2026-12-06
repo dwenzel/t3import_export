@@ -1034,8 +1034,9 @@ well; use ``config.connection``.
         - ``filter: {exists: {table: ..., match: {...}}}``
 
     *   - ``join`` to read fields of a related table
-        - a pre-processor: ``LookUpDB`` (fields of a related record) or
-          ``RelationListPreProcessor`` of the core (IDs of an MM relation)
+        - a pre-processor: ``LookUpDB`` or ``LookupPreProcessor`` of the core
+          (fields of a related record) or ``RelationListPreProcessor`` of the
+          core (IDs of an MM relation)
 
     *   - ``groupBy``, ``alias``, SQL in ``fields`` or ``orderBy``
         - no replacement in the core; a view in the database, or a pre-processor

@@ -15,6 +15,11 @@ Available PreProcessors:
 - :ref:`EvaluateExpressionsPreProcessor <components-preprocessors-evaluate-expressions>`
   (core)
 - :ref:`LookUpDB <components-preprocessors-look-up-db>`
+- ``LookupPreProcessor`` (core, ``processor.lookup@1``): copies columns of one
+  row of a table into the record, see
+  `LookupPreProcessor <https://cps-it.github.io/import-export-core/Configuration/Components/PreProcessors/LookupPreProcessor.html>`__
+  in the configuration reference of the core and
+  :ref:`LookUpDB and the core lookup <components-preprocessors-look-up-db-core-lookup>`
 - :ref:`GenerateFileResource <components-preprocessors-generate-file>`: reads
   the file paths or URLs in ``sourceField``, copies each file into the directory
   ``targetDirectoryPath`` of the storage ``storageId`` (a file with the same
