@@ -110,7 +110,22 @@ class GenerateFileReferenceTest extends TestCase
                     'sourceField' => 'bar',
                     'targetPage' => ['baz']
                 ]
-            ]
+            ],
+            'allowedStorages is not a list of integers' => [
+                ['targetField' => 'foo', 'sourceField' => 'bar', 'allowedStorages' => '1,fileadmin']
+            ],
+            'allowedStorages is empty' => [
+                ['targetField' => 'foo', 'sourceField' => 'bar', 'allowedStorages' => '']
+            ],
+            'allowedStorages has negative uid' => [
+                ['targetField' => 'foo', 'sourceField' => 'bar', 'allowedStorages' => ['-1']]
+            ],
+            'allowedStorages has uid 0' => [
+                ['targetField' => 'foo', 'sourceField' => 'bar', 'allowedStorages' => '0']
+            ],
+            'allowedStorages has nested array' => [
+                ['targetField' => 'foo', 'sourceField' => 'bar', 'allowedStorages' => [[1]]]
+            ],
         ];
     }
 
@@ -329,4 +344,111 @@ class GenerateFileReferenceTest extends TestCase
         );
     }
 
+
+    public function validAllowedStoragesDataProvider(): array
+    {
+        return [
+            'string' => ['1, 3'],
+            'integer' => [1],
+            'array' => [['1', 3]],
+        ];
+    }
+
+    /**
+     * @dataProvider validAllowedStoragesDataProvider
+     * @param mixed $allowedStorages
+     */
+    public function testIsConfigurationValidAcceptsAllowedStorages($allowedStorages): void
+    {
+        self::assertTrue(
+            $this->subject->isConfigurationValid(
+                ['sourceField' => 'foo', 'targetField' => 'bar', 'allowedStorages' => $allowedStorages]
+            )
+        );
+    }
+
+    public function testProcessCreatesFileReferenceForFileInAllowedStorage(): void
+    {
+        $object = (object)['bar' => null];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'allowedStorages' => '1,2'];
+        $mockFileReference = $this->getMockBuilder(FileReference::class)
+            ->disableOriginalConstructor()->getMock();
+        $this->fileIndexRepository->method('findOneByUid')
+            ->with(3)
+            ->willReturn(['uid' => 3, 'storage' => 2]);
+        $this->fileReferenceFactory->expects($this->once())
+            ->method('create')
+            ->with(3, $configuration)
+            ->willReturn($mockFileReference);
+
+        self::assertTrue($this->subject->process($configuration, $object, $record));
+        self::assertSame($mockFileReference, $object->bar);
+    }
+
+    public function storageNotAllowedDataProvider(): array
+    {
+        return [
+            'other storage' => [['uid' => 3, 'storage' => 5]],
+            'storage 0 (legacy files outside of storages)' => [['uid' => 3, 'storage' => 0]],
+            'record without storage' => [['uid' => 3]],
+        ];
+    }
+
+    /**
+     * @dataProvider storageNotAllowedDataProvider
+     * @param array $file
+     */
+    public function testProcessRefusesFileOfStorageWhichIsNotAllowed($file): void
+    {
+        $existingReference = $this->getMockBuilder(FileReference::class)
+            ->disableOriginalConstructor()->getMock();
+        $object = (object)['bar' => $existingReference];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'allowedStorages' => '1'];
+        $this->fileIndexRepository->method('findOneByUid')->willReturn($file);
+        $this->fileReferenceFactory->expects($this->never())->method('create');
+        $this->persistenceManager->expects($this->never())->method('remove');
+        $this->subject->expects($this->never())->method('logError');
+        $this->subject->expects($this->once())
+            ->method('logNotice')
+            ->with(GenerateFileReference::NOTICE_STORAGE_NOT_ALLOWED, ['3']);
+
+        self::assertFalse($this->subject->process($configuration, $object, $record));
+        self::assertSame($existingReference, $object->bar);
+    }
+
+    public function testProcessDoesNotCheckStorageWithoutAllowedStorages(): void
+    {
+        $object = (object)['bar' => null];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo'];
+        $mockFileReference = $this->getMockBuilder(FileReference::class)
+            ->disableOriginalConstructor()->getMock();
+        $this->fileIndexRepository->method('findOneByUid')
+            ->willReturn(['uid' => 3, 'storage' => 5]);
+        $this->fileReferenceFactory->expects($this->once())
+            ->method('create')
+            ->willReturn($mockFileReference);
+
+        self::assertTrue($this->subject->process($configuration, $object, $record));
+    }
+
+    public function testProcessReturnsSilentlyIfFileDoesNotExistWithAllowedStorages(): void
+    {
+        $object = (object)['bar' => null];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'allowedStorages' => '1'];
+        $this->fileIndexRepository->method('findOneByUid')->willReturn(false);
+        $this->fileReferenceFactory->expects($this->never())->method('create');
+        $this->subject->expects($this->never())->method('logError');
+        $this->subject->expects($this->never())->method('logNotice');
+
+        self::assertFalse($this->subject->process($configuration, $object, $record));
+    }
+
+    public function testGetNoticeCodesReturnsClassConstant(): void
+    {
+        self::assertSame(GenerateFileReference::NOTICE_CODES, $this->subject->getNoticeCodes());
+    }
 }

@@ -49,6 +49,18 @@ class GenerateFileReference extends AbstractPostProcessor
         1510524677 => ['Missing source field', 'config[\'sourceField\'] must be set'],
         1510524678 => ['Missing target field', 'config[\'targetField\'] must be set'],
         1510524679 => ['Invalid target page', 'Given value %s for config[\'targetPage\'] could not be interpreted as integer'],
+        self::ERROR_INVALID_ALLOWED_STORAGES => ['Invalid allowed storages', 'config[\'allowedStorages\'] must be a comma separated list of storage uids'],
+    ];
+
+    public const ERROR_INVALID_ALLOWED_STORAGES = 1795600301;
+    public const NOTICE_STORAGE_NOT_ALLOWED = 1795600302;
+
+    /**
+     * Notice by id
+     * <unique id> => ['title', 'message']
+     */
+    public const NOTICE_CODES = [
+        self::NOTICE_STORAGE_NOT_ALLOWED => ['File not referenced', 'The file %s is not in one of the storages of config[\'allowedStorages\'] and was not referenced.'],
     ];
 
     protected PersistenceManagerInterface $persistenceManager;
@@ -103,6 +115,18 @@ class GenerateFileReference extends AbstractPostProcessor
 
         $fileId = (int)$fileId;
 
+        if (isset($configuration['allowedStorages'])) {
+            $file = $this->fileIndexRepository->findOneByUid($fileId);
+            if (!is_array($file)) {
+                // missing file: no message, as without allowedStorages
+                return false;
+            }
+            if (!$this->isFileInAllowedStorage($file, $configuration['allowedStorages'])) {
+                $this->logNotice(self::NOTICE_STORAGE_NOT_ALLOWED, [(string)$fileId]);
+                return false;
+            }
+        }
+
         if (ObjectAccess::isPropertyGettable($convertedRecord, $fieldName)) {
             $targetFieldValue = ObjectAccess::getProperty($convertedRecord, $fieldName);
 
@@ -131,6 +155,50 @@ class GenerateFileReference extends AbstractPostProcessor
         return true;
     }
 
+    public function getNoticeCodes(): array
+    {
+        return static::NOTICE_CODES;
+    }
+
+    /**
+     * Tells whether the file (sys_file record) is in one of the allowed storages
+     *
+     * @param array $file
+     * @param mixed $allowedStorages
+     */
+    private function isFileInAllowedStorage(array $file, $allowedStorages): bool
+    {
+        $storages = $this->getAllowedStorages($allowedStorages);
+        if ($storages === null || !isset($file['storage'])) {
+            return false;
+        }
+
+        return in_array((int)$file['storage'], $storages, true);
+    }
+
+    /**
+     * @param mixed $value comma separated list or array of storage uids
+     * @return int[]|null null if the value is not valid
+     */
+    private function getAllowedStorages($value): ?array
+    {
+        if (is_string($value) || is_int($value)) {
+            $value = GeneralUtility::trimExplode(',', (string)$value, true);
+        }
+        if (!is_array($value) || $value === []) {
+            return null;
+        }
+        $storages = [];
+        foreach ($value as $storage) {
+            if (!MathUtility::canBeInterpretedAsInteger($storage) || (int)$storage < 1) {
+                return null;
+            }
+            $storages[] = (int)$storage;
+        }
+
+        return $storages;
+    }
+
     /**
      * Tells whether the configuration is valid
      *
@@ -157,6 +225,12 @@ class GenerateFileReference extends AbstractPostProcessor
             && !MathUtility::canBeInterpretedAsInteger($configuration['targetPage'])
         ) {
             $this->logError(1510524679, (string)$configuration['targetPage']);
+            return false;
+        }
+        if (isset($configuration['allowedStorages'])
+            && $this->getAllowedStorages($configuration['allowedStorages']) === null
+        ) {
+            $this->logError(self::ERROR_INVALID_ALLOWED_STORAGES);
             return false;
         }
 
