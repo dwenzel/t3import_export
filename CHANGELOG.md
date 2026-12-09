@@ -41,6 +41,14 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   1797200302). Output buffers are removed before sending, and the response has
   the header `X-Content-Type-Options: nosniff`. Temporary files get random
   names. Old files in `typo3temp/tx_importexport_/` should be deleted
+* New options to restrict what the records of a task can write, not set by
+  default: `allowedFields` and `ignoreIdentity` of `DataTargetDB` (left out
+  fields are reported in one notice per table, 1797200401),
+  `ignoreIdentity` of `ArrayToDomainObject` (only the record itself, not
+  related objects), and `allowedStorages` (notice 1797200502) and
+  `ignoreIdentity` of `GenerateFileReference`. Setting them is recommended for
+  records from external data, see
+  [DataTargetDB](Documentation/Persistence/DataTargetDB.rst)
 
 ## 4.6.0 - 2026-12-06
 

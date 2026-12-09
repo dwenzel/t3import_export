@@ -73,6 +73,24 @@ Optional
         - comma separated list of fields that are removed from each record before
           it is written
 
+    *   - **config.allowedFields**
+        - list or string
+        - fields that may be written, as list or comma-separated string. Other
+          fields of a record are left out; ``persistAll()`` logs one notice per
+          table (1797200401) with the left out fields and the number of
+          records. ``__identity`` is handled as described above, and in
+          mode ``update-only`` ``idField`` and ``targetIdField`` are kept to
+          find the row. List the ``key`` fields if you use ``key``. Default: all
+          fields are written. Recommended, see
+          :ref:`below <persistence-datatargetdb-restricting-records>`
+
+    *   - **config.ignoreIdentity**
+        - boolean
+        - ignore ``__identity`` of the records: they are inserted (or updated by
+          ``key``) and do not update the row with this ``uid``. Default:
+          ``false``. Recommended if the records come from external data, see
+          :ref:`below <persistence-datatargetdb-restricting-records>`
+
     *   - **config.skip.ifEmpty.field**
         - string
         - a record is not written if this field is empty
@@ -123,6 +141,40 @@ In mode ``update-only`` of the core:
 - ``key`` may only be empty or ``[uid]`` (the ``idField``), and must be empty
   with ``targetIdField``.
 
+..  _persistence-datatargetdb-restricting-records:
+
+Restricting what records write
+------------------------------
+
+The fields of a record become columns, and ``__identity`` selects the row to
+update. If the records come from external data (files, URLs, other databases),
+restrict what they can write:
+
+- ``allowedFields`` lists the fields the task writes; other fields of a record
+  are not written.
+- ``ignoreIdentity: true`` lets the records only insert rows (or update rows by
+  ``key``), not update a row selected by ``__identity`` of the data.
+
+Both options are not set by default, so existing tasks write as before. They
+are options of ``DataTargetDB`` (``component: DataTargetDB``) only; the core
+target ``target.database@1`` (``DataTargetDBAL``) does not have them. Since the
+target writes without the DataHandler, the access rights of backend users and
+the checks of the DataHandler do not apply, so the table should be one the task
+is meant to write.
+
+..  code-block:: yaml
+
+    import:
+      tasks:
+        exampleTask:
+          target:
+            component: DataTargetDB
+            config:
+              table: tx_myext_record
+              key: [import_id]
+              allowedFields: [import_id, pid, title, description]
+              ignoreIdentity: true
+
 ..  _persistence-datatargetdb-database-connection:
 
 Database connection
@@ -168,7 +220,10 @@ Errors
   1796600001). ``isConfigurationValid()`` returns false in these cases, so the
   task cannot be created: ``table`` is missing, is not a string or not a plain
   name; ``unsetKeys`` is not a string; ``skip`` is invalid; ``connection`` is
-  empty; ``key`` is not a list of field names; ``idField`` is not a plain name.
+  empty; ``key`` is not a list of field names; ``idField`` is not a plain name;
+  ``allowedFields`` is empty or not a list of names or a string;
+  ``ignoreIdentity`` is not a boolean (an array or object; other scalar values
+  are read as boolean).
 - A record that cannot be written throws a ``PersistenceException`` (code
   1647701464), as before 4.0: an unknown field, an SQL error, and since 4.0 also
   a field name that is not a plain name, a value that is not scalar or ``null``
