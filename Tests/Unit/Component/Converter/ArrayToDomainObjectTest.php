@@ -213,4 +213,71 @@ class ArrayToDomainObjectTest extends TestCase
             $this->subject->isConfigurationValid($config)
         );
     }
+
+    /**
+     * @return array<string, array{array, array}>
+     */
+    public function identityDataProvider(): array
+    {
+        $record = ['__identity' => 12, 'title' => 'foo'];
+
+        return [
+            'default: identity is kept' => [
+                ['targetClass' => 'FooClassName'],
+                $record,
+            ],
+            'ignoreIdentity disabled' => [
+                ['targetClass' => 'FooClassName', 'ignoreIdentity' => '0'],
+                $record,
+            ],
+            'ignoreIdentity enabled' => [
+                ['targetClass' => 'FooClassName', 'ignoreIdentity' => '1'],
+                ['title' => 'foo'],
+            ],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider identityDataProvider
+     */
+    public function convertRemovesIdentityOnlyIfIdentityIsIgnored(array $configuration, array $expectedRecord): void
+    {
+        $record = ['__identity' => 12, 'title' => 'foo'];
+        $expectedObject = $this->getMockBuilder(DomainObjectInterface::class)
+            ->getMockForAbstractClass();
+        $mockMappingConfiguration = $this->getMockBuilder(PropertyMappingConfiguration::class)
+            ->getMock();
+        $this->subject->setPropertyMappingConfiguration($mockMappingConfiguration);
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with($expectedRecord, 'FooClassName', $mockMappingConfiguration)
+            ->willReturn($expectedObject);
+
+        $this->assertSame(
+            $expectedObject,
+            $this->subject->convert($record, $configuration)
+        );
+    }
+
+    /**
+     * @test
+     */
+    public function convertDoesNotPassIgnoreIdentityToMappingConfigurationBuilder(): void
+    {
+        $mockMappingConfiguration = $this->getMockBuilder(PropertyMappingConfiguration::class)
+            ->getMock();
+        $this->propertyMappingConfigurationBuilder->expects($this->once())
+            ->method('build')
+            ->with(['allowProperties' => 'title'])
+            ->willReturn($mockMappingConfiguration);
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with(['title' => 'foo'], 'FooClassName', $mockMappingConfiguration);
+
+        $this->subject->convert(
+            ['__identity' => 12, 'title' => 'foo'],
+            ['targetClass' => 'FooClassName', 'allowProperties' => 'title', 'ignoreIdentity' => 1]
+        );
+    }
 }

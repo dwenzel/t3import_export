@@ -44,6 +44,17 @@ use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
 class ArrayToDomainObject extends AbstractConverter implements ConverterInterface
 {
     /**
+     * Key of a record which selects an existing object (by its uid) that is updated
+     */
+    public const IDENTITY_FIELD = '__identity';
+
+    /**
+     * Option: remove `__identity` from the record, so that a new object is
+     * always created
+     */
+    public const IGNORE_IDENTITY = 'ignoreIdentity';
+
+    /**
      * @var PropertyMapper
      */
     protected $propertyMapper;
@@ -88,8 +99,11 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
      */
     public function convert(array $record, array $configuration)
     {
+        if (!empty($configuration[self::IGNORE_IDENTITY])) {
+            unset($record[self::IDENTITY_FIELD]);
+        }
         $mappingConfiguration = $configuration;
-        unset($mappingConfiguration['targetClass']);
+        unset($mappingConfiguration['targetClass'], $mappingConfiguration[self::IGNORE_IDENTITY]);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
         return $this->propertyMapper->convert(
             $record,
