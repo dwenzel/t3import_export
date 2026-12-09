@@ -55,9 +55,30 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#template)
 * `DataSourceXML` parses its XML without network access and without loading
   external entities or DTDs, independent of the defaults of libxml
+* The finisher `DownloadFileStream` sends only files written by
+  `DataTargetFileStream` or `DataTargetXMLStream`: the info of the task result
+  must be the file object of the target and the real path of the file must be
+  a regular file inside the temporary directory of these targets. Other
+  existing files stop the task (exception code 1795400301); without a file,
+  the finisher returns `false`. If headers have already been sent, the task
+  stops (exception code 1795400302). Buffered output is discarded before the
+  download, which has the header `X-Content-Type-Options: nosniff`, see
+  [DownloadFileStream](Documentation/Components/Finishers/DownloadFileStream.md)
 * `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
   section (`@cdata`) into two sections (`]]]]><![CDATA[>`), so that a value
   stays inside its CDATA section
+* `DataTargetFileStream` and `DataTargetXMLStream` (`output: file`) write
+  their temporary files into `transient/t3import_export/` of the `var`
+  directory instead of `typo3temp/tx_importexport_/` of the public directory,
+  with random names (see `Resource\TemporaryFileDirectory`). In installations
+  without Composer, the `var` directory is `typo3temp/var/` of the public
+  directory, protected by the default web server rules of TYPO3.
+  `DownloadFileStream` deletes the file after sending it, also if the client
+  aborts the download. Files of earlier versions in `typo3temp/tx_importexport_/`
+  of the public directory are not used anymore and should be deleted. The
+  constant `DataTargetFileStream::TEMP_DIRECTORY` is deprecated and not used
+  anymore. `DataTargetFileStream` sets the file as info of the task result
+  only if the file exists
 
 ## 3.3.2 - 2026-11-30
 

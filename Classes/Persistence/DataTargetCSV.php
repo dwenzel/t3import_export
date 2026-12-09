@@ -38,6 +38,9 @@ class DataTargetCSV implements DataTargetInterface, ConfigurableInterface
     use ResourceTrait;
     use FileTargetGuardTrait;
 
+    /**
+     * @deprecated not used
+     */
     final public const string TEMP_DIRECTORY = 'typo3temp/tx_importexport_';
 
     protected static $characterProperties = ['delimiter', 'enclosure', 'escape'];

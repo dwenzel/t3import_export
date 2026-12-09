@@ -9,13 +9,14 @@ use CPSIT\T3importExport\Domain\Model\DataStreamInterface;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\T3importExport\Persistence\DataTargetFileStream;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 
 /***************************************************************
@@ -112,7 +113,9 @@ class DataTargetFileStreamTest extends TestCase
             ->onlyMethods(['writeBuffer'])
             ->getMock();
 
-        $mockTempFile = '/fake/temp/file/path/test.tmp';
+        // persistAll() sets only an existing file as info
+        $mockTempFile = (new TemporaryFileDirectory())->create() . 'test-' . bin2hex(random_bytes(8));
+        touch($mockTempFile);
 
         // Track the buffers written to verify concatenation
         $writtenBuffers = [];
@@ -143,6 +146,7 @@ class DataTargetFileStreamTest extends TestCase
         $fileInfo = $taskResult->getInfo();
         $this->assertInstanceOf(FileInfo::class, $fileInfo);
         $this->assertEquals($mockTempFile, $fileInfo->getPathname());
+        unlink($mockTempFile);
     }
 
     #[Test]
@@ -165,12 +169,63 @@ class DataTargetFileStreamTest extends TestCase
         $fileInfo = $taskResult->getInfo();
         self::assertInstanceOf(FileInfo::class, $fileInfo);
         $fileName = $fileInfo->getPathname();
-        self::assertStringStartsWith(
-            GeneralUtility::getFileAbsFileName(DataTargetFileStream::TEMP_DIRECTORY),
-            $fileName
-        );
+        self::assertSame(Environment::getVarPath() . '/transient/t3import_export', \dirname($fileName));
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', basename($fileName));
+        self::assertStringStartsNotWith(Environment::getPublicPath() . '/', $fileName);
         self::assertSame('<a>1</a><a>2</a>', file_get_contents($fileName));
         unlink($fileName);
+    }
+
+    #[Test]
+    public function temporaryFilesHaveDifferentNames(): void
+    {
+        $names = [];
+        foreach ([1, 2] as $number) {
+            $subject = new DataTargetFileStream(null, $this->persistenceManager);
+            $stream = $this->createDataStreamWithSampleBuffer('<a>' . $number . '</a>');
+            $taskResult = new TaskResult();
+            $taskResult->setElements([$stream]);
+            $subject->persist($stream, []);
+            $subject->persistAll($taskResult);
+            $names[] = $taskResult->getInfo()->getPathname();
+            self::assertSame('<a>' . $number . '</a>', file_get_contents($taskResult->getInfo()->getPathname()));
+        }
+        array_map(unlink(...), $names);
+
+        self::assertNotSame($names[0], $names[1]);
+    }
+
+    #[Test]
+    public function createTempFileReturnsUniqueNameForExistingFile(): void
+    {
+        $subject = new class (null, $this->persistenceManager) extends DataTargetFileStream {
+            public function createFile(string $fileName): string
+            {
+                return $this->createTempFile($fileName);
+            }
+        };
+
+        $first = $subject->createFile('export.xml');
+        $second = $subject->createFile('export.xml');
+        array_map(unlink(...), [$first, $second]);
+
+        self::assertSame('export.xml', basename($first));
+        self::assertNotSame($first, $second);
+        self::assertSame(dirname($first), dirname($second));
+    }
+
+    #[Test]
+    public function persistAllDoesNotSetInfoForStandardOutput(): void
+    {
+        $stream = $this->createDataStreamWithSampleBuffer('<a>1</a>');
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$stream]);
+        $reflection = new ReflectionClass($this->subject);
+        $reflection->getProperty('tempFile')->setValue($this->subject, 'php://output');
+
+        $this->subject->persistAll($taskResult);
+
+        self::assertNull($taskResult->getInfo());
     }
 
     #[Test]
