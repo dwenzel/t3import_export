@@ -11,7 +11,7 @@ use CPSIT\ImportExportCore\Domain\Model\DataStreamInterface;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\Stream\TemporaryStream;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
-use TYPO3\CMS\Core\Core\Environment;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -99,7 +99,8 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
             && $result instanceof TaskResult
         ) {
             $result->rewind();
-            if ($result->valid() && !empty($this->tempFile)) {
+            // only a temporary file is set as info, not the output (php://output)
+            if ($result->valid() && !empty($this->tempFile) && is_file($this->tempFile)) {
                 $fileInfo = GeneralUtility::makeInstance(FileInfo::class, $this->tempFile);
 
                 $result->setInfo($fileInfo);
@@ -130,7 +131,7 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
      */
     protected function createAnonymTempFile()
     {
-        return $this->createTempFile(md5(uniqid((string)time(), true)));
+        return $this->createTempFile(GeneralUtility::makeInstance(TemporaryFileDirectory::class)->createFileName());
     }
 
     /**
@@ -174,7 +175,7 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
      */
     protected function getTemporaryDirectory(): string
     {
-        return Environment::getVarPath() . '/transient/t3import_export/';
+        return GeneralUtility::makeInstance(TemporaryFileDirectory::class)->getPath();
     }
 
     public function isConfigurationValid(array $configuration): bool

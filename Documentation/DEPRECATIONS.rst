@@ -17,7 +17,29 @@ Presets > Debug, or
 Unreleased
 ==========
 
-No changes yet.
+..  _deprecations-download-file-stream:
+
+Files sent by ``DownloadFileStream``
+------------------------------------
+
+``DownloadFileStream`` sends only temporary files of the export: regular files
+in ``transient/t3import_export/`` of the var directory, as written by
+``DataTargetFileStream`` and ``DataTargetXMLStream``. The file is deleted after
+it was sent, also if the download is aborted.
+
+- An existing file in another directory is not sent: the finisher throws an
+  ``InvalidArgumentException`` (code 1797200301).
+- If the headers of the response were already sent, it throws a
+  ``RuntimeException`` (code 1797200302).
+- Output buffers are removed before the file is sent; the response has the
+  header ``X-Content-Type-Options: nosniff``.
+
+Migration: the result info of a task is a temporary file of the export target
+in the default configuration, so no change is needed. Code that sets another
+file as result info for ``DownloadFileStream`` must write the file into
+``TemporaryFileDirectory::getPath()`` (class
+``CPSIT\T3importExport\Resource\TemporaryFileDirectory``); the file is deleted
+after the download.
 
 Changed in 4.6
 ==============

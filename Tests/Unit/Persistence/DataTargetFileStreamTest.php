@@ -125,7 +125,8 @@ class DataTargetFileStreamTest extends TestCase
             ->onlyMethods(['writeBuffer'])
             ->getMock();
 
-        $mockTempFile = '/fake/temp/file/path/test.tmp';
+        // the info is only set for an existing file
+        $mockTempFile = (string)tempnam(sys_get_temp_dir(), 't3ie_stream_');
 
         // Track the buffers written to verify concatenation
         $writtenBuffers = [];
@@ -156,6 +157,24 @@ class DataTargetFileStreamTest extends TestCase
         $fileInfo = $taskResult->getInfo();
         $this->assertInstanceOf(FileInfo::class, $fileInfo);
         $this->assertEquals($mockTempFile, $fileInfo->getPathname());
+        unlink($mockTempFile);
+    }
+
+    #[Test]
+    public function persistAllSetsNoFileInfoWithoutTemporaryFile(): void
+    {
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$this->createDataStreamWithSampleBuffer('a')]);
+        $subject = $this->getMockBuilder(DataTargetFileStream::class)
+            ->setConstructorArgs([null, $this->persistenceManager])
+            ->onlyMethods(['writeBuffer'])
+            ->getMock();
+        $reflection = new ReflectionClass($subject);
+        $reflection->getProperty('tempFile')->setValue($subject, 'php://output');
+
+        $subject->persistAll($taskResult);
+
+        $this->assertNull($taskResult->getInfo());
     }
 
     #[Test]

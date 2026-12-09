@@ -17,6 +17,14 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
   section (`@cdata`), so that a value is always written as text of its
   element
+* `DownloadFileStream` sends only temporary files of the export
+  (`transient/t3import_export/` of the var directory, new class
+  `Resource\TemporaryFileDirectory`) and deletes them after sending, also if
+  the download is aborted. An existing file in another directory is refused
+  (code 1797200301), as is sending after the headers were sent (code
+  1797200302). Output buffers are removed before sending, and the response has
+  the header `X-Content-Type-Options: nosniff`. Temporary files get random
+  names. Old files in `typo3temp/tx_importexport_/` should be deleted
 
 ## 4.6.0 - 2026-12-06
 
