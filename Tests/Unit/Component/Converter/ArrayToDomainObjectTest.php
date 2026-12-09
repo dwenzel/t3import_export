@@ -213,4 +213,49 @@ class ArrayToDomainObjectTest extends TestCase
             $this->subject->isConfigurationValid($config)
         );
     }
+
+    public function identityDataProvider(): array
+    {
+        return [
+            'option not set' => [[], ['__identity' => 5, 'title' => 'foo']],
+            'option false' => [['ignoreIdentity' => '0'], ['__identity' => 5, 'title' => 'foo']],
+            'option true' => [['ignoreIdentity' => '1'], ['title' => 'foo']],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider identityDataProvider
+     */
+    public function convertRemovesIdentityOnlyIfConfigured(array $options, array $expectedRecord): void
+    {
+        $record = ['__identity' => 5, 'title' => 'foo'];
+        $configuration = ['targetClass' => 'FooClassName'] + $options;
+        $expectedObject = $this->getMockBuilder(DomainObjectInterface::class)->getMockForAbstractClass();
+        $mockMappingConfiguration = $this->getMockBuilder(PropertyMappingConfiguration::class)->getMock();
+        $this->subject->setPropertyMappingConfiguration($mockMappingConfiguration);
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with($expectedRecord, 'FooClassName', $mockMappingConfiguration)
+            ->willReturn($expectedObject);
+
+        self::assertSame($expectedObject, $this->subject->convert($record, $configuration));
+    }
+
+    /**
+     * @test
+     */
+    public function convertDoesNotPassOptionIgnoreIdentityToMappingConfigurationBuilder(): void
+    {
+        $mockMappingConfiguration = $this->getMockBuilder(PropertyMappingConfiguration::class)->getMock();
+        $this->propertyMappingConfigurationBuilder->expects($this->once())
+            ->method('build')
+            ->with(['allowProperties' => 'title'])
+            ->willReturn($mockMappingConfiguration);
+
+        $this->subject->convert(
+            ['title' => 'foo'],
+            ['targetClass' => 'FooClassName', 'ignoreIdentity' => 1, 'allowProperties' => 'title']
+        );
+    }
 }
