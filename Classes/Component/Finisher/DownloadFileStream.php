@@ -5,10 +5,10 @@ use CPSIT\T3importExport\Component\Finisher\AbstractFinisher;
 use CPSIT\T3importExport\Component\Finisher\FinisherInterface;
 use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\Domain\Model\TaskResult;
+use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\FileDownload;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Service\CacheService;
-use TYPO3\CMS\Extbase\Utility\ArrayUtility;
-use TYPO3\CMS\Extbase\Utility\DebuggerUtility;
 
 /***************************************************************
  *  Copyright notice
@@ -27,56 +27,105 @@ use TYPO3\CMS\Extbase\Utility\DebuggerUtility;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+/**
+ * Sends the temporary file of the result (e.g. from `DataTargetFileStream`
+ * with `output = file`) as download, deletes it and ends the request.
+ *
+ * Only files in the directory of the temporary files
+ * (`transient/t3import_export/` of the var directory) are sent.
+ */
 class DownloadFileStream extends AbstractFinisher implements FinisherInterface
 {
+    public const ERROR_FILE_NOT_ALLOWED = 1795600102;
+
     /**
      *
      * @param array $configuration
      * @param array $records
      * @param array $result
-     * @return bool
+     * @return bool false if the result has no file
+     * @throws InvalidArgumentException if the file of the result is not in the directory of the temporary files
      */
     public function process(array $configuration, array &$records, &$result): bool
     {
-        if (is_a($result, TaskResult::class)) {
-            /** @var TaskResult $taskResult */
-            $taskResult = $result;
-            $tempFile = $taskResult->getInfo();
-            $this->prepareFileToDownload($tempFile, $configuration);
+        if (!$result instanceof TaskResult) {
+            return false;
         }
+        $info = $result->getInfo();
+        $temporaryFileDirectory = GeneralUtility::makeInstance(TemporaryFileDirectory::class);
+        $filePath = $temporaryFileDirectory->resolveFile($info);
+        if ($filePath === null) {
+            if ($this->isExistingLocalFile($info)) {
+                throw new InvalidArgumentException(
+                    'The file of the result is not sent: only files in the directory of the temporary files can be downloaded.',
+                    self::ERROR_FILE_NOT_ALLOWED
+                );
+            }
+
+            return false;
+        }
+
+        $this->prepareFileToDownload($filePath, $configuration);
+
+        return true;
     }
 
+    /**
+     * @param mixed $info
+     */
+    private function isExistingLocalFile($info): bool
+    {
+        if ($info instanceof \SplFileInfo) {
+            $info = $info->getPathname();
+        }
+        if (!is_string($info) || $info === '' || str_contains($info, "\0")) {
+            return false;
+        }
+        if (preg_match('/^[a-z][a-z0-9+.\-]+:/i', $info)) {
+            return false;
+        }
+
+        return file_exists($info);
+    }
+
+    /**
+     * Sends the file, deletes it and ends the request
+     *
+     * @param string $filePath real path of a file in the directory of the temporary files
+     * @param array $configuration
+     */
     protected function prepareFileToDownload($filePath, $configuration)
     {
-        if (file_exists($filePath)) {
-            $cType = 'application/octet-stream';
-            $fileName = 'file_' . time();
-            $fileExt = '.dat';
+        $cType = 'application/octet-stream';
+        $fileName = 'file_' . time();
+        $fileExt = '.dat';
 
-            if (!empty($configuration['type'])) {
-                $cType = $configuration['type'];
-            }
-
-            if (!empty($configuration['filename'])) {
-                $fileName = $configuration['filename'];
-            }
-
-            if (!empty($configuration['fileExt'])) {
-                $fileExt = $configuration['fileExt'];
-                if ($fileExt[0] !== '.') {
-                    $fileExt = '.' . $fileExt;
-                }
-            }
-
-            header('Content-Description: File Transfer');
-            header('Content-Type: ' . $cType);
-            header('Content-Disposition: attachment; filename="'.  $fileName . $fileExt .'"');
-            header('Expires: 0');
-            header('Cache-Control: must-revalidate');
-            header('Pragma: public');
-            header('Content-Length: ' . filesize($filePath));
-            readfile($filePath);
-            exit;
+        if (!empty($configuration['type'])) {
+            $cType = $configuration['type'];
         }
+
+        if (!empty($configuration['filename'])) {
+            $fileName = $configuration['filename'];
+        }
+
+        if (!empty($configuration['fileExt'])) {
+            $fileExt = $configuration['fileExt'];
+            if ($fileExt[0] !== '.') {
+                $fileExt = '.' . $fileExt;
+            }
+        }
+
+        GeneralUtility::makeInstance(FileDownload::class)->send(
+            (string)$filePath,
+            [
+                'Content-Description' => 'File Transfer',
+                'Content-Type' => $cType,
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Disposition' => 'attachment; filename="' . addcslashes($fileName . $fileExt, '"\\') . '"',
+                'Expires' => '0',
+                'Cache-Control' => 'must-revalidate',
+                'Pragma' => 'public',
+            ]
+        );
     }
 }

@@ -17,6 +17,22 @@ file.
 | config.template           | string  | path of a template file; the records replace the placeholder `{{CONTENT}}`, see below |
 | config.templateReplace    | array   | values for other placeholders `{{name}}` of the template; `NOW` is replaced by the current date |
 
+### Temporary files
+
+With `output = file`, the XML is written into a
+temporary file in `transient/t3import_export/` of the var directory. The file
+name is random. In Composer installations the var directory (`var/`) is
+outside of the public directory. In other installations it is
+`typo3temp/var/` of the public directory, which the default web server
+configuration of TYPO3 (`.htaccess`, nginx rules) denies. The finishers
+`WriteFile` (moves the file into a storage) and `DownloadFileStream` (sends
+and deletes it) use this file. A file which is not used by a finisher stays
+in the directory.
+
+Earlier versions wrote the temporary files into `typo3temp/tx_importexport_/`
+of the public directory. Delete this directory and the files in it after
+the update.
+
 ### Template
 
 The template is read only from the directories listed in
