@@ -214,8 +214,13 @@ vendor/bin/typo3 t3import-export:import-task newsImport
 
 Or via YAML configuration:
 ```bash
-vendor/bin/typo3 t3import-export:import-set --yaml-config path/to/config.yaml
+vendor/bin/typo3 t3import-export:import-set mySet --yaml-config config/import-export/sets/import.yaml
 ```
+
+The file must be inside a directory of `yamlConfigurationDirectories` and the
+option is only accepted on the console. These directories must not be
+writable by backend users (no `fileadmin/` or other FAL storage), see
+[Command Line Usage](YAML_CONFIGURATION.md#command-line-usage).
 
 ## System Requirements
 
@@ -335,7 +340,7 @@ Available commands:
 - `t3import-export:export-set <setId>` - Execute export set
 
 Options:
-- `--yaml-config <file>` - Use YAML configuration file
+- `--yaml-config <file>` - Use YAML configuration file (sets only; on the console only; the file must be inside a directory of `yamlConfigurationDirectories`)
 - `--dry-run` - Simulate execution without persisting data
 
 ## Common Use Cases

@@ -253,11 +253,16 @@ import:
 
 ```bash
 # Execute specific set from YAML file
-vendor/bin/typo3 t3import-export:import-set fullNewsImport --yaml-config fileadmin/config/news-import.yaml
+vendor/bin/typo3 t3import-export:import-set fullNewsImport --yaml-config config/import-export/sets/news-import.yaml
 
 # Execute export set from YAML
-vendor/bin/typo3 t3import-export:export-set newsExport --yaml-config fileadmin/config/news-export.yaml
+vendor/bin/typo3 t3import-export:export-set newsExport --yaml-config config/import-export/sets/news-export.yaml
 ```
+
+The file must be inside one of the directories in
+`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDirectories']`,
+and the option is only accepted on the console, not in scheduler tasks, see
+[Command Line Usage](YAML_CONFIGURATION.md#command-line-usage).
 
 #### Programmatic Loading
 

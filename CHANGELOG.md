@@ -67,6 +67,22 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   stops (exception code 1795400302). Buffered output is discarded before the
   download, which has the header `X-Content-Type-Options: nosniff`, see
   [DownloadFileStream](Documentation/Components/Finishers/DownloadFileStream.md)
+* The option `--yaml-config` of `t3import-export:import-set` and
+  `t3import-export:export-set` is only accepted if the command is run
+  directly from the console, not by the scheduler or another command
+  (exception code 1795400311). The commands stay schedulable without the
+  option. The file must be a local file inside one of the directories in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDirectories']`
+  (default: `EXT:t3import_export/Configuration/ImportExport`), also in a
+  subdirectory; symbolic links are resolved. Paths with a scheme or stream
+  wrapper, `..` segments or control characters are refused (exception code
+  1795400312), files outside of these directories too (exception code
+  1795400313). Add the directory of such files to
+  `yamlConfigurationDirectories`, see
+  [Command Line Usage](Documentation/YAML_CONFIGURATION.md#command-line-usage).
+  Every YAML file in these directories is loaded as task configuration:
+  they must not be writable by backend users (no `fileadmin/` or other FAL
+  storage); use a directory in `config/`, e.g. `config/import-export`
 * `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
   section (`@cdata`) into two sections (`]]]]><![CDATA[>`), so that a value
   stays inside its CDATA section
