@@ -7,7 +7,12 @@ use CPSIT\T3importExport\ConfigurableTrait;
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\Exception\PersistenceException;
 use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\LoggingInterface;
+use CPSIT\T3importExport\LoggingTrait;
+use CPSIT\T3importExport\Messaging\MessageContainer;
+use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
@@ -33,9 +38,10 @@ use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
  *
  * @package CPSIT\T3importExport\Persistence
  */
-class DataTargetDB implements DataTargetInterface, ConfigurableInterface
+#[\AllowDynamicProperties]
+class DataTargetDB implements DataTargetInterface, ConfigurableInterface, LoggingInterface
 {
-    use ConfigurableTrait, DatabaseTrait;
+    use ConfigurableTrait, DatabaseTrait, LoggingTrait;
 
     public const MISSING_CONNECTION_MESSAGE = 'Missing database connection for table "%s"';
     public const MISSING_CONNECTION_CODE = 1646037375;
@@ -46,6 +52,72 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
     public const FIELD_IF_EMPTY = 'ifEmpty';
     public const FIELD_IF_NOT_EMPTY = 'ifNotEmpty';
     public const FIELD_UNSET_KEYS = 'unsetKeys';
+    public const FIELD_ALLOWED_FIELDS = 'allowedFields';
+    public const FIELD_IGNORE_IDENTITY = 'ignoreIdentity';
+
+    public const NOTICE_FIELDS_NOT_ALLOWED = 1795600201;
+
+    /**
+     * Notice by id
+     * <unique id> => ['title', 'message']
+     */
+    public const NOTICE_CODES = [
+        self::NOTICE_FIELDS_NOT_ALLOWED => [
+            'Fields not written',
+            'The fields %1$s are not in allowedFields and were not written into table %2$s (records with these fields: %3$d).',
+        ],
+    ];
+
+    public const ERROR_CODES = [];
+
+    /**
+     * Fields which were not written, by table (reported in persistAll()).
+     * Private: subclasses may declare properties of the same name.
+     *
+     * @var array<string, array{fields: array<string, true>, records: int}>
+     */
+    private $fieldsNotAllowed = [];
+
+    public function __construct(
+        ConnectionPool $connectionPool = null,
+        DatabaseConnectionService $connectionService = null,
+        MessageContainer $messageContainer = null
+    ) {
+        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
+        $this->connectionService = $connectionService ?? GeneralUtility::makeInstance(DatabaseConnectionService::class);
+        $this->messageContainer = $messageContainer ?? GeneralUtility::makeInstance(MessageContainer::class);
+    }
+
+    public function getNoticeCodes(): array
+    {
+        return static::NOTICE_CODES;
+    }
+
+    public function getMessages()
+    {
+        return $this->getMessageContainer()->getMessages();
+    }
+
+    public function getAndPurgeMessages(): array
+    {
+        $messageContainer = $this->getMessageContainer();
+        $messages = $messageContainer->getMessages();
+        $messageContainer->clear();
+
+        return $messages;
+    }
+
+    /**
+     * The message container, also if a subclass constructor did not set it
+     */
+    private function getMessageContainer(): MessageContainer
+    {
+        if (!$this->messageContainer instanceof MessageContainer) {
+            $this->messageContainer = GeneralUtility::makeInstance(MessageContainer::class);
+        }
+
+        return $this->messageContainer;
+    }
 
     /**
      * Tells if the configuration is valid
@@ -61,6 +133,18 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
 
         if (isset($configuration[self::FIELD_UNSET_KEYS])
             && !is_string($configuration[self::FIELD_UNSET_KEYS])) {
+            return false;
+        }
+
+        if (array_key_exists(self::FIELD_ALLOWED_FIELDS, $configuration)
+            && $this->getAllowedFields($configuration[self::FIELD_ALLOWED_FIELDS]) === null
+        ) {
+            return false;
+        }
+
+        if (isset($configuration[self::FIELD_IGNORE_IDENTITY])
+            && !is_scalar($configuration[self::FIELD_IGNORE_IDENTITY])
+        ) {
             return false;
         }
 
@@ -105,6 +189,11 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
      * If $configuration contains a key 'unsetKeys' it
      * will be handled as comma separated list of keys.
      * Any of those keys will be unset before persisting.
+     * If $configuration contains a key 'ignoreIdentity' (true), the key
+     * '__identity' is removed and the record is always inserted.
+     * If $configuration contains a key 'allowedFields' (comma separated list
+     * or array of field names), only these fields are written; other
+     * fields are removed and reported in a notice.
      *
      * @param array|DomainObjectInterface $object
      * @param array|null $configuration
@@ -118,8 +207,12 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
         }
         $tableName = $configuration[self::FIELD_TABLE];
 
-        $this->connection = $this->connectionPool->getConnectionForTable($tableName);
-        if (!$this->connection instanceof Connection) {
+        // $this->connection is kept for subclasses which read it. It is not
+        // declared (a declaration could clash with a subclass), dynamic
+        // properties are allowed for this class.
+        $connection = $this->connectionPool->getConnectionForTable($tableName);
+        $this->connection = $connection;
+        if (!$connection instanceof Connection) {
 
             $message = sprintf(self::MISSING_CONNECTION_MESSAGE, $tableName);
             throw new InvalidConfigurationException(
@@ -138,13 +231,18 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
         }
 
 
+        if (!empty($configuration[self::FIELD_IGNORE_IDENTITY])) {
+            unset($object[self::DEFAULT_IDENTITY_FIELD]);
+        }
+        $object = $this->removeFieldsNotAllowed($object, $configuration, $tableName);
+
         if (isset($object[self::DEFAULT_IDENTITY_FIELD])) {
             $data = $object;
             $uid = $object[self::DEFAULT_IDENTITY_FIELD];
             unset($data[self::DEFAULT_IDENTITY_FIELD]);
             try {
 
-                $this->connection->update(
+                $connection->update(
                     $tableName,
                     $data,
                     ['uid' => $uid]
@@ -168,7 +266,7 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
 
 
         try {
-            $this->connection->insert(
+            $connection->insert(
                 $tableName,
                 $object
             );
@@ -188,8 +286,8 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
     }
 
     /**
-     * Dummy method
-     * Currently doesn't do anything
+     * Adds a notice for each table with fields which were not written
+     * because of the option allowedFields
      *
      * @param null $result
      * @param array|null $configuration
@@ -197,6 +295,77 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface
      */
     public function persistAll($result = null, array $configuration = null)
     {
+        foreach ($this->fieldsNotAllowed as $tableName => $report) {
+            $this->getMessageContainer();
+            $this->logNotice(
+                self::NOTICE_FIELDS_NOT_ALLOWED,
+                [implode(', ', array_keys($report['fields'])), $tableName, $report['records']]
+            );
+        }
+        $this->fieldsNotAllowed = [];
+    }
+
+    /**
+     * Removes the fields which are not in the option allowedFields (if set).
+     * The key '__identity' is kept (see option ignoreIdentity).
+     *
+     * @param array $record
+     * @param array $configuration
+     * @param string $tableName
+     * @return array
+     */
+    private function removeFieldsNotAllowed(array $record, array $configuration, string $tableName): array
+    {
+        if (!array_key_exists(self::FIELD_ALLOWED_FIELDS, $configuration)) {
+            return $record;
+        }
+        $allowedFields = $this->getAllowedFields($configuration[self::FIELD_ALLOWED_FIELDS]);
+        if ($allowedFields === null) {
+            throw new InvalidConfigurationException(
+                'Invalid configuration for ' . static::class . ': allowedFields must be a comma separated list or an array of field names.',
+                1795600202
+            );
+        }
+        $allowedFields[] = self::DEFAULT_IDENTITY_FIELD;
+
+        $removed = [];
+        foreach (array_keys($record) as $field) {
+            if (!in_array((string)$field, $allowedFields, true)) {
+                unset($record[$field]);
+                $removed[] = (string)$field;
+            }
+        }
+        if ($removed !== []) {
+            $this->fieldsNotAllowed[$tableName]['records'] = ($this->fieldsNotAllowed[$tableName]['records'] ?? 0) + 1;
+            foreach ($removed as $field) {
+                $this->fieldsNotAllowed[$tableName]['fields'][$field] = true;
+            }
+        }
+
+        return $record;
+    }
+
+    /**
+     * @param mixed $value comma separated list or array of field names
+     * @return string[]|null null if the value is empty or not valid
+     */
+    private function getAllowedFields($value): ?array
+    {
+        if (is_string($value)) {
+            $value = GeneralUtility::trimExplode(',', $value, true);
+        }
+        if (!is_array($value) || $value === []) {
+            return null;
+        }
+        $fields = [];
+        foreach ($value as $field) {
+            if (!is_string($field) || trim($field) === '') {
+                return null;
+            }
+            $fields[] = trim($field);
+        }
+
+        return $fields;
     }
 
     /**
