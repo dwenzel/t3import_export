@@ -12,6 +12,12 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+### Security
+
+* `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
+  section (`@cdata`), so that a value is always written as text of its
+  element
+
 ## 4.6.0 - 2026-12-06
 
 ### Changed

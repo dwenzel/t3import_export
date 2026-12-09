@@ -296,6 +296,35 @@ class ArrayToXMLStreamTest extends TestCase
     }
 
     #[Test]
+    public function convertSplitsTheEndMarkerOfCdataSections(): void
+    {
+        $testArray = [
+            'cdata' => ['@value' => 'foo]]><b>x</b>', '@cdata' => 1],
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame('<row><cdata><![CDATA[foo]]]]><![CDATA[><b>x</b>]]></cdata></row>', $result);
+        // the text of the element is the original value, no element is added
+        $document = new \DOMDocument();
+        self::assertTrue($document->loadXML($result));
+        self::assertSame(0, $document->getElementsByTagName('b')->length);
+        self::assertSame('foo]]><b>x</b>', $document->getElementsByTagName('cdata')->item(0)?->textContent);
+    }
+
+    #[Test]
+    public function convertWritesCdataWithoutEndMarkerUnchanged(): void
+    {
+        $testArray = [
+            'cdata' => ['@value' => 'a ]] > b ]>', '@cdata' => 1],
+        ];
+
+        $result = $this->subject->convert($testArray, ['targetClass' => \ArrayObject::class]);
+
+        self::assertSame('<row><cdata><![CDATA[a ]] > b ]>]]></cdata></row>', $result);
+    }
+
+    #[Test]
     public function convertWritesChildrenOfSeparateRowWithKeyOfParent(): void
     {
         $testArray = [
