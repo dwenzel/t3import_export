@@ -85,7 +85,7 @@ trait SetCommandTrait
 
         // Check if YAML configuration file is provided
         $yamlConfigFile = $input->getOption(YamlConfigFileOption::NAME);
-        if (!empty($yamlConfigFile) && !$this->loadYamlConfiguration($yamlConfigFile)) {
+        if (!empty($yamlConfigFile) && !$this->loadYamlConfigurationOfInput((string)$yamlConfigFile, $input)) {
             return Command::FAILURE;
         }
 

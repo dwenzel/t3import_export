@@ -14,6 +14,17 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ### Security
 
+* The option `--yaml-config` of the commands `import-set`, `export-set`,
+  `export-task` and `config:validate` is only allowed when the command is run
+  directly on the command line; a command run by the scheduler or by other
+  code fails if the option is set (code 1797200101). The file must be a local
+  file inside one of the configured `yamlConfigurationDirectories` or their
+  subdirectories (real path, symbolic links resolved); stream wrappers, `EXT:`
+  paths, `..` segments and null bytes are refused
+  (`Configuration\YamlConfigFileCheck`, codes 1797200102 to 1797200104).
+  Breaking for calls with a file outside of these directories: move the file
+  into a configured directory, e.g. a subdirectory, which is not loaded while
+  the extension boots
 * `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
   section (`@cdata`), so that a value is always written as text of its
   element

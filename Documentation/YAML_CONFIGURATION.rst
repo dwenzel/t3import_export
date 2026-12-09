@@ -39,6 +39,17 @@ Set the directories in the system configuration, e.g. in
         'EXT:my_sitepackage/Configuration/ImportExport',
     ];
 
+..  warning::
+
+    Every YAML file in these directories becomes task configuration, and tasks
+    can write to any table without the DataHandler. The directories must not be
+    writable by backend users or by the web server: no directory in
+    ``fileadmin/`` or another file storage (FAL), no upload directory. Use a
+    directory of a site package or extension under version control, or one
+    below ``config/`` of the project, e.g. ``config/import-export/``. The same
+    applies to files loaded with ``--yaml-config``, which must be inside these
+    directories.
+
 - The configured list replaces the default
   (``EXT:t3import_export/Configuration/ImportExport``).
 - All ``*.yaml`` files in each directory are loaded while the extension boots

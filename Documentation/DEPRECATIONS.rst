@@ -17,6 +17,28 @@ Presets > Debug, or
 Unreleased
 ==========
 
+..  _deprecations-yaml-config-option:
+
+Option ``--yaml-config``
+------------------------
+
+The option ``--yaml-config`` of ``import-set``, ``export-set``, ``export-task``
+and ``config:validate`` loads only local files inside the configured
+directories (``yamlConfigurationDirectories``) or their subdirectories, and is
+only allowed when the command is run directly on the command line, see
+:ref:`Loading YAML configuration <configuration-yaml-config-option>`.
+
+Migration:
+
+- Move a file that is loaded with ``--yaml-config`` into a configured directory.
+  Use a subdirectory if the file should only be loaded on demand: files of
+  subdirectories are not loaded while the extension boots.
+- Scheduler tasks of the type **Execute console commands** with
+  ``--yaml-config`` fail. Put the tasks and sets into a configured directory and
+  remove the option from the scheduler task.
+- ``loadYamlConfiguration()`` of ``TransferCommandTrait`` loads only files inside
+  the configured directories.
+
 ..  _deprecations-download-file-stream:
 
 Files sent by ``DownloadFileStream``

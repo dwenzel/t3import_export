@@ -173,8 +173,12 @@ vendor/bin/typo3 t3import-export:import-task newsImport
 
 Or via YAML configuration:
 ```bash
-vendor/bin/typo3 t3import-export:import-set --yaml-config path/to/config.yaml
+vendor/bin/typo3 t3import-export:import-set newsSet --yaml-config path/to/config.yaml
 ```
+
+The file must be inside one of the configured directories
+(`yamlConfigurationDirectories`), and the option is only allowed on the command
+line, see [Configuration](./Documentation/CONFIGURATION.rst).
 
 ## System Requirements
 
@@ -295,8 +299,10 @@ The commands have the short aliases `import:task`, `import:set`,
 
 Options:
 - `--yaml-config <file>` - Use YAML configuration file (`import-set`,
-  `export-set` and `export-task`); the path is relative to the working
-  directory and is not restricted to the allowed directories
+  `export-set`, `export-task` and `config:validate`); the path is relative to
+  the working directory, the file must be inside one of the configured
+  directories (`yamlConfigurationDirectories`), and the option is only allowed
+  on the command line, not in the Scheduler
 
 ## Scheduler Integration
 
@@ -307,7 +313,9 @@ The commands can be run by the TYPO3 Scheduler:
 3. Enter the task or set identifier as argument
 4. Set the execution schedule
 
-`t3import-export:convert-typoscript` is not offered by the Scheduler.
+`t3import-export:convert-typoscript` is not offered by the Scheduler. The
+option `--yaml-config` is refused in the Scheduler; the tasks and sets must be
+in the configured directories.
 
 ## Configuration Examples
 
