@@ -8,7 +8,11 @@ use CPSIT\T3importExport\ConfigurableTrait;
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\Exception\PersistenceException;
 use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\LoggingInterface;
+use CPSIT\T3importExport\Messaging\Message;
+use CPSIT\T3importExport\Messaging\MessageContainer;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
@@ -34,8 +38,9 @@ use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
  *
  * @package CPSIT\T3importExport\Persistence
  */
+#[\AllowDynamicProperties]
 class DataTargetDB extends AbstractComponent
-    implements DataTargetInterface, ConfigurableInterface
+    implements DataTargetInterface, ConfigurableInterface, LoggingInterface
 {
     use ConfigurableTrait, DatabaseTrait;
 
@@ -48,6 +53,60 @@ class DataTargetDB extends AbstractComponent
     final public const FIELD_IF_EMPTY = 'ifEmpty';
     final public const FIELD_IF_NOT_EMPTY = 'ifNotEmpty';
     final public const FIELD_UNSET_KEYS = 'unsetKeys';
+    public const FIELD_ALLOWED_FIELDS = 'allowedFields';
+    public const FIELD_IGNORE_IDENTITY = 'ignoreIdentity';
+
+    /**
+     * ID of the notice about fields which were not persisted
+     */
+    private const NOTICE_FIELDS_NOT_PERSISTED = 1_795_400_501;
+
+    /**
+     * Messages of this target. Created when needed, so that subclasses with
+     * an own constructor need not set it.
+     */
+    private ?MessageContainer $fieldMessageContainer = null;
+
+    /**
+     * Fields which were removed by `allowedFields`, by table: [<table> => [<field> => true]]
+     *
+     * @var array<string, array<string, bool>>
+     */
+    private array $removedFields = [];
+
+    /**
+     * Number of records with removed fields, by table
+     *
+     * @var array<string, int>
+     */
+    private array $recordsWithRemovedFields = [];
+
+    /**
+     * Returns all messages. Messages are kept.
+     *
+     * @return array<Message>
+     */
+    public function getMessages()
+    {
+        return $this->getFieldMessageContainer()->getMessages();
+    }
+
+    /**
+     * Returns and purges all messages
+     */
+    public function getAndPurgeMessages(): array
+    {
+        $container = $this->getFieldMessageContainer();
+        $messages = $container->getMessages();
+        $container->clear();
+
+        return $messages;
+    }
+
+    private function getFieldMessageContainer(): MessageContainer
+    {
+        return $this->fieldMessageContainer ??= GeneralUtility::makeInstance(MessageContainer::class);
+    }
 
     /**
      * Tells if the configuration is valid
@@ -63,6 +122,18 @@ class DataTargetDB extends AbstractComponent
 
         if (isset($configuration[self::FIELD_UNSET_KEYS])
             && !is_string($configuration[self::FIELD_UNSET_KEYS])) {
+            return false;
+        }
+
+        if (isset($configuration[self::FIELD_ALLOWED_FIELDS])
+            && $this->getAllowedFields($configuration) === []
+        ) {
+            return false;
+        }
+
+        if (isset($configuration[self::FIELD_IGNORE_IDENTITY])
+            && !is_scalar($configuration[self::FIELD_IGNORE_IDENTITY])
+        ) {
             return false;
         }
 
@@ -107,6 +178,9 @@ class DataTargetDB extends AbstractComponent
      * If $configuration contains a key 'unsetKeys' it
      * will be handled as comma separated list of keys.
      * Any of those keys will be unset before persisting.
+     * With 'ignoreIdentity', the key '__identity' is removed and the record
+     * is always inserted. With 'allowedFields' (comma separated list or array
+     * of field names), only these fields are persisted; other fields are removed.
      *
      * @param array|DomainObjectInterface $object
      * @param array|null $configuration
@@ -143,6 +217,11 @@ class DataTargetDB extends AbstractComponent
             }
         }
 
+        if (!empty($configuration[self::FIELD_IGNORE_IDENTITY])) {
+            unset($object[self::DEFAULT_IDENTITY_FIELD]);
+        }
+
+        $object = $this->removeFieldsNotAllowed($object, $configuration);
 
         if (!empty($object[self::DEFAULT_IDENTITY_FIELD])) {
             $data = $object;
@@ -201,8 +280,9 @@ class DataTargetDB extends AbstractComponent
     }
 
     /**
-     * Dummy method
-     * Currently doesn't do anything
+     * Adds one notice per table about the fields which were removed by
+     * `allowedFields` (message ID 1795400501). Records are persisted in
+     * `persist()` already.
      *
      * @param null $result
      * @param array|null $configuration
@@ -210,6 +290,78 @@ class DataTargetDB extends AbstractComponent
      */
     public function persistAll($result = null, array $configuration = null)
     {
+        foreach ($this->removedFields as $tableName => $fields) {
+            $description = sprintf(
+                'The fields %1$s are not in config.allowedFields of table %2$s and were not persisted (%3$s records).',
+                implode(', ', array_keys($fields)),
+                $tableName,
+                (string)($this->recordsWithRemovedFields[$tableName] ?? 0)
+            );
+            $this->getFieldMessageContainer()->addMessage(
+                GeneralUtility::makeInstance(
+                    Message::class,
+                    $description,
+                    'Fields not persisted',
+                    ContextualFeedbackSeverity::NOTICE,
+                    self::NOTICE_FIELDS_NOT_PERSISTED
+                )
+            );
+        }
+        $this->removedFields = [];
+        $this->recordsWithRemovedFields = [];
+    }
+
+    /**
+     * Removes the fields which are not in `allowedFields`. The key
+     * `__identity` is kept (see `ignoreIdentity`).
+     */
+    private function removeFieldsNotAllowed(array $record, array $configuration): array
+    {
+        if (!isset($configuration[self::FIELD_ALLOWED_FIELDS])) {
+            return $record;
+        }
+        $allowedFields = array_flip($this->getAllowedFields($configuration));
+        $allowedFields[self::DEFAULT_IDENTITY_FIELD] = true;
+        $tableName = (string)$configuration[self::FIELD_TABLE];
+        $removed = false;
+        foreach (array_keys($record) as $field) {
+            if (!isset($allowedFields[$field])) {
+                unset($record[$field]);
+                $this->removedFields[$tableName][(string)$field] = true;
+                $removed = true;
+            }
+        }
+        if ($removed) {
+            $this->recordsWithRemovedFields[$tableName] = ($this->recordsWithRemovedFields[$tableName] ?? 0) + 1;
+        }
+
+        return $record;
+    }
+
+    /**
+     * Fields of `allowedFields`: a comma separated string or an array of
+     * strings. Returns an empty list if the option is empty or invalid.
+     *
+     * @return list<string>
+     */
+    private function getAllowedFields(array $configuration): array
+    {
+        $allowedFields = $configuration[self::FIELD_ALLOWED_FIELDS] ?? '';
+        if (is_string($allowedFields)) {
+            return GeneralUtility::trimExplode(',', $allowedFields, true);
+        }
+        if (!is_array($allowedFields)) {
+            return [];
+        }
+        $fields = [];
+        foreach ($allowedFields as $field) {
+            if (!is_string($field) || trim($field) === '') {
+                return [];
+            }
+            $fields[] = trim($field);
+        }
+
+        return $fields;
     }
 
     /**
