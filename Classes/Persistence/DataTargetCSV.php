@@ -36,6 +36,10 @@ class DataTargetCSV implements DataTargetInterface, ConfigurableInterface
 {
     use IdentifiableTrait, ConfigurableTrait, ResourceTrait, FileTargetGuardTrait;
 
+    /**
+     * @deprecated since 2.0.7, not used. Temporary export files are written
+     * into the directory of `TemporaryFileDirectory` below the var directory.
+     */
     final public const TEMP_DIRECTORY = 'typo3temp/tx_importexport_';
 
     protected static $characterProperties = ['delimiter', 'enclosure', 'escape'];

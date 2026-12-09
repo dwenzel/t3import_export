@@ -7,9 +7,11 @@ use CPSIT\T3importExport\Domain\Model\DataStreamInterface;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
 use CPSIT\T3importExport\Domain\Model\TaskResult;
 use CPSIT\T3importExport\Persistence\DataTargetFileStream;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockBasicFileUtilityTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
@@ -51,6 +53,11 @@ class DataTargetFileStreamTest extends TestCase
     protected const TARGET_CLASS = 'foo';
 
     protected DataTargetFileStream $subject;
+
+    /**
+     * @var list<string>
+     */
+    protected array $createdFiles = [];
 
     /**
      * Set up
@@ -109,6 +116,91 @@ class DataTargetFileStreamTest extends TestCase
 
         unlink($tmpPath);
         rmdir($absPath);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->createdFiles as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+        parent::tearDown();
+    }
+
+    /**
+     * Persists the buffers and returns the file info of the result
+     */
+    protected function persistBuffers(DataTargetFileStream $subject, string ...$buffers): ?FileInfo
+    {
+        $taskResult = new TaskResult();
+        $taskResult->setElements([new DataStream()]);
+        foreach ($buffers as $buffer) {
+            $subject->persist($this->createDataStreamWithSampleBuffer($buffer));
+        }
+        $subject->persistAll($taskResult);
+        $fileInfo = $taskResult->getInfo();
+        if ($fileInfo instanceof FileInfo) {
+            $this->createdFiles[] = $fileInfo->getPathname();
+        }
+
+        return $fileInfo;
+    }
+
+    /**
+     * @test
+     */
+    public function persistWritesTemporaryFileIntoTransientDirectoryOfVarPath(): void
+    {
+        $fileInfo = $this->persistBuffers($this->subject, 'foo', 'bar');
+
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        $directory = Environment::getVarPath() . '/transient/t3import_export/';
+        self::assertSame($directory, (new TemporaryFileDirectory())->getPath());
+        self::assertSame($directory, $fileInfo->getPath() . '/');
+        self::assertFileExists($fileInfo->getPathname());
+        self::assertSame('foobar', file_get_contents($fileInfo->getPathname()));
+    }
+
+    /**
+     * @test
+     */
+    public function persistDoesNotWriteIntoPublicTypo3temp(): void
+    {
+        $fileInfo = $this->persistBuffers($this->subject, 'foo');
+
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        self::assertStringNotContainsString('tx_importexport_', $fileInfo->getPathname());
+        self::assertStringStartsNotWith(
+            Environment::getPublicPath() . '/typo3temp/tx_importexport_',
+            $fileInfo->getPathname()
+        );
+    }
+
+    /**
+     * @test
+     */
+    public function persistUsesRandomFileNames(): void
+    {
+        $first = $this->persistBuffers($this->subject, 'foo');
+        $secondSubject = new DataTargetFileStream(null, $this->persistenceManager);
+        $second = $this->persistBuffers($secondSubject, 'bar');
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $first->getFilename());
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $second->getFilename());
+        self::assertNotSame($first->getFilename(), $second->getFilename());
+    }
+
+    /**
+     * @test
+     */
+    public function persistAllDoesNotSetInfoWithoutTemporaryFile(): void
+    {
+        $taskResult = new TaskResult();
+        $taskResult->setElements([new DataStream()]);
+        $this->subject->persistAll($taskResult);
+
+        self::assertNull($taskResult->getInfo());
     }
 
     public function createDataStreamWithSampleBuffer($buffer): DataStream
