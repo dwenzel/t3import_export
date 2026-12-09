@@ -13,6 +13,7 @@ use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockXmlWriterTrait;
 use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use CPSIT\T3importExport\Resource\FileSourceGuard;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
@@ -332,5 +333,116 @@ class DataTargetXMLStreamTest extends TestCase
         $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
 
         $this->loadTemplate($directory . '/allowed/link.xml');
+    }
+
+    /**
+     * @return DataTargetXMLStream|\PHPUnit\Framework\MockObject\MockObject
+     */
+    protected function createSubjectForRequest(bool $isCli)
+    {
+        $subject = $this->getMockBuilder(DataTargetXMLStream::class)
+            ->setConstructorArgs([self::TARGET_CLASS, null, $this->persistenceManager])
+            ->onlyMethods(['isCli'])
+            ->getMock();
+        $subject->method('isCli')->willReturn($isCli);
+
+        return $subject;
+    }
+
+    protected function createTaskResult(string ...$buffers): TaskResult
+    {
+        $elements = [];
+        foreach ($buffers as $buffer) {
+            $elements[] = $this->createDataStreamWithSampleBuffer($buffer);
+        }
+        $taskResult = new TaskResult();
+        $taskResult->setElements($elements);
+
+        return $taskResult;
+    }
+
+    /**
+     * @param DataTargetXMLStream $subject
+     */
+    protected function persistTaskResult($subject, TaskResult $taskResult, array $configuration): void
+    {
+        foreach ($taskResult as $streamObject) {
+            $subject->persist($streamObject, $configuration);
+        }
+        $subject->persistAll($taskResult, $configuration);
+    }
+
+    /**
+     * Returns the content of the temporary file of the result and deletes the file
+     */
+    protected function readTemporaryFileOfResult(TaskResult $taskResult): string
+    {
+        $fileInfo = $taskResult->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        $path = $fileInfo->getPathname();
+        try {
+            self::assertNotNull((new TemporaryFileDirectory())->resolveFile($path));
+            return (string)file_get_contents($path);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function webRequestConfigurationDataProvider(): array
+    {
+        return [
+            'no output option' => [[]],
+            'output direct' => [['output' => 'direct']],
+            'output file' => [['output' => 'file']],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider webRequestConfigurationDataProvider
+     */
+    public function persistAllWritesTemporaryFileInWebRequest(array $configuration): void
+    {
+        $subject = $this->createSubjectForRequest(false);
+        $taskResult = $this->createTaskResult('<a>b</a>', '<a><![CDATA[foo]]]]><![CDATA[><b>x</b>]]></a>');
+        $this->expectOutputString('');
+
+        $this->persistTaskResult($subject, $taskResult, $configuration);
+
+        self::assertSame(
+            '<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a><a><![CDATA[foo]]]]><![CDATA[><b>x</b>]]></a></rows>',
+            $this->readTemporaryFileOfResult($taskResult)
+        );
+    }
+
+    /**
+     * @test
+     */
+    public function persistAllWritesDocumentToOutputOnCommandLine(): void
+    {
+        $subject = $this->createSubjectForRequest(true);
+        $taskResult = $this->createTaskResult('<a>b</a>', '<a>c</a>');
+        $this->expectOutputString('<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a><a>c</a></rows>');
+
+        $this->persistTaskResult($subject, $taskResult, []);
+
+        self::assertNull($taskResult->getInfo());
+    }
+
+    /**
+     * @test
+     */
+    public function persistAllWritesFileWithOutputFileOnCommandLine(): void
+    {
+        $subject = $this->createSubjectForRequest(true);
+        $taskResult = $this->createTaskResult('<a>b</a>');
+        $this->expectOutputString('');
+
+        $this->persistTaskResult($subject, $taskResult, ['output' => 'file']);
+
+        self::assertSame(
+            '<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a></rows>',
+            $this->readTemporaryFileOfResult($taskResult)
+        );
     }
 }

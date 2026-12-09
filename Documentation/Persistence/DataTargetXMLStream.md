@@ -9,7 +9,7 @@ file.
 
 | option                    | type    | description |
 | --------------------------| ------- | ----------- |
-| config.output             | string  | `file` writes a file, otherwise the XML is written to the output |
+| config.output             | string  | `file` writes a temporary file, otherwise the XML is written to the output on the command line and into a temporary file in web requests, see below |
 | config.flush              | bool    | flush the output after each record |
 | config.header             | string  | XML declaration (default: `<?xml version="1.0" encoding="UTF-8"?>`) |
 | config.rootNodeName       | string  | name of the root element (default: `rows`) |
@@ -17,9 +17,22 @@ file.
 | config.template           | string  | path of a template file; the records replace the placeholder `{{CONTENT}}`, see below |
 | config.templateReplace    | array   | values for other placeholders `{{name}}` of the template; `NOW` is replaced by the current date |
 
+### Output
+
+Without `output = file`:
+- On the command line (console commands, scheduler via cron), the XML is
+  written to the standard output.
+- In a web request (e.g. the backend module, or a task started in the
+  scheduler module), the XML is written into a temporary file as with
+  `output = file`. It is not written into the response. Use the finishers
+  `WriteFile` or `DownloadFileStream` to store or download it.
+
+Earlier versions wrote the XML into the response of a web request, in front
+of the HTML of the backend module.
+
 ### Temporary files
 
-With `output = file`, the XML is written into a
+With `output = file` (and in web requests), the XML is written into a
 temporary file in `transient/t3import_export/` of the var directory. The file
 name is random. In Composer installations the var directory (`var/`) is
 outside of the public directory. In other installations it is

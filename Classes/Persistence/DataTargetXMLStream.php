@@ -4,13 +4,20 @@ namespace CPSIT\T3importExport\Persistence;
 
 use CPSIT\T3importExport\Exception\InvalidArgumentException;
 use CPSIT\T3importExport\Resource\FileSourceGuard;
-use CPSIT\T3importExport\ConfigurableInterface;
-use CPSIT\T3importExport\ObjectManagerTrait;
-use FluidTYPO3\Flux\Form\Field\DateTime;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use XMLWriter;
 
+/**
+ * Writes the records into one XML document.
+ *
+ * With `output = file`, the document is written into a temporary file (see
+ * `DataTargetFileStream`). Otherwise it is written to the output on the
+ * command line. In a web request (e.g. the backend module or a task started
+ * in the scheduler module), it is written into a temporary file as with
+ * `output = file`, so that it is not part of the HTML response.
+ */
 class DataTargetXMLStream extends DataTargetFileStream
 {
     const DEFAULT_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -60,6 +67,16 @@ class DataTargetXMLStream extends DataTargetFileStream
     }
 
     /**
+     * Tells whether the request is a command line request (hook for tests)
+     *
+     * @return bool
+     */
+    protected function isCli()
+    {
+        return Environment::isCli();
+    }
+
+    /**
      * @param $buffer
      * @throws FileOperationErrorException
      */
@@ -79,14 +96,16 @@ class DataTargetXMLStream extends DataTargetFileStream
     protected function initFileIfNotExist($configuration)
     {
         if (!isset($this->writer)) {
-            $this->writer = new XMLWriter();
-
-            if (isset($configuration['output']) && $configuration['output'] === 'file') {
+            // In a web request, the document is never written to the output
+            // (it would be part of the HTML response): a temporary file is used
+            // as with output = file.
+            if ((isset($configuration['output']) && $configuration['output'] === 'file') || !$this->isCli()) {
                 $this->tempFile = $this->createAnonymTempFile();
             } else {
                 $this->tempFile = 'php://output';
             }
 
+            $this->writer = new XMLWriter();
             $this->writer->openUri($this->tempFile);
 
             if ($this->existTemplate($configuration)) {
