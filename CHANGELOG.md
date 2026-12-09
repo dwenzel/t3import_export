@@ -119,6 +119,18 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   is always created. Off by default; recommended for imports which only
   create objects, see
   [ArrayToDomainObject](Documentation/Components/Converters/ArrayToDomainObject.md#recommended-options)
+* New options of the PostProcessor `GenerateFileReference`: `allowedStorages`
+  (file references are only created for files in the listed storages; other
+  files are skipped with a notice, 1795400341, an existing reference is kept)
+  and `ignoreIdentity` (the uid of the record which gets the reference is not
+  taken from `identityField` of the record; for arrays, no reference record
+  is created then). Invalid values, also an option without value, make the
+  configuration invalid (1795400342, 1795400343). The option `ignoreIdentity` of `DataTargetDB` does
+  not change this component. For array records without identity, the
+  component returns `false` instead of failing with a type error. Off by
+  default; recommended
+  for records from sources which are not under your control, see
+  [GenerateFileReference](Documentation/Components/PostProcessors/GenerateFileReferenc.md#recommended-options)
 
 ## 3.3.2 - 2026-11-30
 
