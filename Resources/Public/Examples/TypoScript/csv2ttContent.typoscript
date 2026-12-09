@@ -5,12 +5,15 @@ module.tx_t3importexport.settings.import.tasks.csv2ttContent {
   label = CSV to tt_content
   description (
   Configuration example for an import task. This task uses a CSV file as data source and imports into the table tt_content.<br />
-  In order to validate the import please adapt the target page id in TypoScript to an existing value.
+  In order to validate the import please adapt the target page id in TypoScript to an existing value
+  and copy the file Resources/Public/Examples/CSV/csv2ttContent.csv of the extension to fileadmin/import/csv2ttContent.csv.
   )
   source {
     class = CPSIT\T3importExport\Persistence\DataSourceCSV
     config {
-      file = EXT:t3import_export/Resources/Public/Examples/CSV/csv2ttContent.csv
+      # files are read only from the directories in fileSourceDirectories
+      # (default: fileadmin/ and var/import/)
+      file = fileadmin/import/csv2ttContent.csv
     }
   }
 
@@ -28,6 +31,9 @@ module.tx_t3importexport.settings.import.tasks.csv2ttContent {
     class = CPSIT\T3importExport\Persistence\DataTargetDB
     config {
       table = tt_content
+      # write only these fields and always insert new records
+      allowedFields = pid,CType,header,subheader,bodytext
+      ignoreIdentity = 1
     }
   }
 }

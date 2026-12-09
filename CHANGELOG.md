@@ -22,6 +22,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `isConfigurationValid()`, and `ClearCache` and `GenerateUploadFile` failed
   when they ran
   ([#254](https://github.com/dwenzel/t3import_export/issues/254))
+* The example `csv2ttContent` (YAML and TypoScript) reads its CSV file from
+  `fileadmin/import/csv2ttContent.csv`, which is allowed by the default
+  `fileSourceDirectories`; copy `Resources/Public/Examples/CSV/csv2ttContent.csv`
+  there. The example uses the options `allowedFields` and `ignoreIdentity` of
+  `DataTargetDB`
 
 ### Security
 
