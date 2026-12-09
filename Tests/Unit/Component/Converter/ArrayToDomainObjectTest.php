@@ -173,6 +173,49 @@ class ArrayToDomainObjectTest extends TestCase
     }
 
     #[Test]
+    public function convertPassesIdentityByDefault(): void
+    {
+        $record = ['__identity' => 5, 'title' => 'foo'];
+        $this->subject->setPropertyMappingConfiguration($this->createMock(PropertyMappingConfiguration::class));
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with(['__identity' => 5, 'title' => 'foo'], 'FooClassName', self::anything());
+
+        $this->subject->convert($record, ['targetClass' => 'FooClassName']);
+    }
+
+    #[Test]
+    public function convertRemovesIdentityIfIdentityIsIgnored(): void
+    {
+        $record = [
+            '__identity' => 5,
+            'title' => 'foo',
+            'category' => ['__identity' => 3],
+        ];
+        $this->subject->setPropertyMappingConfiguration($this->createMock(PropertyMappingConfiguration::class));
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with(['title' => 'foo', 'category' => ['__identity' => 3]], 'FooClassName', self::anything());
+
+        $this->subject->convert($record, ['targetClass' => 'FooClassName', 'ignoreIdentity' => true]);
+
+        // the record itself is not changed (e.g. for post processors)
+        self::assertSame(5, $record['__identity']);
+    }
+
+    #[Test]
+    public function convertDoesNotPassIgnoreIdentityToMappingConfiguration(): void
+    {
+        $this->propertyMappingConfigurationBuilder->expects($this->once())
+            ->method('build')
+            ->with(['allowProperties' => 'title'])
+            ->willReturn($this->createMock(PropertyMappingConfiguration::class));
+
+        $record = ['title' => 'foo'];
+        $this->subject->convert($record, ['targetClass' => 'FooClassName', 'allowProperties' => 'title', 'ignoreIdentity' => true]);
+    }
+
+    #[Test]
     public function isConfigurationValidValidatesTargetClassAndMappingConfiguration(): void
     {
         $config = ['foo'];

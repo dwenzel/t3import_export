@@ -44,6 +44,8 @@ use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
  */
 class ArrayToDomainObject extends AbstractConverter implements ConverterInterface
 {
+    public const IDENTITY_FIELD = '__identity';
+
     /**
      * @var PropertyMapper
      */
@@ -82,14 +84,23 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
 
     /**
      * Converts the record
+     *
+     * With the option `ignoreIdentity`, the key `__identity` of the record is
+     * not passed to the property mapper: a new object is created, no existing
+     * object is loaded and changed. Keys `__identity` of nested properties
+     * are passed on.
      */
     public function convert(array &$record, array $configuration): mixed
     {
         $mappingConfiguration = $configuration;
-        unset($mappingConfiguration['targetClass']);
+        unset($mappingConfiguration['targetClass'], $mappingConfiguration['ignoreIdentity']);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
+        $source = $record;
+        if (!empty($configuration['ignoreIdentity'])) {
+            unset($source[self::IDENTITY_FIELD]);
+        }
         return $this->propertyMapper->convert(
-            $record,
+            $source,
             $configuration['targetClass'],
             $mappingConfiguration
         );

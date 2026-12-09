@@ -114,6 +114,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   for records from sources which are not under your control, see
   [DataTargetDB](Documentation/Persistence/DataTargetDB.md#recommended-options).
   Messages of the target are added to the task result
+* New option `ignoreIdentity` of the converter `ArrayToDomainObject`: the key
+  `__identity` of a record is not passed to the property mapper, a new object
+  is always created. Off by default; recommended for imports which only
+  create objects, see
+  [ArrayToDomainObject](Documentation/Components/Converters/ArrayToDomainObject.md#recommended-options)
 
 ## 3.3.2 - 2026-11-30
 
