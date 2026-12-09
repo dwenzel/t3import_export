@@ -105,6 +105,15 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   constant `DataTargetFileStream::TEMP_DIRECTORY` is deprecated and not used
   anymore. `DataTargetFileStream` sets the file as info of the task result
   only if the file exists
+* New options of `DataTargetDB`: `allowedFields` (comma separated list or
+  array of the fields which are written; other fields of a record are not
+  written, a notice at the end of the task names them, 1795400331) and
+  `ignoreIdentity` (records are always inserted, the key `__identity` is
+  ignored; notice 1795400332). Invalid values, also an option without value,
+  make the configuration invalid. Both are off by default; they are recommended
+  for records from sources which are not under your control, see
+  [DataTargetDB](Documentation/Persistence/DataTargetDB.md#recommended-options).
+  Messages of the target are added to the task result
 
 ## 3.3.2 - 2026-11-30
 

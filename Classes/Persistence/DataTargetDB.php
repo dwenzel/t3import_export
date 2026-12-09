@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace CPSIT\T3importExport\Persistence;
 
 use CPSIT\ImportExportCore\ConfigurableTrait;
+use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\PersistenceException;
+use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Component\AbstractComponent;
 use CPSIT\T3importExport\DatabaseTrait;
@@ -48,6 +50,45 @@ class DataTargetDB extends AbstractComponent implements DataTargetInterface
     final public const string FIELD_IF_EMPTY = 'ifEmpty';
     final public const string FIELD_IF_NOT_EMPTY = 'ifNotEmpty';
     final public const string FIELD_UNSET_KEYS = 'unsetKeys';
+    public const FIELD_ALLOWED_FIELDS = 'allowedFields';
+    public const FIELD_IGNORE_IDENTITY = 'ignoreIdentity';
+    public const NOTICE_FIELDS_NOT_ALLOWED = 1795400331;
+    public const NOTICE_IDENTITY_IGNORED = 1795400332;
+
+    /**
+     * Notices by id: <id> => ['title', 'message']
+     */
+    private const NOTICES = [
+        self::NOTICE_FIELDS_NOT_ALLOWED => [
+            'Fields not written',
+            'The fields %1$s of %2$s records are not listed in allowedFields and were not written into the table %3$s.',
+        ],
+        self::NOTICE_IDENTITY_IGNORED => [
+            'Identity ignored',
+            'The field __identity of %1$s records was ignored (ignoreIdentity), the records were inserted into the table %2$s.',
+        ],
+    ];
+
+    /**
+     * Fields which were not written, by table (reported in persistAll())
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $droppedFields = [];
+
+    /**
+     * Number of records with fields which were not written, by table
+     *
+     * @var array<string, int>
+     */
+    private array $recordsWithDroppedFields = [];
+
+    /**
+     * Number of records whose __identity was ignored, by table
+     *
+     * @var array<string, int>
+     */
+    private array $recordsWithIgnoredIdentity = [];
 
     /**
      * Tells if the configuration is valid
@@ -60,6 +101,19 @@ class DataTargetDB extends AbstractComponent implements DataTargetInterface
 
         if (isset($configuration[self::FIELD_UNSET_KEYS])
             && !is_string($configuration[self::FIELD_UNSET_KEYS])) {
+            return false;
+        }
+
+        // a present but empty (or null) list is invalid, it must not allow all fields
+        if (array_key_exists(self::FIELD_ALLOWED_FIELDS, $configuration)
+            && $this->getAllowedFields($configuration) === []
+        ) {
+            return false;
+        }
+
+        if (isset($configuration[self::FIELD_IGNORE_IDENTITY])
+            && !is_scalar($configuration[self::FIELD_IGNORE_IDENTITY])
+        ) {
             return false;
         }
 
@@ -104,6 +158,9 @@ class DataTargetDB extends AbstractComponent implements DataTargetInterface
      * If $configuration contains a key 'unsetKeys' it
      * will be handled as comma separated list of keys.
      * Any of those keys will be unset before persisting.
+     * With 'allowedFields' (comma separated list or array), only these
+     * fields are written; with 'ignoreIdentity', the key '__identity' is
+     * removed and the record is always inserted.
      *
      * @param array|DomainObjectInterface $object
      * @return bool
@@ -137,6 +194,8 @@ class DataTargetDB extends AbstractComponent implements DataTargetInterface
                 }
             }
         }
+
+        $object = $this->filterFields($object, $configuration);
 
         if (!empty($object[self::DEFAULT_IDENTITY_FIELD])) {
             $data = $object;
@@ -193,12 +252,113 @@ class DataTargetDB extends AbstractComponent implements DataTargetInterface
     }
 
     /**
-     * Dummy method
-     * Currently doesn't do anything
+     * Reports fields which were not written (allowedFields) and ignored
+     * identities (ignoreIdentity)
      *
      * @param null $result
      */
-    public function persistAll($result = null, ?array $configuration = null) {}
+    public function persistAll($result = null, ?array $configuration = null)
+    {
+        $this->reportFilteredFields($result);
+    }
+
+    /**
+     * Removes the fields which are not in `allowedFields` and, with
+     * `ignoreIdentity`, the key `__identity`. The key `__identity` is kept
+     * without `ignoreIdentity`. Removed fields are reported in persistAll().
+     */
+    private function filterFields(array $record, array $configuration): array
+    {
+        $tableName = (string)$configuration[self::FIELD_TABLE];
+        if (!empty($configuration[self::FIELD_IGNORE_IDENTITY]) && array_key_exists(self::DEFAULT_IDENTITY_FIELD, $record)) {
+            unset($record[self::DEFAULT_IDENTITY_FIELD]);
+            $this->recordsWithIgnoredIdentity[$tableName] = ($this->recordsWithIgnoredIdentity[$tableName] ?? 0) + 1;
+        }
+
+        if (!array_key_exists(self::FIELD_ALLOWED_FIELDS, $configuration)) {
+            return $record;
+        }
+        // an invalid list allows no field
+        $allowedFields = $this->getAllowedFields($configuration);
+        // __identity is no field of the table, see ignoreIdentity
+        $allowedFields[] = self::DEFAULT_IDENTITY_FIELD;
+        $dropped = false;
+        foreach (array_keys($record) as $field) {
+            if (!in_array((string)$field, $allowedFields, true)) {
+                unset($record[$field]);
+                $this->droppedFields[$tableName][(string)$field] = true;
+                $dropped = true;
+            }
+        }
+        if ($dropped) {
+            $this->recordsWithDroppedFields[$tableName] = ($this->recordsWithDroppedFields[$tableName] ?? 0) + 1;
+        }
+
+        return $record;
+    }
+
+    /**
+     * Fields of the option `allowedFields`: a comma separated list or an
+     * array of field names
+     *
+     * @return list<string> empty if the value is invalid
+     */
+    private function getAllowedFields(array $configuration): array
+    {
+        $allowedFields = $configuration[self::FIELD_ALLOWED_FIELDS] ?? null;
+        if (is_string($allowedFields)) {
+            return GeneralUtility::trimExplode(',', $allowedFields, true);
+        }
+        if (!is_array($allowedFields)) {
+            return [];
+        }
+        $fields = [];
+        foreach ($allowedFields as $field) {
+            if (!is_string($field) || trim($field) === '') {
+                return [];
+            }
+            $fields[] = trim($field);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Adds notices about the fields which were not written and the ignored
+     * identities to the task result, once for each table
+     */
+    private function reportFilteredFields(mixed $result): void
+    {
+        $messages = [];
+        foreach ($this->droppedFields as $tableName => $fields) {
+            $messages[] = $this->createNotice(
+                self::NOTICE_FIELDS_NOT_ALLOWED,
+                [implode(', ', array_keys($fields)), (string)($this->recordsWithDroppedFields[$tableName] ?? 0), (string)$tableName]
+            );
+        }
+        foreach ($this->recordsWithIgnoredIdentity as $tableName => $count) {
+            $messages[] = $this->createNotice(self::NOTICE_IDENTITY_IGNORED, [(string)$count, (string)$tableName]);
+        }
+        $this->droppedFields = [];
+        $this->recordsWithDroppedFields = [];
+        $this->recordsWithIgnoredIdentity = [];
+        if ($messages !== [] && $result instanceof TaskResult) {
+            $result->addMessages($messages);
+        }
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    private function createNotice(int $id, array $arguments): Message
+    {
+        return new Message(
+            sprintf(self::NOTICES[$id][1], ...$arguments) . PHP_EOL . 'Message ID ' . $id . ' in component ' . static::class,
+            self::NOTICES[$id][0],
+            Message::SEVERITY_NOTICE,
+            $id
+        );
+    }
 
     /**
      * Tells if the record should be skipped, i.e. not be persisted
