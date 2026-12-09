@@ -55,6 +55,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#template)
 * `DataSourceXML` parses its XML without network access and without loading
   external entities or DTDs, independent of the defaults of libxml
+* Expressions (`disable.expression`) get a read-only view of the task result
+  as `result`: only `result.hasMessageWithId(id)` can be called, other
+  methods of the task result are not available
 * The finisher `DownloadFileStream` sends only files written by
   `DataTargetFileStream` or `DataTargetXMLStream`: the info of the task result
   must be the file object of the target and the real path of the file must be

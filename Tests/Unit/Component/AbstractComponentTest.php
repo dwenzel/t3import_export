@@ -203,6 +203,37 @@ class AbstractComponentTest extends TestCase
     }
 
     #[Test]
+    public function isDisabledPassesReadOnlyViewOfResultToExpression(): void
+    {
+        $this->subject->injectExpressionEvaluator(new ExpressionEvaluator());
+        $result = new TaskResult();
+        $result->setInfo('info');
+
+        try {
+            $this->subject->isDisabled(
+                ['disable' => ['expression' => 'result.setInfo("other.txt")']],
+                [],
+                $result
+            );
+            self::fail('The expression must not change the result.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('Unable to call method', $exception->getMessage());
+        }
+
+        self::assertSame('info', $result->getInfo());
+    }
+
+    #[Test]
+    public function isDisabledPassesNullResultToExpression(): void
+    {
+        $this->subject->injectExpressionEvaluator(new ExpressionEvaluator());
+
+        self::assertTrue(
+            $this->subject->isDisabled(['disable' => ['expression' => 'result == null']])
+        );
+    }
+
+    #[Test]
     #[IgnoreDeprecations]
     public function isDisabledTriggersDeprecationForContentObject(): void
     {

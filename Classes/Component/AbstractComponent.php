@@ -9,6 +9,7 @@ use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\RenderContentInterface;
 use CPSIT\T3importExport\Expression\ExpressionEvaluatorTrait;
+use CPSIT\T3importExport\Expression\ResultView;
 use CPSIT\T3importExport\RenderContentTrait;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -47,7 +48,8 @@ abstract class AbstractComponent implements ConfigurableInterface, RenderContent
      * `disable` may be
      * - `1` or `true`
      * - an array with `if.result.hasMessage` (comma separated message ids)
-     * - an array with `expression`: evaluated with the variables `record` and `result`
+     * - an array with `expression`: evaluated with the variables `record` and
+     *   `result` (a read-only `ResultView` of the task result or null)
      * - a content object (deprecated, see #75)
      *
      * @throws ContentRenderingException
@@ -79,7 +81,10 @@ abstract class AbstractComponent implements ConfigurableInterface, RenderContent
             if (isset($disable['expression'])) {
                 return $this->getExpressionEvaluator()->isTrue(
                     (string)$disable['expression'],
-                    ['record' => $record, 'result' => $result]
+                    [
+                        'record' => $record,
+                        'result' => $result instanceof TaskResult ? new ResultView($result) : null,
+                    ]
                 );
             }
 

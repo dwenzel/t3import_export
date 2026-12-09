@@ -65,7 +65,9 @@ The component is disabled if the result is true. Variables:
 
 * `record`: the current record (array). Use `??` for fields that may be
   missing: `(record['hidden'] ?? 0) == 1`
-* `result`: the task result or `null`, e.g. `result != null and result.hasMessageWithId(12345)`
+* `result`: a read-only view of the task result or `null`, e.g.
+  `result != null and result.hasMessageWithId(12345)`. The view offers only
+  `hasMessageWithId(id)`; other methods of the task result cannot be called.
 
 An invalid expression throws an `InvalidConfigurationException`.
 
