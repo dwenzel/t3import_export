@@ -55,6 +55,9 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#template)
 * `DataSourceXML` parses its XML without network access and without loading
   external entities or DTDs, independent of the defaults of libxml
+* `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
+  section (`@cdata`) into two sections (`]]]]><![CDATA[>`), so that a value
+  stays inside its CDATA section
 
 ## 3.3.2 - 2026-11-30
 
