@@ -89,11 +89,17 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     public function convert(array &$record, array $configuration): mixed
     {
         $mappingConfiguration = $configuration;
-        unset($mappingConfiguration['targetClass']);
-        $this->deprecateChildAtMaxItems($record, $mappingConfiguration);
+        unset($mappingConfiguration['targetClass'], $mappingConfiguration['ignoreIdentity']);
+        $source = $record;
+        if (!empty($configuration['ignoreIdentity'])) {
+            // option ignoreIdentity: a new object is created; `__identity` of
+            // related objects is kept
+            unset($source['__identity']);
+        }
+        $this->deprecateChildAtMaxItems($source, $mappingConfiguration);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
         return $this->propertyMapper->convert(
-            $record,
+            $source,
             $configuration['targetClass'],
             $mappingConfiguration
         );
@@ -201,6 +207,10 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     #[\Override]
     public function isConfigurationValid(array $configuration): bool
     {
+        if (isset($configuration['ignoreIdentity']) && !\is_scalar($configuration['ignoreIdentity'])) {
+            return false;
+        }
+
         return
             $this->targetClassConfigurationValidator->isValid($configuration)
             && $this->mappingConfigurationValidator->isValid($configuration)

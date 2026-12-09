@@ -175,6 +175,56 @@ class ArrayToDomainObjectTest extends TestCase
     }
 
     #[Test]
+    public function convertIgnoresIdentityWithOptionIgnoreIdentity(): void
+    {
+        $record = ['__identity' => 5, 'title' => 'new', 'category' => ['__identity' => 2]];
+        $expectedObject = $this->createStub(DomainObjectInterface::class);
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with(
+                ['title' => 'new', 'category' => ['__identity' => 2]],
+                'FooClassName',
+                // the option is not a mapping option: default configuration
+                self::isInstanceOf(PropertyMappingConfiguration::class)
+            )
+            ->willReturn($expectedObject);
+
+        $this->assertSame(
+            $expectedObject,
+            $this->subject->convert($record, ['targetClass' => 'FooClassName', 'ignoreIdentity' => true])
+        );
+        // the record itself is not changed
+        $this->assertSame(5, $record['__identity']);
+        $this->assertEquals(
+            $this->subject->getMappingConfiguration(),
+            (new ArrayToDomainObject($this->propertyMapper))->getMappingConfiguration()
+        );
+    }
+
+    #[Test]
+    public function convertUsesIdentityWithoutOptionIgnoreIdentity(): void
+    {
+        $record = ['__identity' => 5, 'title' => 'updated'];
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with($record, 'FooClassName', self::isInstanceOf(PropertyMappingConfiguration::class))
+            ->willReturn($this->createStub(DomainObjectInterface::class));
+
+        $this->subject->convert($record, ['targetClass' => 'FooClassName', 'ignoreIdentity' => false]);
+    }
+
+    #[Test]
+    public function isConfigurationValidReturnsFalseIfIgnoreIdentityIsNotScalar(): void
+    {
+        $this->targetClassConfigurationValidator->method('isValid')->willReturn(true);
+        $this->mappingConfigurationValidator->method('isValid')->willReturn(true);
+
+        $this->assertFalse($this->subject->isConfigurationValid(['targetClass' => 'FooClassName', 'ignoreIdentity' => ['1']]));
+        $this->assertTrue($this->subject->isConfigurationValid(['targetClass' => 'FooClassName', 'ignoreIdentity' => 1]));
+        $this->assertTrue($this->subject->isConfigurationValid(['targetClass' => 'FooClassName', 'ignoreIdentity' => true]));
+    }
+
+    #[Test]
     public function isConfigurationValidValidatesTargetClassAndMappingConfiguration(): void
     {
         $config = ['foo'];

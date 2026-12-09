@@ -22,6 +22,10 @@ object class. Non scalar values are mapped recursively.
 - If a record has a key *\__identity*, the property will try and find an object
   by this id (usually the field *uid*). If found the object is updated. If
   *\__identity* is not set or no object can be found, a new object is created.
+  With ``ignoreIdentity: true``, *\__identity* of the record is ignored and a new
+  object is created; recommended if the records come from external data and
+  should not update existing objects. *\__identity* of related objects is used
+  in both cases; restrict the mapped properties with ``allowProperties``.
 - There are some properties which **can not** be set via PropertyMapper e.g.
   *uid*, *\_localized_uid*, *\_language_uid*, *\_versioned_uid*. They must be
   handled separatly e.g by a finisher.
@@ -118,6 +122,12 @@ Options
         - string
         - yes
         - fully qualified class name. A repository with matching name must exist
+
+    *   - config.ignoreIdentity
+        - boolean
+        - no
+        - If true, *\__identity* of the record is ignored and a new object is
+          created. Default: false
 
     *   - config.allowProperties
         - string
