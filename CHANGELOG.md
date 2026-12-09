@@ -17,6 +17,11 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
   section (`@cdata`), so that a value is always written as text of its
   element
+* `DataTargetXMLStream` without `output: file` writes the XML outside of the
+  command line, e.g. in the backend modules or in the scheduler module, into a
+  temporary file as with `output: file`; the XML is no longer written into the
+  response. Add the finisher `DownloadFileStream` for a download. On the
+  command line, the XML is written to the standard output as before
 * `DownloadFileStream` sends only temporary files of the export
   (`transient/t3import_export/` of the var directory, new class
   `Resource\TemporaryFileDirectory`) and deletes them after sending, also if

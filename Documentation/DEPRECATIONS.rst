@@ -41,6 +41,20 @@ file as result info for ``DownloadFileStream`` must write the file into
 ``CPSIT\T3importExport\Resource\TemporaryFileDirectory``); the file is deleted
 after the download.
 
+..  _deprecations-xml-stream-output-outside-of-the-command-line:
+
+Output of ``DataTargetXMLStream`` outside of the command line
+-------------------------------------------------------------
+
+Without ``output: file``, ``DataTargetXMLStream`` writes the XML outside of the
+command line (backend modules, scheduler module) into a temporary file, as with
+``output: file``, and no longer into the response. On the command line, the XML
+is written to the standard output as before.
+
+Migration: add the finisher ``DownloadFileStream`` (``finisher.download-file@1``)
+as last finisher to send the file to the browser, see
+:ref:`DownloadFileStream <components-finishers-downloadfilestream>`.
+
 Changed in 4.6
 ==============
 

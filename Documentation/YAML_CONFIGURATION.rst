@@ -249,6 +249,12 @@ The records must be converted to XML first, e.g. with the converter
 ``ArrayToXMLStream``. The finisher ``WriteFile`` stores the temporary file in a
 storage, ``DownloadFileStream`` sends it to the browser.
 
+Without ``output: "file"``, the XML is written to the standard output on the
+command line. Outside of the command line, e.g. in the backend modules or when a
+task is run from the scheduler module, the XML is written into a temporary file
+as with ``output: "file"``, and nothing is written into the response. Add the
+finisher ``DownloadFileStream`` to send the file to the browser.
+
 Component Configuration Examples
 ================================
 

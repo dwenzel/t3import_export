@@ -449,4 +449,55 @@ class DataTargetXMLStreamTest extends TestCase
 
         $this->persistToFile(['template' => 'typo3temp/var/tests/template.xml'], ['<a>1</a>']);
     }
+
+    /**
+     * A target that runs outside of the command line
+     */
+    protected function createWebSubject(): DataTargetXMLStream
+    {
+        return new class (null, $this->persistenceManager) extends DataTargetXMLStream {
+            protected function isCommandLine(): bool
+            {
+                return false;
+            }
+        };
+    }
+
+    /**
+     * Outside of the command line, e.g. in the backend modules or the
+     * scheduler module, the XML is not written into the response
+     */
+    #[Test]
+    public function outsideOfTheCommandLineTheXmlIsWrittenIntoATemporaryFile(): void
+    {
+        $subject = $this->createWebSubject();
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$this->createDataStreamWithSampleBuffer('<a>b</a>')]);
+
+        foreach ($taskResult as $streamObject) {
+            $subject->persist($streamObject, []);
+        }
+        $subject->persistAll($taskResult, []);
+
+        $this->expectOutputString('');
+        $fileInfo = $taskResult->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        self::assertStringStartsWith(Environment::getVarPath() . '/transient/t3import_export/', $fileInfo->getPathname());
+        self::assertSame('<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a></rows>', (string)file_get_contents($fileInfo->getPathname()));
+        unlink($fileInfo->getPathname());
+    }
+
+    #[Test]
+    public function onTheCommandLineTheXmlIsWrittenToTheOutput(): void
+    {
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$this->createDataStreamWithSampleBuffer('<a>b</a>')]);
+
+        foreach ($taskResult as $streamObject) {
+            $this->subject->persist($streamObject, []);
+        }
+        $this->subject->persistAll($taskResult, []);
+
+        $this->expectOutputString('<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a></rows>');
+    }
 }
