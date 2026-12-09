@@ -13,6 +13,7 @@ use CPSIT\T3importExport\Persistence\DataTargetXMLStream;
 use PHPUnit\Framework\Attributes\CoversClass;
 use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
 use CPSIT\T3importExport\Resource\FileSourceGuard;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use TYPO3\CMS\Core\Core\Environment;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -46,7 +47,7 @@ class TestableDataTargetXMLStream extends DataTargetXMLStream
     {
         if ($this->testFileUtility !== null) {
             // Use injected file utility for testing
-            $absPath = GeneralUtility::getFileAbsFileName(static::TEMP_DIRECTORY);
+            $absPath = (new TemporaryFileDirectory())->create();
             if (!file_exists($absPath)) {
                 @mkdir($absPath, 0777, true);
             }
@@ -82,6 +83,18 @@ class TestableDataTargetXMLStream extends DataTargetXMLStream
             // @phpstan-ignore unset.possiblyHookedProperty
             unset($this->writer);
         }
+    }
+}
+
+/**
+ * DataTargetXMLStream outside of the command line
+ */
+class WebRequestDataTargetXMLStream extends DataTargetXMLStream
+{
+    #[\Override]
+    protected function isCli(): bool
+    {
+        return false;
     }
 }
 
@@ -471,5 +484,46 @@ class DataTargetXMLStreamTest extends TestCase
         $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
 
         $this->persistToFile(['template' => 'typo3temp/var/tests/templates/link.xml'], ['<a>1</a>']);
+    }
+
+    #[Test]
+    public function persistWritesTemporaryFileOutsideOfCli(): void
+    {
+        $subject = new WebRequestDataTargetXMLStream(null, $this->persistenceManager);
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$this->createDataStreamWithSampleBuffer('<a>1</a>')]);
+
+        foreach ($taskResult as $streamObject) {
+            $subject->persist($streamObject, ['flush' => true]);
+        }
+        $subject->persistAll($taskResult, ['flush' => true]);
+
+        $fileInfo = $taskResult->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        self::assertSame((new TemporaryFileDirectory())->getPath(), \dirname($fileInfo->getPathname()) . '/');
+        self::assertSame('<?xml version="1.0" encoding="UTF-8"?><rows><a>1</a></rows>', file_get_contents($fileInfo->getPathname()));
+        unlink($fileInfo->getPathname());
+        // nothing is written into the response
+        $this->expectOutputString('');
+    }
+
+    #[Test]
+    public function persistWritesFileWithOutputFileOutsideOfCli(): void
+    {
+        $subject = new WebRequestDataTargetXMLStream(null, $this->persistenceManager);
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$this->createDataStreamWithSampleBuffer('<a>1</a>')]);
+        $configuration = ['flush' => true, 'output' => 'file'];
+
+        foreach ($taskResult as $streamObject) {
+            $subject->persist($streamObject, $configuration);
+        }
+        $subject->persistAll($taskResult, $configuration);
+
+        $fileInfo = $taskResult->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        self::assertSame('<?xml version="1.0" encoding="UTF-8"?><rows><a>1</a></rows>', file_get_contents($fileInfo->getPathname()));
+        unlink($fileInfo->getPathname());
+        $this->expectOutputString('');
     }
 }

@@ -9,13 +9,41 @@ file.
 
 | option                    | type    | description |
 | --------------------------| ------- | ----------- |
-| config.output             | string  | `file` writes a file, otherwise the XML is written to the output |
+| config.output             | string  | `file` writes a temporary file; otherwise the XML is written to the standard output on the command line and into the temporary file outside of it, see below |
 | config.flush              | bool    | flush the output after each record |
 | config.header             | string  | XML declaration (default: `<?xml version="1.0" encoding="UTF-8"?>`) |
 | config.rootNodeName       | string  | name of the root element (default: `rows`) |
 | config.rootAttributes     | array   | attributes of the root element |
 | config.template           | string  | path of a template file; the records replace the placeholder `{{CONTENT}}`, see below |
 | config.templateReplace    | array   | values for other placeholders `{{name}}` of the template; `NOW` is replaced by the current date |
+
+### Output
+
+With `output: file`, the XML is written into a temporary file in
+`transient/t3import_export/` of the `var` directory. The file is set as info
+of the task result, e.g. for the finishers `WriteFile` and
+`DownloadFileStream`.
+
+Without `output: file`:
+
+* On the command line, the XML is written to the standard output.
+* Outside of the command line, e.g. in the backend module Export or in a task
+  started in the scheduler module, the XML is written into the temporary file
+  as with `output: file`. Nothing is written into the response. Add the
+  finisher [DownloadFileStream](../Components/Finishers/DownloadFileStream.md)
+  for a download:
+
+```yaml
+target:
+  class: "CPSIT\\T3importExport\\Persistence\\DataTargetXMLStream"
+finishers:
+  download:
+    class: "CPSIT\\T3importExport\\Component\\Finisher\\DownloadFileStream"
+    config:
+      filename: export
+      fileExt: xml
+      type: application/xml
+```
 
 ### Template
 

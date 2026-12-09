@@ -67,6 +67,13 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 * `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
   section (`@cdata`) into two sections (`]]]]><![CDATA[>`), so that a value
   stays inside its CDATA section
+* `DataTargetXMLStream` without `output: file` writes the XML outside of the
+  command line (e.g. in the backend module Export or in a task started in the
+  scheduler module) into its temporary file, as with `output: file`, and sets
+  the file as info of the task result. The XML is no longer written into the
+  response. Add the finisher `DownloadFileStream` for a download. On the
+  command line, the XML is written to the standard output as before, see
+  [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#output)
 * `DataTargetFileStream` and `DataTargetXMLStream` (`output: file`) write
   their temporary files into `transient/t3import_export/` of the `var`
   directory instead of `typo3temp/tx_importexport_/` of the public directory,
