@@ -284,7 +284,7 @@ Der Schreibprozess ist Record basiert und schreibt direkt jeden Record weg sobal
 config
 Ausgabe im TempFile im Verzeichnis var/transient/t3import_export/
 output = file
-Ausgabe direkt in php://output
+Ausgabe direkt in php://output (nur auf der Kommandozeile, sonst TempFile wie bei output = file)
 output = direct 
 Löscht den Steam buffer des jeweiligen DataStream direkt nach den Schreibprozess (Speicher Optimierung)
 flush = true
