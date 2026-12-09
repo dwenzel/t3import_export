@@ -55,7 +55,24 @@ class GenerateFileReference extends AbstractPostProcessor
         1_510_524_677 => ['Missing source field', 'config[\'sourceField\'] must be set'],
         1_510_524_678 => ['Missing target field', 'config[\'targetField\'] must be set'],
         1_510_524_679 => ['Invalid target page', 'Given value %s for config[\'targetPage\'] could not be interpreted as integer'],
+        1_795_400_601 => ['Invalid allowed storages', 'config[\'allowedStorages\'] must be a comma separated list of storage uids, %s given'],
     ];
+
+    public const NOTICE_CODES = [
+        1_795_400_602 => ['File not referenced', 'File %1$s is not in one of the storages %2$s of config[\'allowedStorages\'], no reference was created'],
+    ];
+
+    /**
+     * Option: comma separated list of uids of storages. Only files in these
+     * storages are referenced.
+     */
+    public const ALLOWED_STORAGES = 'allowedStorages';
+
+    /**
+     * Option: do not take the uid of the record which gets the reference
+     * (`uid_foreign`) from the identity field of the record
+     */
+    public const IGNORE_IDENTITY = 'ignoreIdentity';
 
 
     public function __construct(
@@ -96,12 +113,23 @@ class GenerateFileReference extends AbstractPostProcessor
         }
         $fileId = (int)$fileId;
 
-        if ($this->fileIndexRepository->findOneByUid($fileId) === false) {
+        $fileRecord = $this->fileIndexRepository->findOneByUid($fileId);
+        if ($fileRecord === false) {
+            return false;
+        }
+
+        if (!$this->isStorageAllowed($fileRecord, $configuration)) {
+            $this->logNotice(
+                1_795_400_602,
+                [(string)$fileId, implode(',', $this->getAllowedStorages($configuration))]
+            );
             return false;
         }
 
         $foreignUid = null;
-        if (!$isObject && isset($convertedRecord[$identityField])) {
+        if (!empty($configuration[self::IGNORE_IDENTITY])) {
+            // no foreign uid from the record
+        } elseif (!$isObject && isset($convertedRecord[$identityField])) {
             $foreignUid = (int)$convertedRecord[$identityField];
         } elseif ($isObject && isset($convertedRecord->$identityField)) {
             $foreignUid = (int)$convertedRecord->$identityField;
@@ -138,6 +166,10 @@ class GenerateFileReference extends AbstractPostProcessor
 
         if (!is_object($convertedRecord)
         ) {
+            if ($foreignUid === null) {
+                // the reference record needs the uid of the record (uid_foreign)
+                return false;
+            }
             $this->createFileReferenceRecord($configuration, $fileId, $foreignUid);
             $convertedRecord[$targetField] = 1;
         }
@@ -174,7 +206,84 @@ class GenerateFileReference extends AbstractPostProcessor
             return false;
         }
 
+        if (isset($configuration[self::ALLOWED_STORAGES])
+            && $this->parseAllowedStorages($configuration[self::ALLOWED_STORAGES]) === null
+        ) {
+            $allowedStorages = $configuration[self::ALLOWED_STORAGES];
+            $this->logError(
+                1_795_400_601,
+                [is_scalar($allowedStorages) ? (string)$allowedStorages : gettype($allowedStorages)]
+            );
+            return false;
+        }
+
         return true;
+    }
+
+    public function getNoticeCodes(): array
+    {
+        return static::NOTICE_CODES;
+    }
+
+    /**
+     * Tells whether the file is in one of the storages of `allowedStorages`.
+     * Without this option, files of all storages are allowed.
+     *
+     * @param array|mixed $fileRecord record of the file (sys_file)
+     */
+    private function isStorageAllowed($fileRecord, array $configuration): bool
+    {
+        if (!isset($configuration[self::ALLOWED_STORAGES])) {
+            return true;
+        }
+        if (!is_array($fileRecord) || !isset($fileRecord['storage'])) {
+            return false;
+        }
+
+        return in_array((int)$fileRecord['storage'], $this->getAllowedStorages($configuration), true);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function getAllowedStorages(array $configuration): array
+    {
+        return $this->parseAllowedStorages($configuration[self::ALLOWED_STORAGES] ?? null) ?? [];
+    }
+
+    /**
+     * Storage uids of `allowedStorages`: a comma separated string, an integer
+     * or an array of them. All uids must be positive integers.
+     *
+     * @param mixed $allowedStorages
+     * @return list<int>|null null if the value is empty or invalid
+     */
+    private function parseAllowedStorages($allowedStorages): ?array
+    {
+        if (is_int($allowedStorages)) {
+            $values = [$allowedStorages];
+        } elseif (is_string($allowedStorages)) {
+            $values = GeneralUtility::trimExplode(',', $allowedStorages, true);
+        } elseif (is_array($allowedStorages)) {
+            $values = $allowedStorages;
+        } else {
+            return null;
+        }
+        $storages = [];
+        foreach ($values as $value) {
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+            if (!(is_int($value) || is_string($value))
+                || !MathUtility::canBeInterpretedAsInteger($value)
+                || (int)$value < 1
+            ) {
+                return null;
+            }
+            $storages[] = (int)$value;
+        }
+
+        return $storages === [] ? null : $storages;
     }
 
     protected function createFileReferenceRecord(array $configuration, int $fileId, int $foreignUid)

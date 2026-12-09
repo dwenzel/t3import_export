@@ -329,4 +329,203 @@ class GenerateFileReferenceTest extends TestCase
         );
     }
 
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public function invalidAllowedStoragesDataProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'separators only' => [' , '],
+            'not an integer' => ['1,foo'],
+            'zero' => ['0'],
+            'negative integer' => [-1],
+            'float' => [1.5],
+            'boolean' => [true],
+            'empty array' => [[]],
+            'array with zero' => [[1, 0]],
+            'array with string' => [['foo']],
+            'nested array' => [[[1]]],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider invalidAllowedStoragesDataProvider
+     */
+    public function isConfigurationValidReturnsFalseForInvalidAllowedStorages(mixed $allowedStorages): void
+    {
+        $this->subject->expects($this->once())
+            ->method('logError')
+            ->with(1795400601);
+
+        $this->assertFalse(
+            $this->subject->isConfigurationValid(
+                ['sourceField' => 'foo', 'targetField' => 'bar', 'allowedStorages' => $allowedStorages]
+            )
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public function validAllowedStoragesDataProvider(): array
+    {
+        return [
+            'comma separated string' => ['1, 3'],
+            'integer' => [2],
+            'array' => [[1, '3']],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider validAllowedStoragesDataProvider
+     */
+    public function isConfigurationValidReturnsTrueForValidAllowedStorages(mixed $allowedStorages): void
+    {
+        $this->assertTrue(
+            $this->subject->isConfigurationValid(
+                ['sourceField' => 'foo', 'targetField' => 'bar', 'allowedStorages' => $allowedStorages]
+            )
+        );
+    }
+
+    /**
+     * @return array<string, array{array, int, bool}>
+     */
+    public function allowedStoragesDataProvider(): array
+    {
+        return [
+            'no option, any storage' => [[], 7, true],
+            'storage in list' => [['allowedStorages' => '1,7'], 7, true],
+            'storage not in list' => [['allowedStorages' => '1,3'], 7, false],
+            'single storage' => [['allowedStorages' => 1], 1, true],
+            'array, storage in list' => [['allowedStorages' => [1, '7']], 7, true],
+            'array, storage not in list' => [['allowedStorages' => ['1', 3]], 7, false],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider allowedStoragesDataProvider
+     */
+    public function processReferencesOnlyFilesOfAllowedStorages(array $options, int $storage, bool $expected): void
+    {
+        $fileId = 3;
+        $object = (object)['bar' => null];
+        $record = ['foo' => $fileId];
+        $configuration = array_merge(['targetField' => 'bar', 'sourceField' => 'foo'], $options);
+        $this->fileIndexRepository->expects($this->once())
+            ->method('findOneByUid')
+            ->with($fileId)
+            ->willReturn(['uid' => $fileId, 'storage' => $storage]);
+        $mockFileReference = $this->getMockBuilder(FileReference::class)
+            ->disableOriginalConstructor()->getMock();
+        $this->fileReferenceFactory->expects($expected ? $this->once() : $this->never())
+            ->method('createFileReferenceObject')
+            ->willReturn($mockFileReference);
+        $this->subject->expects($expected ? $this->never() : $this->once())
+            ->method('logNotice')
+            ->with(1795400602);
+
+        $this->assertSame($expected, $this->subject->process($configuration, $object, $record));
+        $this->assertSame($expected ? $mockFileReference : null, $object->bar);
+    }
+
+    /**
+     * @test
+     */
+    public function processDoesNotCreateReferenceRecordForFileOfOtherStorage(): void
+    {
+        $record = ['foo' => 3];
+        $convertedRecord = ['foo' => 3, '__identity' => 5];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'allowedStorages' => '1'];
+        $this->fileIndexRepository->method('findOneByUid')
+            ->willReturn(['uid' => 3, 'storage' => 2]);
+
+        $this->assertFalse($this->subject->process($configuration, $convertedRecord, $record));
+        $this->assertArrayNotHasKey('bar', $convertedRecord);
+    }
+
+    public function testGetNoticeCodesReturnsClassConstant(): void
+    {
+        $this->assertSame(
+            GenerateFileReference::NOTICE_CODES,
+            $this->subject->getNoticeCodes()
+        );
+    }
+
+    /**
+     * @return array<string, array{array, int|null}>
+     */
+    public function identityOfObjectDataProvider(): array
+    {
+        return [
+            'default: uid from identity field' => [[], 12],
+            'ignoreIdentity disabled' => [['ignoreIdentity' => '0'], 12],
+            'ignoreIdentity enabled' => [['ignoreIdentity' => '1'], null],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider identityOfObjectDataProvider
+     */
+    public function processTakesForeignUidOfObjectFromIdentityOnlyIfNotIgnored(array $options, ?int $expectedUid): void
+    {
+        $object = new class () {
+            public $bar;
+            public $__identity = 12;
+        };
+        $record = ['foo' => 3];
+        $configuration = array_merge(['targetField' => 'bar', 'sourceField' => 'foo'], $options);
+        $this->fileIndexRepository->method('findOneByUid')
+            ->willReturn(['uid' => 3, 'storage' => 1]);
+        $mockFileReference = $this->getMockBuilder(FileReference::class)
+            ->disableOriginalConstructor()->getMock();
+        $subject = $this->getMockBuilder(GenerateFileReference::class)
+            ->setConstructorArgs(
+                [
+                    $this->persistenceManager,
+                    $this->fileReferenceFactory,
+                    $this->fileIndexRepository,
+                    $this->messageContainer
+                ]
+            )
+            ->setMethods(['logError', 'logNotice', 'fileReferenceExists'])->getMock();
+        $subject->method('fileReferenceExists')->willReturn(false);
+        $this->fileReferenceFactory->expects($this->once())
+            ->method('createFileReferenceObject')
+            ->with(3, $configuration, $expectedUid)
+            ->willReturn($mockFileReference);
+
+        $this->assertTrue($subject->process($configuration, $object, $record));
+    }
+
+    /**
+     * @return array<string, array{array, array}>
+     */
+    public function arrayRecordWithoutForeignUidDataProvider(): array
+    {
+        return [
+            'identity ignored' => [['ignoreIdentity' => 1], ['foo' => 3, '__identity' => 5]],
+            'no identity' => [[], ['foo' => 3]],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider arrayRecordWithoutForeignUidDataProvider
+     */
+    public function processCreatesNoReferenceRecordForArrayWithoutForeignUid(array $options, array $convertedRecord): void
+    {
+        $record = ['foo' => 3];
+        $configuration = array_merge(['targetField' => 'bar', 'sourceField' => 'foo'], $options);
+        $this->fileIndexRepository->method('findOneByUid')
+            ->willReturn(['uid' => 3, 'storage' => 1]);
+
+        $this->assertFalse($this->subject->process($configuration, $convertedRecord, $record));
+        $this->assertArrayNotHasKey('bar', $convertedRecord);
+    }
 }
