@@ -19,6 +19,7 @@ use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\TransferTask;
 use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\Persistence\DataSourceInterface;
+use CPSIT\T3importExport\Persistence\DataTargetDB;
 use CPSIT\T3importExport\Persistence\DataTargetInterface;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
@@ -226,6 +227,19 @@ class PublicComponentsTest extends FunctionalTestCase
 
         self::assertSame([], $task->getPreProcessors()[10]->getAndPurgeMessages());
         self::assertSame([], $task->getFinishers()[10]->getAndPurgeMessages());
+    }
+
+    /**
+     * @test
+     */
+    public function dataTargetDBOfTheFactoryCanBeCreated(): void
+    {
+        $task = $this->createTask([
+            'target' => ['class' => DataTargetDB::class, 'config' => ['table' => 'pages']],
+        ]);
+
+        self::assertInstanceOf(DataTargetDB::class, $task->getTarget());
+        self::assertSame([], $task->getTarget()->getAndPurgeMessages());
     }
 
     private function createTask(array $settings): TransferTask

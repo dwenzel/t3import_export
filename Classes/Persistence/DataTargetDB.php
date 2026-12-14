@@ -78,14 +78,23 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface, Loggin
      */
     private $fieldsNotAllowed = [];
 
+    /**
+     * DataTargetFactory creates the data targets with the arguments of
+     * DataTargetRepository (target class, repository, persistence manager),
+     * therefore $messageContainer is not typed: other values are ignored.
+     *
+     * @param MessageContainer|null $messageContainer
+     */
     public function __construct(
         ConnectionPool $connectionPool = null,
         DatabaseConnectionService $connectionService = null,
-        MessageContainer $messageContainer = null
+        $messageContainer = null
     ) {
         $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
         $this->connectionService = $connectionService ?? GeneralUtility::makeInstance(DatabaseConnectionService::class);
-        $this->messageContainer = $messageContainer ?? GeneralUtility::makeInstance(MessageContainer::class);
+        $this->messageContainer = $messageContainer instanceof MessageContainer
+            ? $messageContainer
+            : GeneralUtility::makeInstance(MessageContainer::class);
     }
 
     public function getNoticeCodes(): array
