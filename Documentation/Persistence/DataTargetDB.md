@@ -14,6 +14,9 @@ fields which the task should write, and `config.ignoreIdentity = 1` if the
 task should only insert records. Otherwise the data can update any record of
 the table and write any field of it (e.g. `pid`, `hidden` or `uid`).
 
+Protected tables (e.g. `be_users`) are refused, see
+[Protected tables](../CONFIGURATION.md#protected-tables).
+
 ## Configuration
 
 ## required

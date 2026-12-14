@@ -2,6 +2,7 @@
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Component\AbstractComponent;
 use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\ConfigurableTrait;
@@ -193,6 +194,7 @@ class DataTargetDB extends AbstractComponent
             return false;
         }
         $tableName = $configuration[self::FIELD_TABLE];
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$tableName);
 
         /**
          * @todo We should respect the 'identifier' for additional (external) databases here

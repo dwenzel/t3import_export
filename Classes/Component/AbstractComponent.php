@@ -7,6 +7,7 @@ use CPSIT\T3importExport\ConfigurableTrait;
 use CPSIT\T3importExport\Domain\Model\TaskResult;
 use CPSIT\T3importExport\RenderContentInterface;
 use CPSIT\T3importExport\RenderContentTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\Exception\ContentRenderingException;
 
@@ -71,6 +72,9 @@ abstract class AbstractComponent implements ConfigurableInterface, RenderContent
                     }
                 }
             }
+
+            GeneralUtility::makeInstance(TableAccessCheck::class)
+                ->assertNoDatabaseGetData('disable', $localConfiguration);
 
             return ($this->renderContent($record, $localConfiguration) === '1');
         }

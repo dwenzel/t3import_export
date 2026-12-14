@@ -20,6 +20,8 @@ namespace CPSIT\T3importExport\Component\Initializer;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\DatabaseTrait;
 use Exception;
 use TYPO3\CMS\Core\Database\Connection;
@@ -63,6 +65,9 @@ class UpdateTable extends AbstractInitializer implements InitializerInterface
             $quoteTypes[] = $type;
         }
 
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tableAccessCheck->assertAllowed((string)$table);
+        $tableAccessCheck->assertRawSqlAllowed('where', $where);
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()->removeAll();
         $queryBuilder->update($table);

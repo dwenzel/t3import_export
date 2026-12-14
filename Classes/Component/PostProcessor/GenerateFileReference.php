@@ -19,6 +19,7 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  * This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\LoggingInterface;
 use CPSIT\T3importExport\LoggingTrait;
 use CPSIT\T3importExport\Messaging\MessageContainer;
@@ -98,6 +99,7 @@ class GenerateFileReference extends AbstractPostProcessor
         $targetField = $configuration['targetField'];
         $identityField = $configuration['identityField'] ?? '__identity';
         $tableName = $configuration['tableName']?? '';
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$tableName);
         $isObject = is_object($convertedRecord);
 
         $fileId = $isObject ? ($record[$sourceField] ?? null) : ($convertedRecord[$sourceField] ?? null);

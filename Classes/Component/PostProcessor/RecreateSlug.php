@@ -3,6 +3,7 @@
 namespace CPSIT\T3importExport\Component\PostProcessor;
 
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use CPSIT\T3importExport\Utility\TcaUtility;
@@ -61,6 +62,7 @@ class RecreateSlug extends AbstractPostProcessor implements PostProcessorInterfa
     public function process(array $configuration, &$convertedRecord, array &$record): bool
     {
         $tableName = $configuration[self::KEY_TABLE_NAME] ?? self::DEFAULT_TABLE_NAME;
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$tableName);
         $slugField = $configuration[self::KEY_SLUG_FIELD] ?? self::DEFAULT_SLUG_FIELD;
         $siteId = $configuration[self::KEY_SITE_ID] ?? self::DEFAULT_SITE_ID;
 

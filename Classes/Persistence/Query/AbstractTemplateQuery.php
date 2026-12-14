@@ -25,6 +25,7 @@ namespace CPSIT\T3importExport\Persistence\Query;
 
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -110,10 +111,44 @@ abstract class AbstractTemplateQuery implements QueryInterface
             true,
             false
         );
+        $this->assertTablesAllowed();
 
         $this->setQueryBuilder();
 
         return $this;
+    }
+
+    /**
+     * Refuses protected tables (@see TableAccessCheck) in `table`,
+     * `join.table` and `leftJoin.table`, and SQL of the configuration unless
+     * it is allowed
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTablesAllowed(): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tables = [$this->config[QueryInterface::TABLE]];
+        foreach ([QueryInterface::JOIN, QueryInterface::LEFT_JOIN] as $joinKey) {
+            if (isset($this->config[$joinKey][QueryInterface::TABLE])) {
+                $tables[] = $this->config[$joinKey][QueryInterface::TABLE];
+            }
+        }
+        foreach ($tables as $table) {
+            if (is_string($table)) {
+                $tableAccessCheck->assertAllowed($table);
+            }
+        }
+        // the WHERE clause may contain quoted values of records, it is checked
+        // by the components which build it
+        $tableAccessCheck->assertRawSqlEnabled('where', $this->config[QueryInterface::WHERE] ?? null);
+        $tableAccessCheck->assertRawSqlAllowed('condition', $this->config[QueryInterface::JOIN_CONDITION] ?? null);
+        foreach ([QueryInterface::JOIN, QueryInterface::LEFT_JOIN] as $joinKey) {
+            $tableAccessCheck->assertRawSqlAllowed(
+                $joinKey . '.condition',
+                $this->config[$joinKey][QueryInterface::JOIN_CONDITION] ?? null
+            );
+        }
     }
 
     final protected function setQueryBuilder(): void

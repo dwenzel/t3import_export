@@ -30,6 +30,7 @@ use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\MissingClassException;
 use CPSIT\T3importExport\ObjectManagerTrait;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -102,14 +103,33 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
         if (!empty($configuration[self::IGNORE_IDENTITY])) {
             unset($record[self::IDENTITY_FIELD]);
         }
+        $this->assertTableOfClassAllowed((string)$configuration['targetClass']);
+        // related objects of a protected table are not fetched
+        GeneralUtility::makeInstance(TableAccessCheck::class)
+            ->assertPropertyTypesAllowed((string)$configuration['targetClass'], array_keys($record));
         $mappingConfiguration = $configuration;
         unset($mappingConfiguration['targetClass'], $mappingConfiguration[self::IGNORE_IDENTITY]);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
-        return $this->propertyMapper->convert(
+        $object = $this->propertyMapper->convert(
             $record,
             $configuration['targetClass'],
             $mappingConfiguration
         );
+        if (is_object($object)) {
+            GeneralUtility::makeInstance(TableAccessCheck::class)->assertDomainObjectGraphAllowed($object);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Refuses classes which are stored in a protected table (@see TableAccessCheck)
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTableOfClassAllowed(string $className): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertClassAllowed($className);
     }
 
     /**

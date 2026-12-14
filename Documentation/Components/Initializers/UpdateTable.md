@@ -4,6 +4,10 @@ UpdateTable
 Updates records from a database table. 
 Use this initializer if you have to update some records with a specific set of *fields* determined by *where* clause from table.
 
+**Note:** `where` (and join conditions) are SQL. They are only used with
+`allowRawSql`, and protected tables are refused, see
+[SQL in the configuration](../../CONFIGURATION.md#sql-in-the-configuration).
+
 
 ## Configuration
 

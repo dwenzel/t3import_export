@@ -2,6 +2,10 @@ LookUpDB
 ========
 The LookUpDB PreProcessor gets a value from the source record, creates a sql lookup query and sets a new value based on the lookup result to the processed record.
 
+**Note:** `where` (and join conditions) are SQL. They are only used with
+`allowRawSql`, and protected tables are refused, see
+[SQL in the configuration](../../CONFIGURATION.md#sql-in-the-configuration).
+
 
 ### Example
 ```

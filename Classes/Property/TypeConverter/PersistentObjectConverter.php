@@ -1,6 +1,9 @@
 <?php
 namespace CPSIT\T3importExport\Property\TypeConverter;
 
+use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Property\Exception\InvalidTargetException;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use TYPO3\CMS\Extbase\Exception;
@@ -117,8 +120,26 @@ class PersistentObjectConverter extends \TYPO3\CMS\Extbase\Property\TypeConverte
     public function convertFrom($source, $targetType, array $convertedChildProperties = [], PropertyMappingConfigurationInterface $configuration = null): ?object
     {
         $this->setConfiguration($configuration);
+        $this->assertTargetTypeAllowed((string)$targetType);
 
         return parent::convertFrom($source, $targetType, $convertedChildProperties, $configuration);
+    }
+
+    /**
+     * Refuses domain objects which are stored in a protected table
+     * (@see TableAccessCheck), before they are fetched or created. Note: this
+     * converter has a lower priority than the converter of Extbase for domain
+     * objects and is only used if it is chosen explicitly. Related objects
+     * are refused by the check of the object graph in the components.
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTargetTypeAllowed(string $targetType): void
+    {
+        if (!is_a($targetType, DomainObjectInterface::class, true)) {
+            return;
+        }
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertClassAllowed($targetType);
     }
 
     /**
@@ -204,6 +225,7 @@ class PersistentObjectConverter extends \TYPO3\CMS\Extbase\Property\TypeConverte
      */
     protected function fetchObjectFromPersistence($identity, $targetType): object
     {
+        $this->assertTargetTypeAllowed((string)$targetType);
         $object = null;
         if (ctype_digit((string) $identity)) {
             $object = $this->persistenceManager->getObjectByIdentifier($identity, $targetType);

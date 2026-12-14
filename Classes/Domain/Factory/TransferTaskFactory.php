@@ -17,6 +17,7 @@ use CPSIT\T3importExport\MissingInterfaceException;
 use CPSIT\T3importExport\Persistence\DataSourceInterface;
 use CPSIT\T3importExport\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Persistence\Factory\DataSourceFactory;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
@@ -70,6 +71,7 @@ class TransferTaskFactory extends AbstractFactory implements FactoryInterface
         /** @var TransferTask $task */
         $task = clone GeneralUtility::makeInstance(TransferTask::class);
         $this->assertValidSettings($settings, $identifier);
+        $this->assertNoProtectedTable($settings, $identifier);
 
         $task->setIdentifier($identifier);
         $this->setTarget($task, $settings);
@@ -141,6 +143,49 @@ class TransferTaskFactory extends AbstractFactory implements FactoryInterface
                 1_451_206_701
             );
         }
+    }
+
+    /**
+     * Refuses the whole task if its configuration uses a protected table or
+     * contains SQL which is not allowed (@see TableAccessCheck). Checked
+     * before any component is created. The display texts `label` and
+     * `description` of the task are not checked for tables.
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertNoProtectedTable(array $settings, $identifier): void
+    {
+        unset($settings['label'], $settings['description']);
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $deniedTable = $tableAccessCheck->findDeniedTable($settings);
+        if ($deniedTable !== null) {
+            throw new InvalidConfigurationException(
+                sprintf(
+                    'Invalid configuration for task %s. It uses the table "%s", which is protected and cannot be read or written by t3import_export.',
+                    (string)$identifier,
+                    $deniedTable
+                ),
+                TableAccessCheck::ERROR_CONFIGURATION_DENIED
+            );
+        }
+
+        $rawSqlOptions = $tableAccessCheck->findRawSqlOptions($settings);
+        if ($rawSqlOptions !== [] && !$tableAccessCheck->isRawSqlAllowed()) {
+            throw new InvalidConfigurationException(
+                sprintf(
+                    'Invalid configuration for task %s. The option %s contains SQL, which is only run with $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3import_export\'][\'allowRawSql\'] = true.',
+                    (string)$identifier,
+                    (string)array_key_first($rawSqlOptions)
+                ),
+                TableAccessCheck::ERROR_CONFIGURATION_RAW_SQL
+            );
+        }
+        foreach ($rawSqlOptions as $path => $value) {
+            foreach ($tableAccessCheck->getRawSqlFragments($value) as $fragment) {
+                $tableAccessCheck->assertRawSqlFragmentAllowed($path, $fragment);
+            }
+        }
+        $tableAccessCheck->assertComponentConfigurationAllowed($settings);
     }
 
     /**

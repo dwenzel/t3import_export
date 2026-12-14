@@ -2,7 +2,13 @@
 
 namespace CPSIT\T3importExport\Tests\Unit\Persistence;
 
+use CPSIT\T3importExport\Tests\Unit\Traits\MockReflectionServiceTrait;
+use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\MissingClassException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Security\Article;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Security\Comment;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Security\ProtectedUser;
 use CPSIT\T3importExport\Persistence\DataTargetRepository;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
@@ -10,6 +16,9 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
 use TYPO3\CMS\Extbase\Persistence\Generic\QuerySettingsInterface;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
@@ -121,6 +130,8 @@ class MockRepositoryObjectRepository extends Repository
  */
 class DataTargetRepositoryTest extends TestCase
 {
+    use MockReflectionServiceTrait;
+
     use MockObjectManagerTrait,
         MockPersistenceManagerTrait;
 
@@ -150,6 +161,63 @@ class DataTargetRepositoryTest extends TestCase
             $this->persistenceManager
         );
         $this->subject->setTargetClass(self::TARGET_CLASS);
+        $this->mockDataMapFactory('tx_foo_domain_model_bar');
+        $this->mockReflectionService();
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
+    }
+
+    private function mockDataMapFactory(string $tableName): void
+    {
+        $dataMapFactory = $this->createMock(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')
+            ->willReturnCallback(
+                static fn (string $className): DataMap => new DataMap($className, $tableName)
+            );
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+    }
+
+    private function mockDataMapFactoryForFixtures(): void
+    {
+        $dataMapFactory = $this->createMock(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')->willReturnCallback(
+            static fn (string $className): DataMap => new DataMap(
+                $className,
+                $className === ProtectedUser::class ? 'be_users' : 'tx_foo_domain_model_article'
+            )
+        );
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+    }
+
+    public function testPersistThrowsExceptionForRelatedObjectInProtectedTable(): void
+    {
+        $this->mockDataMapFactoryForFixtures();
+        $article = new Article();
+        $article->related->attach(new ProtectedUser());
+        $this->objectRepository->expects($this->never())->method('add');
+        $this->objectRepository->expects($this->never())->method('update');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
+
+        $this->subject->persist($article);
+    }
+
+    public function testPersistThrowsExceptionForObjectInProtectedTable(): void
+    {
+        $this->mockDataMapFactory('be_users');
+        $mockObject = $this->getMockForAbstractClass(AbstractDomainObject::class);
+        $this->objectRepository->expects($this->never())->method('add');
+        $this->objectRepository->expects($this->never())->method('update');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
+
+        $this->subject->persist($mockObject);
     }
 
     /**

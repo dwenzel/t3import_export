@@ -34,3 +34,6 @@ module.tx_t3importexport.settings.importProcessor.tasks {
 }
 ```
 For the default connection, the identifier can be ommited.
+
+Note: `where` is SQL and is only used with `allowRawSql`, see
+[SQL in the configuration](../CONFIGURATION.md#sql-in-the-configuration).

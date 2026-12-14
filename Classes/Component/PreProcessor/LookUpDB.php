@@ -7,7 +7,9 @@ use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\Persistence\Query\QueryFacade;
 use CPSIT\T3importExport\Persistence\Query\SelectJoinQuery;
 use CPSIT\T3importExport\Persistence\Query\SelectQuery;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
  *  Copyright notice
@@ -114,6 +116,12 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
             return true;
         }
         $queryConfiguration = $this->getQueryConfiguration($configuration);
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tableAccessCheck->assertAllowed((string)$queryConfiguration['table']);
+        $tableAccessCheck->assertRawSqlAllowed('select.where', $queryConfiguration['where'] ?? null);
+        $tableAccessCheck->assertRawSqlAllowed('select.condition', $queryConfiguration['condition'] ?? null);
+        $tableAccessCheck->assertRawSqlAllowed('select.join.condition', $queryConfiguration['join']['condition'] ?? null);
+        $tableAccessCheck->assertRawSqlAllowed('select.leftJoin.condition', $queryConfiguration['leftJoin']['condition'] ?? null);
         try {
             $queryConfiguration = $this->parseQueryConstraints($record, $queryConfiguration);
         } catch (InvalidConfigurationException) {

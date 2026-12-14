@@ -2,6 +2,15 @@
 
 namespace CPSIT\T3importExport\Tests\Unit\Component\Converter;
 
+use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Security\Article;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Security\Comment;
+use CPSIT\T3importExport\Tests\Unit\Traits\MockReflectionServiceTrait;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Security\ProtectedUser;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
 use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
@@ -47,6 +56,8 @@ use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
  */
 class ArrayToDomainObjectTest extends TestCase
 {
+    use MockReflectionServiceTrait;
+
 
     /**
      * @var ArrayToDomainObject
@@ -106,6 +117,78 @@ class ArrayToDomainObjectTest extends TestCase
             $this->targetClassConfigurationValidator,
             $this->mappingConfigurationValidator
         );
+        $this->mockDataMapFactory('tx_foo_domain_model_bar');
+        $this->mockReflectionService();
+    }
+
+    private function mockDataMapFactory(string $tableName): void
+    {
+        $dataMapFactory = $this->createMock(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')
+            ->willReturnCallback(
+                static fn (string $className): DataMap => new DataMap($className, $tableName)
+            );
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
+    }
+
+    private function mockDataMapFactoryForFixtures(): void
+    {
+        $dataMapFactory = $this->createMock(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')->willReturnCallback(
+            static fn (string $className): DataMap => new DataMap(
+                $className,
+                $className === ProtectedUser::class ? 'be_users' : 'tx_foo_domain_model_article'
+            )
+        );
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+    }
+
+    public function testConvertRefusesRelatedObjectOfProtectedTable(): void
+    {
+        $this->mockDataMapFactoryForFixtures();
+        $article = new Article();
+        $article->author = new ProtectedUser();
+        $this->propertyMapper->method('convert')->willReturn($article);
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
+
+        $this->subject->convert(['author' => 1], ['targetClass' => Article::class]);
+    }
+
+    public function testConvertRefusesRecordForPropertyOfProtectedTableBeforeMapping(): void
+    {
+        $this->mockDataMapFactoryForFixtures();
+        $this->propertyMapper->expects($this->never())->method('convert');
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
+
+        $this->subject->convert(['owner' => 1], ['targetClass' => Comment::class]);
+    }
+
+    public function testConvertReturnsObjectWithoutProtectedRelations(): void
+    {
+        $this->mockDataMapFactoryForFixtures();
+        $article = new Article();
+        $article->related->attach(new Article());
+        $this->propertyMapper->method('convert')->willReturn($article);
+
+        self::assertSame($article, $this->subject->convert([], ['targetClass' => Article::class]));
+    }
+
+    public function testConvertRefusesClassOfProtectedTable(): void
+    {
+        $this->mockDataMapFactory('be_users');
+        $this->propertyMapper->expects($this->never())->method('convert');
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
+
+        $this->subject->convert(['username' => 'foo'], ['targetClass' => ProtectedUser::class]);
     }
 
     /**
@@ -170,7 +253,7 @@ class ArrayToDomainObjectTest extends TestCase
         $expectedObject = $this->getMockBuilder(DomainObjectInterface::class)
             ->getMockForAbstractClass();
         $configuration = [
-            'targetClass' => 'FooClassName'
+            'targetClass' => Article::class
         ];
         $mappingConfiguration = $configuration;
         unset($mappingConfiguration['targetClass']);
@@ -223,15 +306,15 @@ class ArrayToDomainObjectTest extends TestCase
 
         return [
             'default: identity is kept' => [
-                ['targetClass' => 'FooClassName'],
+                ['targetClass' => Article::class],
                 $record,
             ],
             'ignoreIdentity disabled' => [
-                ['targetClass' => 'FooClassName', 'ignoreIdentity' => '0'],
+                ['targetClass' => Article::class, 'ignoreIdentity' => '0'],
                 $record,
             ],
             'ignoreIdentity enabled' => [
-                ['targetClass' => 'FooClassName', 'ignoreIdentity' => '1'],
+                ['targetClass' => Article::class, 'ignoreIdentity' => '1'],
                 ['title' => 'foo'],
             ],
         ];
@@ -251,7 +334,7 @@ class ArrayToDomainObjectTest extends TestCase
         $this->subject->setPropertyMappingConfiguration($mockMappingConfiguration);
         $this->propertyMapper->expects($this->once())
             ->method('convert')
-            ->with($expectedRecord, 'FooClassName', $mockMappingConfiguration)
+            ->with($expectedRecord, Article::class, $mockMappingConfiguration)
             ->willReturn($expectedObject);
 
         $this->assertSame(
@@ -273,11 +356,11 @@ class ArrayToDomainObjectTest extends TestCase
             ->willReturn($mockMappingConfiguration);
         $this->propertyMapper->expects($this->once())
             ->method('convert')
-            ->with(['title' => 'foo'], 'FooClassName', $mockMappingConfiguration);
+            ->with(['title' => 'foo'], Article::class, $mockMappingConfiguration);
 
         $this->subject->convert(
             ['__identity' => 12, 'title' => 'foo'],
-            ['targetClass' => 'FooClassName', 'allowProperties' => 'title', 'ignoreIdentity' => 1]
+            ['targetClass' => Article::class, 'allowProperties' => 'title', 'ignoreIdentity' => 1]
         );
     }
 }

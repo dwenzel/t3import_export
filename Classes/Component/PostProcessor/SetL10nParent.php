@@ -20,6 +20,7 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Connection;
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\InvalidColumnMapException;
@@ -98,6 +99,7 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
         $parentIdentityField = empty($configuration['parent']['identityField']) ? 'uid' : $configuration['parent']['identityField'];
         $parentMatchField = $configuration['parent']['matchField'];
         $parentTable = $configuration['parent']['table'];
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$parentTable);
         $queryBuilder = $this->connectionPool->getConnectionForTable($parentTable)
             ->createQueryBuilder();
 

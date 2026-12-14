@@ -40,6 +40,7 @@ class SelectQueryTest extends TestCase
 
     protected function setUp(): void
     {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         $fluidBuilderMethods = [
             'select',
             'from',
@@ -64,6 +65,12 @@ class SelectQueryTest extends TestCase
         foreach ($fluidBuilderMethods as $method) {
             $this->builder->method($method)->willReturn($this->builder);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
     }
 
 

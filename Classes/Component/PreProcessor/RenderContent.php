@@ -1,6 +1,7 @@
 <?php
 namespace CPSIT\T3importExport\Component\PreProcessor;
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
@@ -38,6 +39,8 @@ class RenderContent extends AbstractPreProcessor implements PreProcessorInterfac
      */
     public function process($configuration, &$record)
     {
+        GeneralUtility::makeInstance(TableAccessCheck::class)
+            ->assertNoDatabaseGetData('fields', $configuration['fields'] ?? null);
         $this->renderFields($configuration, $record);
 
         return true;
