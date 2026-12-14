@@ -16,6 +16,11 @@ DeleteFromTable
 Deletes record from a database table. Use this initializer if you have to delete
 records determined by *where* clause from table.
 
+..  note::
+
+    Options with SQL text need ``allowRawSql``, see
+    :ref:`SQL in task configuration <persistence-raw-sql>`.
+
 Configuration
 =============
 

@@ -57,6 +57,13 @@ class ImportProcessorTest extends FunctionalTestCase
         't3import_export'
     ];
 
+    /**
+     * The tests use SQL in options, which needs the opt-in
+     */
+    protected array $configurationToUseInTestInstance = [
+        'EXTCONF' => ['t3import_export' => ['allowRawSql' => true]],
+    ];
+
     #[\Override]
     protected function setUp(): void
     {

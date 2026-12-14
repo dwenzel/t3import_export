@@ -25,6 +25,7 @@ namespace CPSIT\T3importExport\Persistence\Query;
 
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -101,9 +102,30 @@ abstract class AbstractTemplateQuery implements QueryInterface
             false
         );
 
+        $this->assertTablesAllowed();
         $this->setQueryBuilder();
 
         return $this;
+    }
+
+    /**
+     * Refuses protected tables (see `TableAccessCheck`) in `table`,
+     * `join.table` and `leftJoin.table`
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTablesAllowed(): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        if (\is_string($this->config[QueryInterface::TABLE])) {
+            $tableAccessCheck->assertAllowed($this->config[QueryInterface::TABLE]);
+        }
+        foreach ([QueryInterface::JOIN, QueryInterface::LEFT_JOIN] as $key) {
+            $join = $this->config[$key] ?? null;
+            if (\is_array($join) && \is_string($join[QueryInterface::TABLE] ?? null)) {
+                $tableAccessCheck->assertAllowed($join[QueryInterface::TABLE]);
+            }
+        }
     }
 
     final protected function setQueryBuilder(): void

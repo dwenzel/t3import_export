@@ -59,7 +59,11 @@ services:
     CPSIT\ImportExportCore\Factory\InstantiatorInterface: '@CPSIT\T3importExport\Factory\Typo3Instantiator'
     CPSIT\ImportExportCore\Factory\ComponentFactory: ~
     CPSIT\ImportExportCore\Factory\ComponentFactoryInterface: '@CPSIT\ImportExportCore\Factory\ComponentFactory'
+    # Refuses tasks whose configuration refers to a protected table, see
+    # Security\TableAccessCheck; the commands, the backend modules and the set
+    # factory of the core create their tasks with this service
     CPSIT\ImportExportCore\Factory\TransferTaskFactory:
+      class: CPSIT\T3importExport\Security\TableCheckingTransferTaskFactory
       public: true
     CPSIT\ImportExportCore\Factory\TransferSetFactory: ~
     CPSIT\ImportExportCore\Expression\ExpressionEvaluator: ~

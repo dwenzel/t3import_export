@@ -1,0 +1,41 @@
+# Tasks for ProtectedTablesTest: each task refers to a protected table, except
+# "pages"
+export:
+  tasks:
+    pages:
+      source:
+        class: DataSourceDB
+        config:
+          table: pages
+          fields: uid,title
+      target:
+        component: target.null@1
+    pagesOfBackendUsers:
+      source:
+        class: DataSourceDB
+        config:
+          table: pages
+          where: 'uid IN (SELECT uid FROM be_users)'
+      target:
+        component: target.null@1
+    backendUsers:
+      source:
+        component: source.database@1
+        config:
+          table: be_users
+      target:
+        component: target.null@1
+  sets:
+    withBackendUsers:
+      tasks: pages,backendUsers
+import:
+  tasks:
+    toBackendUsers:
+      source:
+        class: DataSourceDB
+        config:
+          table: pages
+      target:
+        class: DataTargetDB
+        config:
+          table: be_users

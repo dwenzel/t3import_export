@@ -160,7 +160,8 @@ are options of ``DataTargetDB`` (``component: DataTargetDB``) only; the core
 target ``target.database@1`` (``DataTargetDBAL``) does not have them. Since the
 target writes without the DataHandler, the access rights of backend users and
 the checks of the DataHandler do not apply, so the table should be one the task
-is meant to write.
+is meant to write. Protected tables, such as ``be_users``, are refused by
+``DataTargetDB``, see :ref:`Protected tables <persistence-protected-tables>`.
 
 ..  code-block:: yaml
 

@@ -1,0 +1,30 @@
+# Tasks for RawSqlTest: SQL in options needs the opt-in "allowRawSql"
+export:
+  tasks:
+    rawWhere:
+      source:
+        class: DataSourceDB
+        config:
+          table: pages
+          where: 'uid = 1'
+      target:
+        component: target.null@1
+    stackedStatement:
+      source:
+        class: DataSourceDB
+        config:
+          table: pages
+          where: 'uid = 1; SELECT 1'
+      target:
+        component: target.null@1
+    structured:
+      source:
+        class: DataSourceDB
+        config:
+          table: pages
+          fields: uid,title
+          orderBy: title desc
+          where:
+            uid: 1
+      target:
+        component: target.null@1

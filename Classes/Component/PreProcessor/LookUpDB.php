@@ -11,6 +11,8 @@ use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\Persistence\Query\QueryFacade;
 use CPSIT\T3importExport\Persistence\Query\SelectQuery;
+use CPSIT\T3importExport\Security\RawSqlOptions;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 
 /***************************************************************
@@ -31,6 +33,7 @@ use CPSIT\T3importExport\Utility\DeprecationUtility;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 use TYPO3\CMS\Core\Utility\ArrayUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Class LookUpDB
@@ -129,6 +132,10 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
             }
             return true;
         }
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertRawSqlAllowed(
+            RawSqlOptions::ofLookUpDB($configuration),
+            'The configuration of LookUpDB'
+        );
         $queryConfiguration = $this->getQueryConfiguration($configuration);
         $constraints = is_array($queryConfiguration['where'] ?? null) ? $queryConfiguration['where'] : [];
         try {

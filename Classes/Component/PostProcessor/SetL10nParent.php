@@ -27,12 +27,14 @@ use CPSIT\ImportExportCore\Dbal\LookupPreProcessor;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\SetL10nParentConfigurationValidator;
 use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Sets the localization parent (and optionally the translation source)
@@ -113,6 +115,7 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
         $parentIdentityField = empty($configuration['parent']['identityField']) ? 'uid' : $configuration['parent']['identityField'];
         $parentMatchField = $configuration['parent']['matchField'];
         $parentTable = $configuration['parent']['table'];
+        $this->assertTableAllowed((string)$parentTable);
         $queryBuilder = $this->connectionPool->getConnectionForTable($parentTable)
             ->createQueryBuilder();
 
@@ -156,5 +159,13 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
         $fieldName = $GLOBALS['TCA'][$table]['ctrl'][$ctrlKey] ?? null;
 
         return is_string($fieldName) && $fieldName !== '' ? $fieldName : $default;
+    }
+
+    /**
+     * @throws InvalidConfigurationException if the table is protected, see `TableAccessCheck`
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
     }
 }

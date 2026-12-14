@@ -39,6 +39,13 @@ class DataSourceDBAdapterTest extends FunctionalTestCase
      */
     private array $deprecations = [];
 
+    /**
+     * The tests use SQL in options, which needs the opt-in
+     */
+    protected array $configurationToUseInTestInstance = [
+        'EXTCONF' => ['t3import_export' => ['allowRawSql' => true]],
+    ];
+
     #[\Override]
     protected function setUp(): void
     {

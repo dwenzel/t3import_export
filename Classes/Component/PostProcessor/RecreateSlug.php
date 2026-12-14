@@ -6,6 +6,8 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
 
 use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
+use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\TcaUtility;
 use TYPO3\CMS\Core\DataHandling\Model\RecordState;
 use TYPO3\CMS\Core\DataHandling\Model\RecordStateFactory;
@@ -61,6 +63,7 @@ class RecreateSlug extends AbstractPostProcessor implements PostProcessorInterfa
         $tableName = $configuration[self::KEY_TABLE_NAME] ?? self::DEFAULT_TABLE_NAME;
         $slugField = $configuration[self::KEY_SLUG_FIELD] ?? self::DEFAULT_SLUG_FIELD;
         $siteId = $configuration[self::KEY_SITE_ID] ?? self::DEFAULT_SITE_ID;
+        $this->assertTableAllowed((string)$tableName);
 
         $convertedRecord[$slugField] = $this->recreateSlug($convertedRecord, $tableName, $slugField);
 
@@ -93,5 +96,13 @@ class RecreateSlug extends AbstractPostProcessor implements PostProcessorInterfa
     {
         return GeneralUtility::makeInstance(RecordStateFactory::class, $tableName)
             ->fromArray($row);
+    }
+
+    /**
+     * @throws InvalidConfigurationException if the table is protected, see `TableAccessCheck`
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
     }
 }

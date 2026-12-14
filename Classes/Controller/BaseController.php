@@ -10,6 +10,7 @@ use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\ImportExportCore\Exception\MissingInterfaceException;
 use CPSIT\ImportExportCore\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Factory\TransferSetFactory;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Service\TransferService;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
@@ -39,6 +40,17 @@ use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
  ***************************************************************/
 abstract class BaseController extends ActionController
 {
+    /**
+     * Codes of the task factory for a task that is left out of the list
+     */
+    private const array REFUSED_CONFIGURATION_CODES = [
+        TableAccessCheck::ERROR_TABLE_PROTECTED,
+        TableAccessCheck::ERROR_CONFIGURATION_REFERS_TO_PROTECTED_TABLE,
+        TableAccessCheck::ERROR_CLASS_NOT_FOUND,
+        TableAccessCheck::ERROR_RAW_SQL_NOT_ALLOWED,
+        TableAccessCheck::ERROR_RAW_SQL_REFUSED,
+    ];
+
     /**
      * Note: this constant must be overridden in child classes
      * with the correct path to the templates for the controller.
@@ -228,10 +240,18 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $taskSettings) {
-                $tasks[$identifier] = $this->transferTaskFactory->create(
-                    (string)$identifier,
-                    $taskSettings
-                );
+                try {
+                    $tasks[$identifier] = $this->transferTaskFactory->create(
+                        (string)$identifier,
+                        $taskSettings
+                    );
+                } catch (InvalidConfigurationException $exception) {
+                    // a task with a protected table or refused SQL is left out of the list
+                    if (!\in_array($exception->getCode(), self::REFUSED_CONFIGURATION_CODES, true)) {
+                        throw $exception;
+                    }
+                    $this->addRefusedConfigurationMessage($exception, sprintf('The task "%s" is not listed. ', $identifier));
+                }
             }
         }
 
@@ -247,10 +267,38 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $setSettings) {
-                $sets[$identifier] = $this->transferSetFactory->get($setSettings, (string)$identifier);
+                try {
+                    $sets[$identifier] = $this->transferSetFactory->get($setSettings, (string)$identifier);
+                } catch (InvalidConfigurationException $exception) {
+                    // a set with a task with a protected table or refused SQL is left out of the list
+                    if (!\in_array($exception->getCode(), self::REFUSED_CONFIGURATION_CODES, true)) {
+                        throw $exception;
+                    }
+                    $this->addRefusedConfigurationMessage($exception, sprintf('The set "%s" is not listed. ', $identifier));
+                }
             }
         }
 
         return $sets;
+    }
+
+    /**
+     * Shows that a task or set is left out of the list, and why: a task refers
+     * to a protected table or a class that cannot be checked, or sets SQL that
+     * is not accepted
+     */
+    private function addRefusedConfigurationMessage(InvalidConfigurationException $exception, string $prefix): void
+    {
+        $this->getFlashMessageQueue('module.t3import_export')->enqueue(
+            new FlashMessage(
+                $prefix . $exception->getMessage() . ' (code ' . $exception->getCode() . ')',
+                match ($exception->getCode()) {
+                    TableAccessCheck::ERROR_RAW_SQL_NOT_ALLOWED, TableAccessCheck::ERROR_RAW_SQL_REFUSED => 'SQL not accepted',
+                    TableAccessCheck::ERROR_CLASS_NOT_FOUND => 'Class not found',
+                    default => 'Protected table',
+                },
+                ContextualFeedbackSeverity::ERROR
+            )
+        );
     }
 }

@@ -55,12 +55,15 @@ class DeleteFromTableTest extends TestCase
         $this->queryBuilder = $this->createMock(QueryBuilder::class);
 
         $this->subject = new DeleteFromTable($this->connectionPool, $this->connectionService);
+        // the SQL in "where" needs the opt-in
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
     }
 
     protected function tearDown(): void
     {
         // Clean up global variable
         unset($GLOBALS['TYPO3_DB']);
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
         parent::tearDown();
     }
 

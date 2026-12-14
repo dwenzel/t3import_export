@@ -93,6 +93,214 @@ apply to them as well, as they did before 4.0.
         key: [import_id]
         idField: uid
 
+..  _persistence-protected-tables:
+
+Protected tables
+================
+
+The components of the extension and the database components of the core
+refuse the following tables (exceptions see below):
+
+- ``be_users``, ``be_groups``, ``be_sessions``, ``fe_sessions``
+- ``sys_registry``, ``sys_file_storage``, ``sys_filemounts``,
+  ``sys_messenger_messages``
+- ``tx_scheduler_task``, ``tx_scheduler_task_group``
+- the database cache tables of the core: ``cache_hash``, ``cache_hash_tags``,
+  ``cache_pages``, ``cache_pages_tags``, ``cache_pagesection``,
+  ``cache_pagesection_tags``, ``cache_rootline``, ``cache_rootline_tags``,
+  ``cache_imagesizes``, ``cache_imagesizes_tags``, ``cache_treelist``
+
+Other database cache tables, e.g. of extensions, can be added with
+``deniedTables`` (``'cache_myext*'``).
+
+Further tables can be protected in ``config/system/additional.php`` (or
+``ext_localconf.php`` of a site package). The setting must be an array (a list
+of names); any other value is ignored, as are entries that are not non-empty
+strings. An entry ending with ``*`` protects all tables whose name starts with
+the text before it; a ``*`` alone is ignored. The setting only adds tables; the
+tables above stay protected.
+
+..  code-block:: php
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['deniedTables'] = [
+        'tx_myext_token',
+        'tx_myext_secret_*',
+    ];
+
+Names are compared without regard to case, quote characters and a database
+name in front (``db.be_users``). Values are split into names byte by byte;
+bytes that are not ASCII are part of a name, so that invalid UTF-8 cannot
+split or hide a name. A value that cannot be split (an error of the regular
+expression) is refused.
+
+- **Configuration of tasks**: before a task is created, its configuration is
+  searched for the names of protected tables: the keys and values of all
+  options, also SQL in options such as ``where``, ``join`` or ``fields``, and
+  the options of the database components of the core (``DataSourceDBAL``,
+  ``DataTargetDBAL``, ``LookupPreProcessor``, ``RelationListPreProcessor`` and
+  ``filter`` with ``exists``). A task that refers to a protected table is
+  refused as a whole in the backend modules, by the scheduler and on the
+  command line (``InvalidConfigurationException``, code 1797200602); a set with
+  such a task is refused as well. Only ``label`` and ``description`` of the
+  task are not searched. Any other value that contains such a name, also as
+  plain text, refuses the task. The backend modules leave such tasks and sets
+  out of their lists and show an error message. The command
+  ``t3import-export:config:validate`` reports such a task as an error.
+- **Database components of the extension**: ``DataSourceDB``,
+  ``DataTargetDB``, ``LookUpDB`` (and the queries of
+  ``Persistence\Query``), ``DeleteFromTable``, ``UpdateTable``,
+  ``InsertMultiple``, ``TruncateTables``, ``SetL10nParent`` and
+  ``RecreateSlug`` check the table before they access the database (code
+  1797200601). ``TruncateTables`` checks all its tables before it truncates
+  the first one. ``DataSourceDB`` checks its options again after the values
+  ``{expression: ...}`` are evaluated.
+- **Domain objects (Extbase)**: ``DataSourceDynamicRepository``,
+  ``DataTargetRepository`` and ``ArrayToDomainObject`` refuse a class that
+  Extbase stores in a protected table, or whose relations reach one (code
+  1797200601): the child and relation tables of all properties and the tables
+  of the related classes (also of relations without ``foreign_table``, by the
+  type of the property), followed recursively over the declared types of the
+  properties, also of plain classes (not of the classes of TYPO3), whether the
+  related objects are loaded or not (lazy loading). A model of an extension with a relation to
+  ``be_users`` therefore cannot be used in a task. A class that does not exist
+  is refused (code 1797200605), and class names are compared as declared.
+  ``DataSourceDynamicRepository`` and ``DataTargetRepository`` find the
+  repository by the name of the class; they also check the class the
+  repository manages. The task factory checks these class options (``class``
+  of ``DataSourceDynamicRepository``, ``targetClass`` of ``ArrayToDomainObject``
+  and ``DataTargetRepository``) before any component of the task is created;
+  ``config:validate`` reports them as error, and a class that does not exist
+  as notice (e.g. of an extension that is not installed where it runs).
+  ``ArrayToDomainObject`` (after mapping a record), ``DataTargetRepository``
+  (before writing) and ``DataSourceDynamicRepository`` (after reading) also
+  check the related objects that are loaded: domain objects in properties,
+  object storages and arrays (nested at most 64 deep). Other objects, such as
+  the resources of FAL, are not walked: they lead to the services of TYPO3;
+  their declared types are covered by the check of the class.
+  ``DataSourceDynamicRepository`` also checks the
+  property paths in ``constraints`` (``author.group.title``). The type
+  converter ``Property\TypeConverter\PersistentObjectConverter`` of the
+  extension checks the class as well, but only where it is selected: for
+  domain objects, the converter of Extbase has a higher priority, so the check
+  of the mapped objects is what refuses them.
+
+The tables of the extension itself (queue and ID map) are not affected.
+
+Not covered:
+
+- components of other packages, and PHP code that uses the classes of the
+  extension directly, e.g. ``Persistence\Query\QueryFacade``;
+- SQL in options with ``allowRawSql`` (see below): the check of SQL is a safety
+  net, not a complete protection;
+- objects that the type converter of Extbase fetches by ``__identity`` while
+  mapping a record: they are read before the check, and checked after mapping,
+  before the object is used;
+- methods of objects in records (domain objects read by
+  ``DataSourceDynamicRepository``, objects of converters) that expressions
+  call: they use the APIs of the core without these checks, e.g. a file
+  reference of FAL that loads its storage record (``sys_file_storage``).
+
+TypoScript content objects (``RenderContent``, ``disable`` with a content
+object), ``getData`` (``DB:``, ``global:`` and other types), ``insertData``
+and ``stdWrap`` are not supported since 4.0; values are evaluated as
+expressions of the core (see above for the methods of objects).
+
+The search for protected tables also refuses a task whose other values contain
+such a name, e.g. a file path ``fileadmin/export/be_users.xml`` or an XML node
+name ``be_users`` in a mapping: rename the file or node, or leave the name out
+of the configuration.
+
+..  _persistence-raw-sql:
+
+SQL in task configuration (``allowRawSql``)
+===========================================
+
+Some options of the components of the extension pass their value to the
+database as SQL text: not as bound parameter and not as quoted identifier.
+They are only accepted if raw SQL is enabled in
+``config/system/additional.php``:
+
+..  code-block:: php
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+
+Only ``true`` enables it (not ``1`` or ``'1'``); it is off by default.
+
+..  list-table::
+    :header-rows: 1
+
+    *   - Component
+        - Options with SQL
+
+    *   - ``DataSourceDB``
+        - ``where`` as string (SQL of earlier versions), ``join.condition``
+
+    *   - ``LookUpDB`` (``processor.lookup-db@1``)
+        - ``select.where`` as string, ``select.where.AND.condition``,
+          ``select.where.OR.condition``, ``select.where.IN.field``,
+          ``select.join.condition``, ``select.leftJoin.condition``,
+          ``select.condition.table`` (used for the join without
+          ``select.join.condition``)
+
+    *   - ``DeleteFromTable``
+        - ``where``
+
+    *   - ``UpdateTable``
+        - ``where``
+
+An option given as expression (``{expression: ...}``) counts as SQL. Not in the
+list, since their values are quoted as identifiers or bound as parameters:
+``table``, ``alias``, ``fields``, ``groupBy``, ``orderBy`` and ``limit`` of
+``DataSourceDB`` and ``LookUpDB``, ``where`` as map and ``filter`` of
+``DataSourceDB``, ``setFields`` of ``UpdateTable``, and the values of the record
+in ``LookUpDB`` together with ``prefix`` (quoted as string literal). The database components of the core (``DataSourceDBAL``,
+``DataTargetDBAL``, ``LookupPreProcessor``, ``RelationListPreProcessor`` and
+``filter``) take structured options only: values are bound as parameters,
+names are checked and quoted. They do not need ``allowRawSql``.
+
+Without ``allowRawSql``, a task that sets one of these options (not empty) is
+refused before it runs (``InvalidConfigurationException``, code 1797200603):
+in the backend modules (the task is left out of the list with an error
+message), by the scheduler and on the command line; ``config:validate``
+reports it as an error. The component refuses the option again before it
+accesses the database.
+
+With ``allowRawSql``, every SQL option is checked (also strings in an option
+given as map), after expressions are evaluated. It is refused (code 1797200604)
+if it contains
+
+- ``;``, ``--``, ``#``, ``/*``, ``*/`` or ``$`` (also within a string
+  literal),
+- a backslash, or an end within a string literal or quoted identifier (``'``,
+  ``"`` or backtick; a doubled quote is an escaped quote): ``LookUpDB`` adds
+  the quoted value of the record after the condition, which must not change
+  its structure,
+- ``U&`` followed by a quote (case-insensitive),
+- one of the words ``prepare``, ``execute``, ``deallocate``, ``handler``,
+  ``load_file``, ``outfile``, ``dumpfile``, ``infile``, ``copy``,
+  ``lo_import``, ``lo_export``, ``pg_read_file``, ``pg_read_binary_file``,
+  ``pg_ls_dir``, ``pg_stat_file``, ``information_schema``,
+  ``performance_schema``, ``mysql``, ``sys``, ``pg_catalog``, ``ts_stat``,
+  ``ts_rewrite``, ``set_config``, ``pg_ls_waldir``, ``pg_ls_logdir``,
+  ``pg_ls_tmpdir``, ``load_extension``
+  (case-insensitive, as whole word, also as column name),
+- a word starting with ``query_to_xml``, ``table_to_xml``, ``cursor_to_xml``,
+  ``database_to_xml``, ``schema_to_xml`` or ``dblink``,
+
+or a protected table (code 1797200602; names are also split at ``$``, the
+dollar quoting of PostgreSQL). Literals are not exempt: a condition such as
+``color = '#fff'`` or ``title = 'Copy'`` is refused as well.
+
+..  warning::
+
+    With ``allowRawSql``, everybody who can write the configuration of tasks
+    (usually administrators and the people who deploy it) can run SQL with the
+    database user of TYPO3. The checks above are a safety net, not a complete
+    protection: SQL cannot be filtered completely. Use structured options
+    (``where`` as map, ``filter``, the lookup of the core) where possible, and
+    restrict the grants of the database user of TYPO3 (no ``FILE`` privilege,
+    no access to other databases).
+
 ..  _persistence-id-map-of-the-core:
 
 ID map of the core

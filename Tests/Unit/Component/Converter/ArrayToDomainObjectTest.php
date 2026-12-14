@@ -7,6 +7,7 @@ namespace CPSIT\T3importExport\Tests\Unit\Component\Converter;
 
 use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Domain\Model\DynamicEntity;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
@@ -15,10 +16,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
-use TYPO3\CMS\Extbase\Object\ObjectManager;
 use TYPO3\CMS\Extbase\Property\PropertyMapper;
 use TYPO3\CMS\Extbase\Property\PropertyMappingConfiguration;
-use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
 
 /***************************************************************
  *
@@ -58,7 +57,7 @@ class ArrayToDomainObjectTest extends TestCase
     protected $subject;
 
     /**
-     * @var PropertyMapper | MockObject
+     * @var PropertyMapper|MockObject
      */
     protected $propertyMapper;
 
@@ -103,10 +102,10 @@ class ArrayToDomainObjectTest extends TestCase
     #[Test]
     public function getMappingConfigurationInitiallyReturnsDefaultPropertyMappingConfiguration(): void
     {
-        $this->propertyMappingConfigurationBuilder->expects($this->never())
+        $this->propertyMappingConfigurationBuilder->expects(self::never())
             ->method('build');
 
-        $this->assertInstanceOf(
+        self::assertInstanceOf(
             PropertyMappingConfiguration::class,
             $this->subject->getMappingConfiguration([])
         );
@@ -119,7 +118,7 @@ class ArrayToDomainObjectTest extends TestCase
         $mappingConfiguration = $this->getMockBuilder(PropertyMappingConfiguration::class)->getMock();
 
         $this->subject->setPropertyMappingConfiguration($mappingConfiguration);
-        $this->assertEquals(
+        self::assertEquals(
             $mappingConfiguration,
             $this->subject->getMappingConfiguration([])
         );
@@ -134,12 +133,12 @@ class ArrayToDomainObjectTest extends TestCase
             ->getMock();
 
         $this->propertyMappingConfigurationBuilder
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('build')
             ->with($configuration)
             ->willReturn($mockMappingConfiguration);
 
-        $this->assertEquals(
+        self::assertEquals(
             $mockMappingConfiguration,
             $this->subject->getMappingConfiguration($configuration)
         );
@@ -151,7 +150,7 @@ class ArrayToDomainObjectTest extends TestCase
         $record = [];
         $expectedObject = $this->createMock(DomainObjectInterface::class);
         $configuration = [
-            'targetClass' => 'FooClassName',
+            'targetClass' => DynamicEntity::class,
         ];
         $mappingConfiguration = $configuration;
         unset($mappingConfiguration['targetClass']);
@@ -159,7 +158,7 @@ class ArrayToDomainObjectTest extends TestCase
         $mockMappingConfiguration = $this->getMockBuilder(PropertyMappingConfiguration::class)
             ->getMock();
         $this->subject->setPropertyMappingConfiguration($mockMappingConfiguration);
-        $this->propertyMapper->expects($this->once())
+        $this->propertyMapper->expects(self::once())
             ->method('convert')
             ->with(
                 $record,
@@ -168,7 +167,7 @@ class ArrayToDomainObjectTest extends TestCase
             )
             ->willReturn($expectedObject);
 
-        $this->assertSame(
+        self::assertSame(
             $expectedObject,
             $this->subject->convert($record, $configuration)
         );
@@ -178,24 +177,24 @@ class ArrayToDomainObjectTest extends TestCase
     public function convertIgnoresIdentityWithOptionIgnoreIdentity(): void
     {
         $record = ['__identity' => 5, 'title' => 'new', 'category' => ['__identity' => 2]];
-        $expectedObject = $this->createStub(DomainObjectInterface::class);
-        $this->propertyMapper->expects($this->once())
+        $expectedObject = self::createStub(DomainObjectInterface::class);
+        $this->propertyMapper->expects(self::once())
             ->method('convert')
             ->with(
                 ['title' => 'new', 'category' => ['__identity' => 2]],
-                'FooClassName',
+                DynamicEntity::class,
                 // the option is not a mapping option: default configuration
                 self::isInstanceOf(PropertyMappingConfiguration::class)
             )
             ->willReturn($expectedObject);
 
-        $this->assertSame(
+        self::assertSame(
             $expectedObject,
-            $this->subject->convert($record, ['targetClass' => 'FooClassName', 'ignoreIdentity' => true])
+            $this->subject->convert($record, ['targetClass' => DynamicEntity::class, 'ignoreIdentity' => true])
         );
         // the record itself is not changed
-        $this->assertSame(5, $record['__identity']);
-        $this->assertEquals(
+        self::assertSame(5, $record['__identity']);
+        self::assertEquals(
             $this->subject->getMappingConfiguration(),
             (new ArrayToDomainObject($this->propertyMapper))->getMappingConfiguration()
         );
@@ -205,12 +204,12 @@ class ArrayToDomainObjectTest extends TestCase
     public function convertUsesIdentityWithoutOptionIgnoreIdentity(): void
     {
         $record = ['__identity' => 5, 'title' => 'updated'];
-        $this->propertyMapper->expects($this->once())
+        $this->propertyMapper->expects(self::once())
             ->method('convert')
-            ->with($record, 'FooClassName', self::isInstanceOf(PropertyMappingConfiguration::class))
-            ->willReturn($this->createStub(DomainObjectInterface::class));
+            ->with($record, DynamicEntity::class, self::isInstanceOf(PropertyMappingConfiguration::class))
+            ->willReturn(self::createStub(DomainObjectInterface::class));
 
-        $this->subject->convert($record, ['targetClass' => 'FooClassName', 'ignoreIdentity' => false]);
+        $this->subject->convert($record, ['targetClass' => DynamicEntity::class, 'ignoreIdentity' => false]);
     }
 
     #[Test]
@@ -219,26 +218,26 @@ class ArrayToDomainObjectTest extends TestCase
         $this->targetClassConfigurationValidator->method('isValid')->willReturn(true);
         $this->mappingConfigurationValidator->method('isValid')->willReturn(true);
 
-        $this->assertFalse($this->subject->isConfigurationValid(['targetClass' => 'FooClassName', 'ignoreIdentity' => ['1']]));
-        $this->assertTrue($this->subject->isConfigurationValid(['targetClass' => 'FooClassName', 'ignoreIdentity' => 1]));
-        $this->assertTrue($this->subject->isConfigurationValid(['targetClass' => 'FooClassName', 'ignoreIdentity' => true]));
+        self::assertFalse($this->subject->isConfigurationValid(['targetClass' => DynamicEntity::class, 'ignoreIdentity' => ['1']]));
+        self::assertTrue($this->subject->isConfigurationValid(['targetClass' => DynamicEntity::class, 'ignoreIdentity' => 1]));
+        self::assertTrue($this->subject->isConfigurationValid(['targetClass' => DynamicEntity::class, 'ignoreIdentity' => true]));
     }
 
     #[Test]
     public function isConfigurationValidValidatesTargetClassAndMappingConfiguration(): void
     {
         $config = ['foo'];
-        $this->targetClassConfigurationValidator->expects($this->once())
+        $this->targetClassConfigurationValidator->expects(self::once())
             ->method('isValid')
             ->with($config)
             ->willReturn(true);
 
-        $this->mappingConfigurationValidator->expects($this->once())
+        $this->mappingConfigurationValidator->expects(self::once())
             ->method('isValid')
             ->with($config)
             ->willReturn(true);
 
-        $this->assertTrue(
+        self::assertTrue(
             $this->subject->isConfigurationValid($config)
         );
     }
@@ -318,7 +317,7 @@ class ArrayToDomainObjectTest extends TestCase
         int $expectedDeprecations
     ): void {
         $this->subject->setPropertyMappingConfiguration(new PropertyMappingConfiguration());
-        $this->propertyMapper->expects($this->once())->method('convert');
+        $this->propertyMapper->expects(self::once())->method('convert');
         $deprecations = [];
         set_error_handler(
             static function (int $level, string $message) use (&$deprecations): bool {
@@ -328,7 +327,7 @@ class ArrayToDomainObjectTest extends TestCase
             E_USER_DEPRECATED
         );
         try {
-            $this->subject->convert($record, ['targetClass' => 'FooClassName'] + $configuration);
+            $this->subject->convert($record, ['targetClass' => DynamicEntity::class] + $configuration);
         } finally {
             restore_error_handler();
             DeprecationUtility::reset();

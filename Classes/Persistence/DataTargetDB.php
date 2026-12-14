@@ -12,6 +12,7 @@ use CPSIT\ImportExportCore\Exception\PersistenceException;
 use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\T3importExport\Component\DisableableTrait;
 use CPSIT\T3importExport\Dbal\Typo3ConnectionProvider;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -221,6 +222,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
                 self::INVALID_CONFIGURATION_EXCEPTION_CODE
             );
         }
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$configuration[self::KEY_TABLE]);
         if (!\is_array($object)) {
             // the core rejects objects, as the target did before 4.0
             return parent::persist($object, $configuration);

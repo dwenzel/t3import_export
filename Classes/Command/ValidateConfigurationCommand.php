@@ -91,6 +91,8 @@ class ValidateConfigurationCommand extends Command
                 . ' Components without identifier or schema, e.g. of other packages, are listed as not checked.'
                 . ' A component referenced by class name gets a notice with its identifier.'
                 . ' An identifier of --task without task is an error.'
+                . ' A task whose configuration refers to a protected table (be_users, the database cache tables and others, see the documentation) is an error.'
+                . ' So is a component with SQL in its options (e.g. "where" as string) unless allowRawSql is enabled.'
                 . ' Exit code 0 if no errors were found, 1 with errors, 2 if nothing was checked (no tasks found, without opis/json-schema, or a file that cannot be loaded).'
             );
     }
