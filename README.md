@@ -12,10 +12,10 @@ Imports data from different sources into TYPO3 and exports from TYPO3 to differe
 
 | TYPO3 | Branch              | Latest release | Status |
 |-------|---------------------|----------------|--------|
-| 14.3  | `main`              | 4.6.0          | maintained |
-| 13.4  | `support/typo3-v13` | 3.3.2          | bugfixes |
-| 12.4  | `support/typo3-v12` | 2.0.6          | bugfixes |
-| 11.5  | `support/typo3-v11` | 1.1.5          | bugfixes |
+| 14.3  | `main`              | 4.6.1          | maintained |
+| 13.4  | `support/typo3-v13` | 3.3.3          | bugfixes |
+| 12.4  | `support/typo3-v12` | 2.0.7          | bugfixes |
+| 11.5  | `support/typo3-v11` | 1.1.6          | bugfixes |
 | 9.5, 10.4 | none            | 1.0.5          | not maintained |
 | 6.2 - 8.7 | none            | 0.14.0         | not maintained |
 

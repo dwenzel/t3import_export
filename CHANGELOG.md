@@ -12,6 +12,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.6.1 - 2026-12-15
+
 ### Security
 
 * The option `--yaml-config` of the commands `import-set`, `export-set`,
