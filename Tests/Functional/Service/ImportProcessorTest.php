@@ -57,6 +57,8 @@ class ImportProcessorTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // the configuration uses raw SQL (where)
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
 
         $this->importProcessor = new DataTransferProcessor();
         $this->transferTaskFactory = GeneralUtility::makeInstance(TransferTaskFactory::class);

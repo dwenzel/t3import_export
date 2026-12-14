@@ -12,6 +12,7 @@ use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Component\AbstractComponent;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -168,6 +169,7 @@ class DataTargetDB extends AbstractComponent implements DataTargetInterface
      */
     public function persist($object, ?array $configuration = null)
     {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)($configuration[self::FIELD_TABLE] ?? ''));
         if ($this->shouldSkip($object, $configuration)) {
             return false;
         }

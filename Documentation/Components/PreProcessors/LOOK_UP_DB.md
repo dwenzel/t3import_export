@@ -47,3 +47,7 @@ config {
   }
 }
 ```
+
+The `where` of `select` (and the join conditions) is SQL: it is only
+accepted with `allowRawSql`, see
+[Raw SQL](../../CONFIGURATION.md#raw-sql-allowrawsql).

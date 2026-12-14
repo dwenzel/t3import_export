@@ -7,6 +7,7 @@ namespace CPSIT\T3importExport\Component\Initializer;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
@@ -59,6 +60,11 @@ class TruncateTables extends AbstractInitializer implements InitializerInterface
                 true
             );
             if ((bool)$tables) {
+                // check all tables first: none is truncated if one is protected
+                $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+                foreach ($tables as $table) {
+                    $tableAccessCheck->assertAllowed($table);
+                }
                 foreach ($tables as $table) {
                     $this->connectionPool->getConnectionForTable($table)
                         ->truncate($table);

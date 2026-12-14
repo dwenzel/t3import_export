@@ -9,7 +9,17 @@ use CPSIT\ImportExportCore\Component\Finisher\FinisherInterface;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
+use CPSIT\T3importExport\Component\Initializer\DeleteFromTable;
+use CPSIT\T3importExport\Component\PreProcessor\LookUpDB;
+use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
 use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use CPSIT\T3importExport\Persistence\DataSourceDynamicRepository;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Domain\Model\ProtectedRecord;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
+use CPSIT\T3importExport\Persistence\DataSourceDB;
 use CPSIT\T3importExport\Domain\Model\TransferTask;
 use CPSIT\T3importExport\Factory\FactoryFactory;
 use CPSIT\T3importExport\Factory\FactoryInterface;
@@ -17,6 +27,7 @@ use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Persistence\DataSourceInterface;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Persistence\Factory\DataSourceFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -559,5 +570,179 @@ class TransferTaskFactoryTest extends TestCase
             $this->initializer,
             $processors['1']
         );
+    }
+
+    public static function protectedTableSettingsDataProvider(): array
+    {
+        return [
+            'target table' => [['source' => ['class' => 'Foo'], 'target' => ['config' => ['table' => 'be_users']]]],
+            'source table' => [['source' => ['config' => ['table' => '`BE_USERS`']], 'target' => ['class' => 'Foo']]],
+            'subquery in where' => [[
+                'source' => ['config' => ['table' => 'pages', 'where' => 'uid IN (SELECT uid FROM be_users)']],
+                'target' => ['class' => 'Foo'],
+            ]],
+            'initializer' => [[
+                'source' => ['class' => 'Foo'],
+                'target' => ['class' => 'Foo'],
+                'initializers' => ['10' => ['class' => 'Bar', 'config' => ['tables' => 'tx_foo,sys_registry']]],
+            ]],
+            'key' => [[
+                'source' => ['class' => 'Foo'],
+                'target' => ['class' => 'Foo'],
+                'preProcessors' => ['10' => ['class' => 'Bar', 'config' => ['fields' => ['fe_sessions' => 1]]]],
+            ]],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('protectedTableSettingsDataProvider')]
+    public function getRefusesTaskWithProtectedTable(array $settings): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+        $this->factoryFactory->expects($this->never())->method('get');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(1795400352);
+        $this->expectExceptionMessage('protected table');
+
+        $this->subject->get($settings, 'foo');
+    }
+
+    #[Test]
+    public function getIgnoresLabelAndDescriptionWhenSearchingForProtectedTables(): void
+    {
+        $settings = [
+            'label' => 'Import be_users',
+            'description' => 'Not for be_users',
+            'source' => ['identifier' => 'sourceId'],
+            'target' => ['identifier' => 'targetId'],
+        ];
+        $this->factory->method('get')->willReturnOnConsecutiveCalls($this->dataTarget, $this->dataSource);
+
+        $task = $this->subject->get($settings, 'foo');
+
+        $this->assertSame($this->dataTarget, $task->getTarget());
+        $this->assertSame($this->dataSource, $task->getSource());
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
+    }
+
+    public static function rawSqlSettingsDataProvider(): array
+    {
+        return [
+            'default source class' => [['source' => ['config' => ['table' => 'pages', 'where' => 'pid = 1']], 'target' => ['class' => 'Foo']], 'where', 'source'],
+            'DataSourceDB' => [[
+                'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'join' => ['table' => 'tt_content', 'condition' => 'a = b']]],
+                'target' => ['class' => 'Foo'],
+            ], 'join.condition', 'source'],
+            'LookUpDB' => [[
+                'source' => ['class' => 'Foo'],
+                'target' => ['class' => 'Foo'],
+                'preProcessors' => ['10' => ['class' => LookUpDB::class, 'config' => ['select' => ['table' => 'pages', 'where' => 'uid = 1']]]],
+            ], 'select.where', 'preProcessors.10'],
+            'DeleteFromTable' => [[
+                'source' => ['class' => 'Foo'],
+                'target' => ['class' => 'Foo'],
+                'initializers' => ['5' => ['class' => DeleteFromTable::class, 'config' => ['table' => 'pages', 'where' => 'deleted = 1']]],
+            ], 'where', 'initializers.5'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('rawSqlSettingsDataProvider')]
+    public function getRefusesTaskWithRawSqlWithoutAllowRawSql(array $settings, string $option, string $component): void
+    {
+        $this->factoryFactory->expects($this->never())->method('get');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(1795400353);
+        $this->expectExceptionMessage('in the option "' . $option . '" of ' . $component);
+
+        $this->subject->get($settings, 'foo');
+    }
+
+    #[Test]
+    public function getAcceptsTaskWithRawSqlWithAllowRawSql(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+        $settings = [
+            'source' => ['identifier' => 'sourceId', 'config' => ['table' => 'pages', 'where' => 'pid = 1']],
+            'target' => ['identifier' => 'targetId'],
+        ];
+        $this->factory->method('get')->willReturnOnConsecutiveCalls($this->dataTarget, $this->dataSource);
+
+        $task = $this->subject->get($settings, 'foo');
+
+        $this->assertSame($this->dataSource, $task->getSource());
+    }
+
+    #[Test]
+    public function getRefusesDynamicRepositorySourceWithClassWhichCannotBeResolved(): void
+    {
+        $this->factoryFactory->expects($this->never())->method('get');
+        $settings = [
+            'source' => [
+                'class' => DataSourceDynamicRepository::class,
+                'config' => ['class' => 'CPSIT\\T3importExport\\Tests\\Unit\\Fixtures\\Domain\\Repository\\ProtectedRecord'],
+            ],
+            'target' => ['class' => 'Foo'],
+        ];
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(1795400352);
+        $this->expectExceptionMessage('cannot be resolved');
+
+        $this->subject->get($settings, 'foo');
+    }
+
+    #[Test]
+    public function getRefusesConverterTargetClassOfProtectedTable(): void
+    {
+        $dataMapFactory = $this->createStub(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')->willReturnCallback(
+            static fn(string $className): DataMap => new DataMap($className, $className === ProtectedRecord::class ? 'be_users' : 'tx_test')
+        );
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+        $this->factoryFactory->expects($this->never())->method('get');
+        $settings = [
+            'source' => ['class' => 'Foo'],
+            'target' => ['class' => 'Foo'],
+            'converters' => ['10' => ['class' => ArrayToDomainObject::class, 'config' => ['targetClass' => ProtectedRecord::class]]],
+        ];
+
+        try {
+            $this->expectException(InvalidConfigurationException::class);
+            $this->expectExceptionCode(1795400352);
+            $this->expectExceptionMessage('"be_users" is protected');
+
+            $this->subject->get($settings, 'foo');
+        } finally {
+            GeneralUtility::purgeInstances();
+        }
+    }
+
+    public static function databaseGetDataSettingsDataProvider(): array
+    {
+        return [
+            'DB:' => [['source' => ['class' => 'Foo', 'config' => ['fields' => ['title' => ['_typoScriptNodeValue' => 'TEXT', 'data' => 'DB:pages:1:title']]]], 'target' => ['class' => 'Foo']]],
+            'insertData' => [['source' => ['class' => 'Foo'], 'target' => ['class' => 'Foo'], 'preProcessors' => ['10' => ['class' => 'Foo', 'config' => ['fields' => ['x' => ['_typoScriptNodeValue' => 'TEXT', 'value' => '{D', 'wrap' => '|B:pages:1:title}', 'insertData' => '1']]]]]]],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('databaseGetDataSettingsDataProvider')]
+    public function getRefusesDatabaseGetDataAndInsertData(array $settings): void
+    {
+        $this->factoryFactory->expects($this->never())->method('get');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_GETDATA_DB);
+        $this->expectExceptionMessage('The configuration of the task "foo" is refused');
+
+        $this->subject->get($settings, 'foo');
     }
 }

@@ -25,6 +25,8 @@ namespace CPSIT\T3importExport\Persistence\Query;
 
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Persistence\DataSourceDB;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -100,10 +102,35 @@ abstract class AbstractTemplateQuery implements QueryInterface
             true,
             false
         );
+        $this->assertTablesAllowed();
 
         $this->setQueryBuilder();
 
         return $this;
+    }
+
+    /**
+     * @throws InvalidConfigurationException if a table is protected (see TableAccessCheck)
+     */
+    private function assertTablesAllowed(): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tables = [
+            $this->config[QueryInterface::TABLE],
+            $this->config[QueryInterface::JOIN][QueryInterface::TABLE] ?? null,
+            $this->config[QueryInterface::LEFT_JOIN][QueryInterface::TABLE] ?? null,
+        ];
+        foreach ($tables as $table) {
+            if (is_string($table)) {
+                $tableAccessCheck->assertAllowed($table);
+            }
+        }
+        if ($tableAccessCheck->isRawSqlAllowed()) {
+            // the values are checked by the components (the where clause of LookUpDB contains quoted record values)
+            return;
+        }
+        // same options as DataSourceDB
+        $tableAccessCheck->assertRawSqlOptionsAllowed(DataSourceDB::class, $this->config);
     }
 
     final protected function setQueryBuilder(): void

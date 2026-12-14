@@ -388,9 +388,153 @@ import:
    are read only from the directories in `fileSourceDirectories` (default:
    `fileadmin/` of the public directory and `import/` of the `var`
    directory), also for `EXT:` paths.
-2. **Database Access**: Limit database permissions for import/export operations
+2. **Database Access**: Limit database permissions for import/export operations.
+   The database components refuse protected tables, see
+   [Protected tables](#protected-tables)
 3. **Validation**: Always validate external data before processing
 4. **Logging**: Enable appropriate logging for audit trails
+
+### Protected tables
+
+The database components of the extension refuse to read or write these
+tables:
+
+`be_users`, `be_groups`, `be_sessions`, `fe_sessions`, `sys_registry`,
+`sys_file_storage`, `sys_filemounts`, `sys_messenger_messages`,
+`tx_scheduler_task`, `tx_scheduler_task_group`, `cache_hash`,
+`cache_hash_tags`, `cache_pages`, `cache_pages_tags`, `cache_pagesection`,
+`cache_pagesection_tags`, `cache_rootline`, `cache_rootline_tags`,
+`cache_imagesizes`, `cache_imagesizes_tags` and `cache_treelist`.
+
+More tables (for example further cache tables) can be added in
+`config/system/additional.php` (or `ext_localconf.php` of a site package).
+The value must be an array; an entry ending with `*` is a prefix. The list
+only adds tables, the tables above stay protected:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['deniedTables'] = [
+    'tx_myext_domain_model_secret',
+    'tx_myext_private_*',
+];
+```
+
+Table names are compared without case, quote characters and schema
+(`` `BE_USERS` `` and `db.be_users` are `be_users`). The whole configuration
+of a task is searched, so a value which only contains the name of a
+protected table also refuses the task, for example a file path
+`fileadmin/import/be_users.csv` or an XML node name `be_users`.
+
+- **Task configuration**: before a task is created, all keys and string
+  values of its configuration (TypoScript or YAML, also from `--yaml-config`)
+  are searched for names of protected tables, also inside SQL fragments such
+  as `where`, join conditions and subqueries. `label` and `description` of
+  the task are not searched. A task which names a protected table is refused
+  as a whole, none of its components runs (exception code 1795400352). This
+  applies to the backend modules (such tasks and sets are not listed, a
+  message names them; starting such a task or set shows the message), to
+  the scheduler and to the commands. A set which contains such a task is
+  refused too.
+- **Components**: `DataTargetDB`, `DataSourceDB`, `LookUpDB`, the
+  initializers `DeleteFromTable`, `InsertMultiple`, `TruncateTables` and
+  `UpdateTable`, the queries (`SelectQuery`, `SelectJoinQuery`,
+  `QueryFacade`), `SetL10nParent`, `RecreateSlug` and `GenerateFileReference`
+  (`tableName`) check their tables again when they run (exception code
+  1795400351). `DataSourceDB` also checks its query values after rendering
+  expressions.
+- **Extbase**: the classes in the options `class` of
+  `DataSourceDynamicRepository` (and the model of the repository which is
+  derived from it), `targetClass` of `DataTargetRepository` and
+  `ArrayToDomainObject` and `object.class` of the target are checked with the
+  table they are mapped to before the task is created (exception code
+  1795400352); a class which does not exist is refused (exception code
+  1795400356). A class is also refused if one of its relations (child table
+  or MM table in the Extbase mapping, also of the related classes, loaded or
+  not) points to a protected table: a relation which is not loaded yet could
+  be loaded later, for example by an expression. When they run,
+  `DataSourceDynamicRepository`, `DataTargetRepository` and
+  `ArrayToDomainObject` check these classes again; `ArrayToDomainObject`
+  also checks the tables on the property paths of the record before mapping.
+  `ArrayToDomainObject` (after mapping) and `DataTargetRepository` (before
+  saving) also check all related objects which are loaded (properties of
+  domain objects, object storages and arrays; other objects such as FAL
+  objects are not walked); for a class, the declared types of its
+  properties are checked too, also of nested plain classes; `DataSourceDynamicRepository`
+  checks the model of the repository it uses, the tables on the property
+  paths of its constraints (`author.groups.title`) and the related objects of
+  the records it read. The type converter of Extbase (not the
+  `PersistentObjectConverter` of the extension, which has a lower priority)
+  usually loads related objects during the mapping; they are refused by
+  these checks, not by the type converter.
+- **TypoScript `DB:` and `insertData`**: content objects rendered by the
+  components (values of `DataSourceDB`, `RenderContent`, `disable` in
+  TypoScript) must not use the getData type `DB:` (also not in `dataWrap`)
+  and must not enable `insertData`: with it, a `{DB:...}` can be put
+  together while rendering (`value = {D` and `wrap = |B:...}`). Properties
+  (stdWrap) of `data`, `dataWrap` and `insertData` are refused for the same
+  reason (`data.wrap = D|...`, `insertData.wrap = 1`). This also applies
+  when such a key is the name of a field or a key of a YAML mapping (for
+  example `fields.data = TEXT` with `fields.data.value = x`): the task is
+  refused on purpose, rename the field in the configuration. The whole
+  task configuration is checked before the task is created, and the content
+  object again before it is rendered (exception code 1795400357).
+- **Not covered**: apart from `DB:` and `insertData`, TypoScript content objects which the
+  extension renders (`RenderContent`, values of `DataSourceDB` rendered as
+  content objects, `disable` conditions in TypoScript and similar) behave
+  like the frontend TypoScript of administrators; they are not restricted by
+  this list. This includes other getData types (such as `global:`),
+  `dataWrap` and values
+  concatenated with stdWrap. Methods of objects in records (Extbase and FAL
+  objects read by `DataSourceDynamicRepository`) which are called in
+  expressions use APIs of the core which are not restricted either, for
+  example the storage record of a file reference.
+  Extensions which are called by a component (for example the repository of
+  a domain model) are not restricted either.
+
+### Raw SQL (allowRawSql)
+
+These options reach the database as SQL text and are only accepted with
+`allowRawSql`:
+
+| Component | Options |
+|-----------|---------|
+| `DataSourceDB` (and the queries `SelectQuery`, `SelectJoinQuery`) | `where`, `condition`, `join.condition`, `leftJoin.condition` |
+| `LookUpDB` | `select.where` (also the `condition` and `field` parts of the array form), `select.condition`, `select.join.condition`, `select.leftJoin.condition` |
+| `DeleteFromTable` | `where` |
+| `UpdateTable` | `where` |
+
+Other options are passed as quoted identifiers (`table`, `fields`,
+`groupBy`, `orderBy`, field names) or as bound parameters (values).
+
+```php
+// config/system/additional.php
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+```
+
+Only `true` (boolean) enables the options. Without it, a task which sets
+one of these options is refused before it runs (exception code 1795400353)
+and the components refuse the option when they run (exception code
+1795400354).
+
+With `allowRawSql`, everybody who can write task configuration (TypoScript,
+YAML files in `yamlConfigurationDirectories`; usually administrators) can
+run SQL with the permissions of the database user of TYPO3. The values of
+these options (after rendering expressions) are refused (exception code
+1795400355) if they contain `;`, `--`, `#`, `/*`, `*/`, `U&` followed by a
+quote, one of the words `prepare`, `execute`, `deallocate`, `handler`,
+`load_file`, `outfile`, `dumpfile`, `infile`, `copy`, `lo_import`,
+`lo_export`, `pg_read_file`, `pg_read_binary_file`, `pg_ls_dir`,
+`pg_stat_file`, `information_schema`, `performance_schema`, `mysql`, `sys`,
+`pg_catalog`, `pg_ls_waldir`, `pg_ls_logdir`, `pg_ls_tmpdir`,
+`load_extension`, a word starting with `query_to_xml`, `table_to_xml`,
+`cursor_to_xml`, `database_to_xml`, `schema_to_xml` or `dblink`, the
+functions `ts_stat` and `ts_rewrite`, a backslash, a fragment which ends
+inside a quoted literal or identifier (`'`, `"`, `` ` ``; a doubled quote
+inside is an escape), so that values of records which `LookUpDB` adds to a
+condition stay inside their own literal, a `$` (dollar quoting) or a
+protected table. Literals are not exempt: with
+`allowRawSql`, a condition such as `color = '#fff'` or `title = 'Copy'` is
+refused too. These checks are a safety net, not a complete protection:
+restrict the grants of the database user where possible.
 
 ### Performance Optimization
 

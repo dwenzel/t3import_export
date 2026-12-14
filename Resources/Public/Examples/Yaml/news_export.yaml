@@ -15,6 +15,7 @@ export:
           table: "tx_news_domain_model_news"
           select:
             fields: "*"
+            # SQL: needs $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true
             where: "pid IN (42,43) AND hidden = 0 AND deleted = 0"
             orderBy: "datetime DESC"
 

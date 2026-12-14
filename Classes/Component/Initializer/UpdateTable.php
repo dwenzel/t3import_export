@@ -24,7 +24,9 @@ namespace CPSIT\T3importExport\Component\Initializer;
 
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Class UpdateTable
@@ -46,6 +48,9 @@ class UpdateTable extends AbstractInitializer implements InitializerInterface
     public function process(array $configuration, array &$records): bool
     {
         $table = $configuration[static::KEY_TABLE];
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tableAccessCheck->assertAllowed((string)$table);
+        $tableAccessCheck->assertRawSqlOptionsAllowed(self::class, $configuration);
         $where = !empty($configuration[static::KEY_WHERE]) ? $configuration[static::KEY_WHERE] : ['1=1'];
         $data = $configuration[static::KEY_SET_FIELDS];
         $types = !empty($configuration[static::KEY_TYPES]) ? $configuration[static::KEY_TYPES] : [];

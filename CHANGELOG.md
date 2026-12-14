@@ -136,6 +136,49 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   default; recommended
   for records from sources which are not under your control, see
   [GenerateFileReference](Documentation/Components/PostProcessors/GenerateFileReferenc.md#recommended-options)
+* The database components refuse protected tables: `be_users`, `be_groups`,
+  `be_sessions`, `fe_sessions`, `sys_registry`, `sys_file_storage`,
+  `sys_filemounts`, `sys_messenger_messages`, `tx_scheduler_task`,
+  `tx_scheduler_task_group` and the database cache tables of the core
+  (`cache_hash`, `cache_pages`, `cache_pagesection`, `cache_rootline`,
+  `cache_imagesizes`, each with `_tags`, and `cache_treelist`). More tables
+  (an array; an entry ending with `*` is a prefix) can be added in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['deniedTables']`;
+  the defaults cannot be removed. A task whose configuration names a
+  protected table (also in SQL fragments; except `label` and `description`)
+  is refused as a whole before it runs, in the backend module, in the
+  scheduler and on the command line (exception code 1795400352); a set with
+  such a task is refused too. The backend module does not list these tasks
+  and sets and shows a message. The database components, the Extbase
+  components (`DataSourceDynamicRepository`, `DataTargetRepository`,
+  `ArrayToDomainObject`; with the tables of all relations of the class,
+  loaded or not, the model of the repository, the loaded related objects and the property paths of constraints; classes which do not
+  exist are refused, 1795400356), `SetL10nParent`,
+  `RecreateSlug` and `GenerateFileReference` (`tableName`) also refuse a
+  protected table when they run (exception code 1795400351). The Extbase
+  classes of a task are also checked before it is created. Content objects
+  rendered by the components must not use the getData type `DB:`
+  (exception code 1795400357); other TypoScript is not restricted.
+  **Breaking:** an enabled `insertData` in a task configuration refuses the
+  task (exception code 1795400357), because it can assemble `{DB:...}`
+  while rendering; so do stdWrap properties of `data`, `dataWrap` and
+  `insertData`, also when such a key is a field name or a YAML mapping key
+  (`fields.data.value`): rename the field. `t3import-export:import-task` returns a
+  failure exit code if the task configuration is invalid, see
+  [Protected tables](Documentation/CONFIGURATION.md#protected-tables)
+* **Breaking:** options whose value is SQL text (`where` and the join
+  conditions of `DataSourceDB` and `LookUpDB`, `where` of `DeleteFromTable`
+  and `UpdateTable`) are only accepted with
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;`
+  (add this line to `config/system/additional.php` if your tasks use these
+  options). Without it, such tasks are refused (exception codes 1795400353,
+  1795400354). With it, values with comments, statement separators,
+  backslashes, unbalanced quotes, file or system schema functions or
+  protected tables are refused (exception code
+  1795400355); these checks are a safety net, not a complete protection.
+  Everybody who can write task configuration can then run SQL; restrict the
+  grants of the database user where possible, see
+  [Raw SQL](Documentation/CONFIGURATION.md#raw-sql-allowrawsql)
 
 ## 3.3.2 - 2026-11-30
 

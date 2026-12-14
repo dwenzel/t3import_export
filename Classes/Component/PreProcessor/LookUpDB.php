@@ -28,7 +28,9 @@ use CPSIT\T3importExport\Persistence\Query\SelectQuery;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Class LookUpDB
@@ -93,6 +95,7 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
      */
     public function process(array $configuration, array &$record): bool
     {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertRawSqlOptionsAllowed(self::class, $configuration);
         /**
          * todo method cannot be tested because of its complexity and
          * the dependency from  SelectQuery
@@ -112,6 +115,7 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
             return true;
         }
         $queryConfiguration = $this->getQueryConfiguration($configuration);
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)($queryConfiguration['table'] ?? ''));
         try {
             $queryConfiguration = $this->parseQueryConstraints($record, $queryConfiguration);
         } catch (InvalidConfigurationException) {

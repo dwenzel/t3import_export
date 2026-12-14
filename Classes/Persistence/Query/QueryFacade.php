@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Persistence\Query;
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -36,6 +37,8 @@ class QueryFacade implements QueryFacadeInterface
 
     public function getQueryResultByConfig(array $queryConfiguration): array
     {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)($queryConfiguration[QueryInterface::TABLE] ?? ''));
+
         return $this->getConcreteQueryInstance(
             $queryConfiguration[QueryInterface::TYPE]
         )->withConfiguration($queryConfiguration)

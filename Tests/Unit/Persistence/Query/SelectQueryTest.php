@@ -40,8 +40,16 @@ class SelectQueryTest extends TestCase
     protected DatabaseConnectionService|MockObject $connectionService;
     protected QueryBuilder|MockObject $builder;
 
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
+    }
+
     protected function setUp(): void
     {
+        // the tests use raw SQL (where)
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         $fluidBuilderMethods = [
             'select',
             'from',

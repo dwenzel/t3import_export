@@ -26,6 +26,7 @@ use CPSIT\ImportExportCore\LoggingInterface;
 use CPSIT\ImportExportCore\LoggingTrait;
 use CPSIT\ImportExportCore\Messaging\MessageContainer;
 use CPSIT\T3importExport\Persistence\Factory\FileReferenceFactory;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\File;
@@ -98,6 +99,10 @@ class GenerateFileReference extends AbstractPostProcessor implements PostProcess
         $targetField = $configuration['targetField'];
         $identityField = $configuration['identityField'] ?? '__identity';
         $tableName = $configuration['tableName'] ?? '';
+        // the reference is a relation to a record of this table
+        if (is_string($tableName) && $tableName !== '') {
+            GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($tableName);
+        }
 
         $fileId = isset($record[$sourceField]) ? $record[$sourceField] : null;
 

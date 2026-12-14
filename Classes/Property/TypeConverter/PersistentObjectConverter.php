@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Property\TypeConverter;
 
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Exception;
@@ -120,6 +121,10 @@ class PersistentObjectConverter extends \TYPO3\CMS\Extbase\Property\TypeConverte
     public function convertFrom($source, $targetType, array $convertedChildProperties = [], ?PropertyMappingConfigurationInterface $configuration = null): ?object
     {
         $this->setConfiguration($configuration);
+        // before an object is fetched or created. Note: for domain objects the
+        // converter of Extbase (higher priority) is usually chosen, then this
+        // check does not run; ArrayToDomainObject checks the mapped object graph
+        GeneralUtility::makeInstance(DomainObjectTableCheck::class)->assertClassAllowed((string)$targetType);
 
         return parent::convertFrom($source, $targetType, $convertedChildProperties, $configuration);
     }

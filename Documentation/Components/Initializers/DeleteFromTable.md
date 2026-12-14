@@ -20,6 +20,8 @@ Use this initializer if you have to delete records determined by *where* clause 
 * **config.where** *string*
 
   where clause for *delete* query.
+  SQL: only accepted with `allowRawSql`, see
+  [Raw SQL](../../CONFIGURATION.md#raw-sql-allowrawsql).
 
 
 ### Optional

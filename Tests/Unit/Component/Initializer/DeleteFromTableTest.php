@@ -35,6 +35,8 @@ class DeleteFromTableTest extends TestCase
 
     protected function setUp(): void
     {
+        // the tests use raw SQL (where)
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         // Create connection mock
         $this->connection = $this->createMock(Connection::class);
 
@@ -59,6 +61,7 @@ class DeleteFromTableTest extends TestCase
 
     protected function tearDown(): void
     {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
         // Clean up global variable
         unset($GLOBALS['TYPO3_DB']);
         parent::tearDown();

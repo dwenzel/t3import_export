@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CPSIT\T3importExport\Component\PreProcessor;
 
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
-use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 
 /***************************************************************
  *  Copyright notice
@@ -25,6 +25,8 @@ use TYPO3\CMS\Core\TypoScript\TypoScriptService;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
+use TYPO3\CMS\Core\TypoScript\TypoScriptService;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\Exception\ContentRenderingException;
 
@@ -60,6 +62,8 @@ class RenderContent extends AbstractPreProcessor implements PreProcessorInterfac
      */
     public function renderContent(array $record, array $configuration): mixed
     {
+        // getData DB: reads records of any table
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertNoDatabaseGetData($configuration);
         $typoScriptConf = $this->typoScriptService
             ->convertPlainArrayToTypoScriptArray($configuration);
         $this->contentObjectRenderer->setRequest($this->getContentRenderingRequest());

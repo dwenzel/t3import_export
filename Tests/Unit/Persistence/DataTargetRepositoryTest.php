@@ -11,6 +11,11 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
+use TYPO3\CMS\Core\Cache\Frontend\NullFrontend;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Reflection\ReflectionService;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
 use TYPO3\CMS\Extbase\Persistence\Generic\QuerySettingsInterface;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
@@ -172,10 +177,21 @@ class DataTargetRepositoryTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
         $this->mockPersistenceManager();
+        $dataMapFactory = $this->createStub(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')
+            ->willReturnCallback(static fn(string $className): DataMap => new DataMap($className, 'tx_foo_domain_model_bar'));
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+        GeneralUtility::setSingletonInstance(ReflectionService::class, new ReflectionService(new NullFrontend('extbase'), 'test'));
         $this->subject = new DataTargetRepository(
             $this->objectRepository,
             $this->persistenceManager
         );
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
     }
 
     #[Test]

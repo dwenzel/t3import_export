@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport;
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -54,6 +55,8 @@ trait RenderContentTrait
      */
     public function renderContent(array $record, array $configuration): mixed
     {
+        // getData DB: reads records of any table
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertNoDatabaseGetData($configuration);
         $typoScriptConf = $this->getTypoScriptService()
             ->convertPlainArrayToTypoScriptArray($configuration);
         /** @var AbstractContentObject $contentObject */
