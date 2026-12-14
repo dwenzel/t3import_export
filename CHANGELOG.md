@@ -10,6 +10,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 3.3.3 - 2026-12-15
+
 ### Fixed
 
 * All components of the extension are public and not shared services, and
