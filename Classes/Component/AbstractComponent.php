@@ -2,6 +2,7 @@
 
 namespace CPSIT\T3importExport\Component;
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\ConfigurableTrait;
 use CPSIT\T3importExport\Domain\Model\TaskResult;
@@ -72,6 +73,9 @@ abstract class AbstractComponent implements ConfigurableInterface, RenderContent
                 }
             }
 
+            // getData DB: and insertData read any table
+            GeneralUtility::makeInstance(TableAccessCheck::class)
+                ->assertNoDatabaseGetData($localConfiguration, 'disable');
             return ($this->renderContent($record, $localConfiguration) === '1');
         }
 

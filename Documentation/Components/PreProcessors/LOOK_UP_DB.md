@@ -2,6 +2,10 @@ LookUpDB
 ========
 The LookUpDB PreProcessor gets a value from the source record, creates a sql lookup query and sets a new value based on the lookup result to the processed record.
 
+**Note:** the `where` and `leftJoin.condition` options are SQL text. They are
+only used if `allowRawSql` is set, see
+[SQL in the configuration](../../Persistence.md#sql-in-the-configuration-allowrawsql).
+
 
 ### Example
 ```

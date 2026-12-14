@@ -16,6 +16,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 
 /**
  * Copyright notice
@@ -215,6 +216,7 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface, Loggin
             return false;
         }
         $tableName = $configuration[self::FIELD_TABLE];
+        $this->assertTableAllowed((string)$tableName);
 
         // $this->connection is kept for subclasses which read it. It is not
         // declared (a declaration could clash with a subclass), dynamic
@@ -397,5 +399,14 @@ class DataTargetDB implements DataTargetInterface, ConfigurableInterface, Loggin
             return empty($record[$fieldName]);
         }
         return false;
+    }
+
+    /**
+     * @see TableAccessCheck
+     * @throws InvalidConfigurationException if the table is protected
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
     }
 }

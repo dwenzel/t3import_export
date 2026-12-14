@@ -18,6 +18,9 @@ recommend:
   records, set `__identity` by the configuration (e.g. a lookup), not from a
   field of the imported data.
 
+Protected tables (e.g. `be_users`) are refused, see
+[Protected tables](../Persistence.md#protected-tables).
+
 ## Configuration
 
 ## required

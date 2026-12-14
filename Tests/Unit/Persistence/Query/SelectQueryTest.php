@@ -108,6 +108,8 @@ class SelectQueryTest extends TestCase
      */
     public function testWithConfigurationConfiguresQueryBuilder(array $config, string $expectedMethod, $expectedValue): void
     {
+        // `where` is SQL text
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         $this->connectionPool->expects($this->once())
             ->method('getConnectionForTable')
             ->with($config[QueryInterface::TABLE])
@@ -121,5 +123,11 @@ class SelectQueryTest extends TestCase
             ->with(...[$expectedValue]);
 
         $this->subject->withConfiguration($config)->setQuery();
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
     }
 }

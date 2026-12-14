@@ -37,6 +37,10 @@ use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Property\PropertyMapper;
 use TYPO3\CMS\Extbase\Property\PropertyMappingConfiguration;
 use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
+use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Extbase\Property\Exception as PropertyException;
 
 /**
  * Class ArrayToDomainObject
@@ -51,6 +55,13 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     public const OPTION_IGNORE_IDENTITY = 'ignoreIdentity';
 
     public const IDENTITY_KEY = '__identity';
+
+    /**
+     * Private: subclasses may declare properties of the same name.
+     *
+     * @var DomainObjectTableCheck|null
+     */
+    private $domainObjectTableCheck;
 
     /**
      * @var PropertyMapper
@@ -97,17 +108,34 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
      */
     public function convert(array $record, array $configuration)
     {
+        $tableCheck = $this->getDomainObjectTableCheck();
+        $tableCheck->assertClassAllowed(is_string($configuration['targetClass'] ?? null) ? $configuration['targetClass'] : '');
         if (!empty($configuration[self::OPTION_IGNORE_IDENTITY])) {
             unset($record[self::IDENTITY_KEY]);
         }
         $mappingConfiguration = $configuration;
         unset($mappingConfiguration['targetClass'], $mappingConfiguration[self::OPTION_IGNORE_IDENTITY]);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
-        return $this->propertyMapper->convert(
-            $record,
-            $configuration['targetClass'],
-            $mappingConfiguration
-        );
+        try {
+            $object = $this->propertyMapper->convert(
+                $record,
+                $configuration['targetClass'],
+                $mappingConfiguration
+            );
+        } catch (PropertyException $exception) {
+            // PersistentObjectConverter refused a protected table
+            $previous = $exception->getPrevious();
+            if ($previous instanceof InvalidConfigurationException
+                && $previous->getCode() === TableAccessCheck::ERROR_TABLE_DENIED
+            ) {
+                throw $previous;
+            }
+            throw $exception;
+        }
+        // related objects of the record (e.g. loaded by __identity)
+        $tableCheck->assertObjectGraphAllowed($object);
+
+        return $object;
     }
 
     /**
@@ -171,5 +199,14 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
             $this->targetClassConfigurationValidator->isValid($configuration)
             && $this->mappingConfigurationValidator->isValid($configuration)
         );
+    }
+
+    private function getDomainObjectTableCheck(): DomainObjectTableCheck
+    {
+        if (!$this->domainObjectTableCheck instanceof DomainObjectTableCheck) {
+            $this->domainObjectTableCheck = GeneralUtility::makeInstance(DomainObjectTableCheck::class);
+        }
+
+        return $this->domainObjectTableCheck;
     }
 }

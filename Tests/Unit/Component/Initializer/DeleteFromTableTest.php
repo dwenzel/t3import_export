@@ -146,6 +146,8 @@ class DeleteFromTableTest extends TestCase
      */
     public function processDeletesRecordsFromTable(): void
     {
+        // `where` is SQL text
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         $tableName = 'fooTable';
         $where = 'foo=bar';
         $config = [
@@ -170,4 +172,9 @@ class DeleteFromTableTest extends TestCase
         $this->subject->process($config, $records);
     }
 
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
+    }
 }

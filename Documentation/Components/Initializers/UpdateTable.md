@@ -17,11 +17,12 @@ Use this initializer if you have to update some records with a specific set of *
 
 	name of the table from which records should be updated
 
-* **config.where** *string* 
+* **config.where** *array*
 
-	where clause for the *update* query.
+	field names and values which the records must have (combined with AND;
+	the values are bound as parameters, not SQL text).
 
-* **config.setfields** *array* 
+* **config.setFields** *array*
 
 	array of fields and values to use as *update* query.
 
@@ -44,8 +45,10 @@ initializers {
 		class = CPSIT\T3importExport\Component\Initializer\UpdateTable
 		config {
 			table = pages
-			where = pid = 1
-			setfields {
+			where {
+				pid = 1
+			}
+			setFields {
 				hidden = 1
 			}
 		}

@@ -5,6 +5,7 @@ use TYPO3\CMS\Extbase\Exception;
 use TYPO3\CMS\Extbase\Property\PropertyMappingConfigurationInterface;
 use TYPO3\CMS\Extbase\Property\Exception\InvalidSourceException;
 use TYPO3\CMS\Extbase\Property\Exception\TargetNotFoundException;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
@@ -102,6 +103,13 @@ class PersistentObjectConverter extends \TYPO3\CMS\Extbase\Property\TypeConverte
     protected $storagePageIds = [];
 
     /**
+     * Private: subclasses may declare properties of the same name.
+     *
+     * @var DomainObjectTableCheck|null
+     */
+    private $domainObjectTableCheck;
+
+    /**
      * Convert an object from $source to an entity or a value object.
      *
      * @param mixed $source
@@ -114,6 +122,15 @@ class PersistentObjectConverter extends \TYPO3\CMS\Extbase\Property\TypeConverte
      */
     public function convertFrom($source, $targetType, array $convertedChildProperties = [], \TYPO3\CMS\Extbase\Property\PropertyMappingConfigurationInterface $configuration = null): ?object
     {
+        // objects of protected tables are neither fetched nor created. Note:
+        // this converter has priority 2, the converter of the core 20; it is
+        // only used where it is selected explicitly. The table checks of
+        // ArrayToDomainObject and DataTargetRepository (class, relations and
+        // object graph) apply in any case.
+        if (!$this->domainObjectTableCheck instanceof DomainObjectTableCheck) {
+            $this->domainObjectTableCheck = GeneralUtility::makeInstance(DomainObjectTableCheck::class);
+        }
+        $this->domainObjectTableCheck->assertClassAllowed(is_string($targetType) ? $targetType : '');
         $this->setConfiguration($configuration);
 
         return parent::convertFrom($source, $targetType, $convertedChildProperties, $configuration);

@@ -9,6 +9,7 @@ use TYPO3\CMS\Extbase\Object\ObjectManager;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\Repository;
 use TYPO3\CMS\Extbase\Persistence\RepositoryInterface;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 
 /***************************************************************
  *
@@ -38,6 +39,13 @@ class DataTargetRepository implements DataTargetInterface
 {
     public const MISSING_CLASS_EXCEPTION_CODE = 1641374612;
     public const MISSING_CLASS_EXCEPTION_MESSAGE = 'Could not find repository class %s for object of type %s';
+
+    /**
+     * Private: subclasses may declare properties of the same name.
+     *
+     * @var DomainObjectTableCheck|null
+     */
+    private $domainObjectTableCheck;
 
     /**
      * Fully qualified class name of the object which should be persisted.
@@ -86,6 +94,8 @@ class DataTargetRepository implements DataTargetInterface
     public function persist($object, array $configuration = null)
     {
         $repository = $this->getRepository();
+        // tables of the object and of its related objects (Extbase mapping)
+        $this->getDomainObjectTableCheck()->assertObjectGraphAllowed($object);
         if (!$this->persistenceManager->isNewObject($object)) {
             $repository->update($object);
         } else {
@@ -139,5 +149,14 @@ class DataTargetRepository implements DataTargetInterface
     public function getTargetClass()
     {
         return $this->targetClass;
+    }
+
+    private function getDomainObjectTableCheck(): DomainObjectTableCheck
+    {
+        if (!$this->domainObjectTableCheck instanceof DomainObjectTableCheck) {
+            $this->domainObjectTableCheck = GeneralUtility::makeInstance(DomainObjectTableCheck::class);
+        }
+
+        return $this->domainObjectTableCheck;
     }
 }
