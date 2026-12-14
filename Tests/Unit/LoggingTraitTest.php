@@ -28,6 +28,7 @@ use CPSIT\T3importExport\Tests\Unit\Traits\MockMessageContainerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Extbase\Object\ObjectManager;
 
 /**
@@ -82,5 +83,39 @@ class LoggingTraitTest extends TestCase
             $expected,
             $this->subject->getNoticeCodes()
         );
+    }
+
+    public function testLogErrorCreatesMessageWithSeverityError(): void
+    {
+        $this->subject->method('getErrorCodes')
+            ->willReturn([]);
+        $this->messageContainer->expects($this->once())
+            ->method('addMessage')
+            ->with($this->callback(
+                static fn(Message $message): bool => $message->getSeverity() === ContextualFeedbackSeverity::ERROR
+            ));
+        $this->subject->logError(1);
+    }
+
+    public function testLogNoticeCreatesMessageWithSeverityNotice(): void
+    {
+        $this->subject->method('getNoticeCodes')
+            ->willReturn([]);
+        $this->messageContainer->expects($this->once())
+            ->method('addMessage')
+            ->with($this->callback(
+                static fn(Message $message): bool => $message->getSeverity() === ContextualFeedbackSeverity::NOTICE
+            ));
+        $this->subject->logNotice(1);
+    }
+
+    public function testLogMessageAcceptsIntegerSeverity(): void
+    {
+        $this->messageContainer->expects($this->once())
+            ->method('addMessage')
+            ->with($this->callback(
+                static fn(Message $message): bool => $message->getSeverity() === ContextualFeedbackSeverity::WARNING
+            ));
+        $this->subject->logMessage('title', 'description', Message::WARNING);
     }
 }
