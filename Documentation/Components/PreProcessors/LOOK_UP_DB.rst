@@ -26,6 +26,11 @@ with features that the core lookup does not have yet (joins, ``groupBy``, SQL in
 ``fields`` or ``orderBy``, ``childRecords``) can keep using ``LookUpDB`` until
 5.0.
 
+..  note::
+
+    Options with SQL text need ``allowRawSql``, see
+    :ref:`SQL in task configuration <persistence-raw-sql>`.
+
 Example
 -------
 

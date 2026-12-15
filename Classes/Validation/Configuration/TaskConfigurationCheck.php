@@ -22,11 +22,15 @@ namespace CPSIT\T3importExport\Validation\Configuration;
  ***************************************************************/
 
 use CPSIT\ImportExportCore\Exception\ImportExportExceptionInterface;
+use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Factory\ComponentIdentifier;
 use CPSIT\ImportExportCore\Factory\ComponentIdentifierRegistryInterface;
 use CPSIT\ImportExportCore\Factory\ComponentRegistryInterface;
 use CPSIT\ImportExportCore\Factory\ComponentRole;
 use CPSIT\ImportExportCore\Schema\ComponentConfigurationValidatorInterface;
+use CPSIT\T3importExport\Security\RawSqlOptions;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Checks the components of tasks against the JSON schemas of their
@@ -39,7 +43,8 @@ use CPSIT\ImportExportCore\Schema\ComponentConfigurationValidatorInterface;
  * else by the identifier registered for the class. Components without
  * identifier or schema, e.g. of other packages, are reported as not checked.
  * A component referenced by class name or short name gets a notice with its
- * identifier.
+ * identifier. A task whose configuration refers to a protected table (see
+ * `Security\TableAccessCheck`) gets an error.
  */
 class TaskConfigurationCheck
 {
@@ -65,6 +70,10 @@ class TaskConfigurationCheck
                     continue;
                 }
                 array_push($results, ...$this->checkTask((string)$type, $task, $settings, $validator));
+                $protectedTableResult = $this->checkProtectedTables((string)$type, $task, $settings);
+                if ($protectedTableResult !== null) {
+                    $results[] = $protectedTableResult;
+                }
             }
         }
 
@@ -141,6 +150,18 @@ class TaskConfigurationCheck
             restore_error_handler();
         }
 
+        try {
+            $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+            $tableAccessCheck->assertRawSqlAllowed(RawSqlOptions::of($className, $configuration), 'The configuration of the component');
+            $tableAccessCheck->assertComponentClassesAllowed($className, $configuration, 'The configuration of the component');
+        } catch (InvalidConfigurationException $exception) {
+            if ($exception->getCode() !== TableAccessCheck::ERROR_CLASS_NOT_FOUND) {
+                return new ComponentCheckResult($type, $task, $location, $name, null, [$exception->getMessage() . ' The task cannot be run.'], $notices);
+            }
+            // e.g. a class of an extension that is not installed here
+            $notices[] = $exception->getMessage() . ' The task cannot be run without it.';
+        }
+
         $identifier = $name !== null && ComponentIdentifier::isValid($name) ? $name : null;
         if ($identifier === null && $this->registry instanceof ComponentIdentifierRegistryInterface) {
             $identifier = $this->registry->identifierOf($role->interface(), $className);
@@ -175,6 +196,22 @@ class TaskConfigurationCheck
         }
 
         return new ComponentCheckResult($type, $task, $location, $name, $identifier, $errors, $notices);
+    }
+
+    /**
+     * An error if the configuration of the task refers to a protected table:
+     * the task factory refuses such a task, see `TableAccessCheck`
+     */
+    private function checkProtectedTables(string $type, string $task, mixed $settings): ?ComponentCheckResult
+    {
+        $table = GeneralUtility::makeInstance(TableAccessCheck::class)->findDeniedTableInTask($settings);
+        if ($table === null) {
+            return null;
+        }
+
+        return new ComponentCheckResult($type, $task, '', null, null, [
+            sprintf('The configuration of the task refers to the table "%s", which is protected: import and export tasks cannot read or write it. The task cannot be run.', $table),
+        ]);
     }
 
     /**

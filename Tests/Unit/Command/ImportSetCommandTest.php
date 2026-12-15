@@ -9,6 +9,7 @@ use CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader;
 use CPSIT\ImportExportCore\Exception\ParseException;
 use CPSIT\T3importExport\Command\ImportSetCommand;
 use CPSIT\T3importExport\Command\Option\YamlConfigFileOption;
+use CPSIT\T3importExport\Configuration\YamlConfigFileCheck;
 use CPSIT\T3importExport\Domain\Factory\TransferSetFactory;
 use CPSIT\ImportExportCore\Domain\Model\TransferSet;
 use CPSIT\T3importExport\Service\TransferService;
@@ -79,6 +80,12 @@ class ImportSetCommandTest extends TestCase
         );
     }
 
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
+    }
+
     #[Test]
     public function processPassesDryRunToTransferService(): void
     {
@@ -100,6 +107,7 @@ class ImportSetCommandTest extends TestCase
     #[Test]
     public function executeFailsIfYamlConfigurationCannotBeLoaded(): void
     {
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([self::fixtureDirectory()]));
         GeneralUtility::addInstance(
             YamlConfigurationLoader::class,
             $this->createMock(YamlConfigurationLoader::class)
@@ -108,15 +116,76 @@ class ImportSetCommandTest extends TestCase
             ->willThrowException(new ParseException('Error parsing YAML file'));
         $this->transferService->expects(self::never())->method('run');
 
-        $commandTester = new CommandTester($this->subject);
+        $commandTester = new ArgvCommandTester($this->subject);
         $status = $commandTester->execute([
             'set' => self::SET_IDENTIFIER,
-            '--' . YamlConfigFileOption::NAME => 'invalid.yaml',
+            '--' . YamlConfigFileOption::NAME => self::fixtureDirectory() . '/validate-invalid.yaml',
         ]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('Error loading YAML configuration', $commandTester->getDisplay());
         self::assertStringNotContainsString(ImportSetCommand::MESSAGE_SUCCESS, $commandTester->getDisplay());
+    }
+
+    #[Test]
+    public function executeLoadsYamlConfigurationFromAnAllowedDirectory(): void
+    {
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([self::fixtureDirectory()]));
+        $loader = $this->createStub(YamlConfigurationLoader::class);
+        GeneralUtility::addInstance(YamlConfigurationLoader::class, $loader);
+        $this->configurationHandler->expects(self::once())->method('addConfiguration')
+            ->with($loader, realpath(self::fixtureDirectory() . '/validate-valid.yaml'));
+
+        $commandTester = new ArgvCommandTester($this->subject);
+        $status = $commandTester->execute([
+            'set' => self::SET_IDENTIFIER,
+            '--' . YamlConfigFileOption::NAME => self::fixtureDirectory() . '/validate-valid.yaml',
+        ]);
+
+        self::assertSame(Command::SUCCESS, $status, $commandTester->getDisplay());
+    }
+
+    /**
+     * CommandTester passes an ArrayInput, as the scheduler task "Execute
+     * console commands" does
+     */
+    #[Test]
+    public function executeRefusesYamlConfigurationIfNotRunOnTheCommandLine(): void
+    {
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([self::fixtureDirectory()]));
+        $this->configurationHandler->expects(self::never())->method('addConfiguration');
+        $this->transferService->expects(self::never())->method('run');
+
+        $commandTester = new CommandTester($this->subject);
+        $status = $commandTester->execute([
+            'set' => self::SET_IDENTIFIER,
+            '--' . YamlConfigFileOption::NAME => self::fixtureDirectory() . '/validate-valid.yaml',
+        ]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('(code ' . YamlConfigFileCheck::ERROR_NOT_COMMAND_LINE . ')', (string)preg_replace('/\\s+/', ' ', $commandTester->getDisplay()));
+    }
+
+    #[Test]
+    public function executeRefusesYamlConfigurationOutsideOfTheAllowedDirectories(): void
+    {
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([__DIR__]));
+        $this->configurationHandler->expects(self::never())->method('addConfiguration');
+        $this->transferService->expects(self::never())->method('run');
+
+        $commandTester = new ArgvCommandTester($this->subject);
+        $status = $commandTester->execute([
+            'set' => self::SET_IDENTIFIER,
+            '--' . YamlConfigFileOption::NAME => self::fixtureDirectory() . '/validate-valid.yaml',
+        ]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('(code ' . YamlConfigFileCheck::ERROR_DIRECTORY_NOT_ALLOWED . ')', (string)preg_replace('/\\s+/', ' ', $commandTester->getDisplay()));
+    }
+
+    private static function fixtureDirectory(): string
+    {
+        return \dirname(__DIR__) . '/Fixtures/Configuration';
     }
 
     #[Test]

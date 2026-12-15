@@ -24,6 +24,11 @@
 		"typeConverter": {
 			"$ref": "urn:cpsit:t3import-export:common:v1#/$defs/typeConverter"
 		},
+		"ignoreIdentity": {
+			"type": "boolean",
+			"default": false,
+			"description": "Ignore `__identity` of the record: a new object is created instead of modifying the object with this UID. `__identity` of related objects is used."
+		},
 		"disable": {
 			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
 		}

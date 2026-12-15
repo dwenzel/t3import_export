@@ -24,8 +24,11 @@ namespace CPSIT\T3importExport\Component\Initializer;
 
 use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
+use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Class UpdateTable
@@ -55,6 +58,7 @@ class UpdateTable extends AbstractInitializer implements InitializerInterface
         $where = $configuration[static::KEY_WHERE];
         $data = $configuration[static::KEY_SET_FIELDS];
         $types = !empty($configuration[static::KEY_TYPES]) ? $configuration[static::KEY_TYPES] : [];
+        $this->assertTablesAllowed((string)$table, $where);
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()->removeAll();
@@ -100,5 +104,19 @@ class UpdateTable extends AbstractInitializer implements InitializerInterface
         }
 
         return true;
+    }
+
+    /**
+     * Refuses a protected table in `table` and in the SQL of `where`, see
+     * `TableAccessCheck`
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTablesAllowed(string $table, mixed $where): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tableAccessCheck->assertAllowed($table);
+        $tableAccessCheck->assertConfigurationAllowed($where, 'The condition "where"');
+        $tableAccessCheck->assertRawSqlAllowed(['where' => $where], 'The configuration of UpdateTable');
     }
 }

@@ -39,6 +39,17 @@ Set the directories in the system configuration, e.g. in
         'EXT:my_sitepackage/Configuration/ImportExport',
     ];
 
+..  warning::
+
+    Every YAML file in these directories becomes task configuration, and tasks
+    can write to any table without the DataHandler. The directories must not be
+    writable by backend users or by the web server: no directory in
+    ``fileadmin/`` or another file storage (FAL), no upload directory. Use a
+    directory of a site package or extension under version control, or one
+    below ``config/`` of the project, e.g. ``config/import-export/``. The same
+    applies to files loaded with ``--yaml-config``, which must be inside these
+    directories.
+
 - The configured list replaces the default
   (``EXT:t3import_export/Configuration/ImportExport``).
 - All ``*.yaml`` files in each directory are loaded while the extension boots
@@ -248,6 +259,12 @@ XML Stream Data Target
 The records must be converted to XML first, e.g. with the converter
 ``ArrayToXMLStream``. The finisher ``WriteFile`` stores the temporary file in a
 storage, ``DownloadFileStream`` sends it to the browser.
+
+Without ``output: "file"``, the XML is written to the standard output on the
+command line. Outside of the command line, e.g. in the backend modules or when a
+task is run from the scheduler module, the XML is written into a temporary file
+as with ``output: "file"``, and nothing is written into the response. Add the
+finisher ``DownloadFileStream`` to send the file to the browser.
 
 Component Configuration Examples
 ================================

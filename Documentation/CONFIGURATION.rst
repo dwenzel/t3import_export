@@ -14,9 +14,8 @@ YAML files in the configured directories
 (``$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDirectories']``)
 are loaded automatically, see
 :ref:`YAML configuration <yaml-configuration-configuring-the-directories>`.
-Commands also accept a file with ``--yaml-config``. The path is relative to the
-working directory; it is read as is and is not restricted to the allowed
-directories (command line only).
+Commands also accept a file with ``--yaml-config``, see
+:ref:`Loading YAML configuration <configuration-yaml-config-option>`.
 
 Tasks
 =====
@@ -260,19 +259,39 @@ YAML Set Example
 Loading YAML Configuration
 --------------------------
 
+..  _configuration-yaml-config-option:
+
 Command Line Usage
 ~~~~~~~~~~~~~~~~~~
+
+The commands ``import-set``, ``export-set``, ``export-task`` and
+``config:validate`` load an additional file with ``--yaml-config``:
+
+- The option is only allowed when the command is run directly on the command
+  line (``vendor/bin/typo3``). A command that is run by the scheduler task
+  **Execute console commands** or by other code fails with the code
+  ``1797200101`` if the option is set. Tasks and sets for the scheduler belong
+  into the configured directories.
+- The file must be inside one of the configured directories
+  (``yamlConfigurationDirectories``) or one of their subdirectories; the real
+  path counts, symbolic links are resolved (code ``1797200104``). Files in
+  subdirectories are not loaded while the extension boots, so they can hold
+  tasks that are only loaded on demand.
+- The path is relative to the working directory. Stream wrappers
+  (``scheme://``), ``EXT:`` paths, ``..`` segments and null bytes are not
+  allowed (code ``1797200102``). A file that does not exist fails with the code
+  ``1797200103``.
 
 ..  code-block:: bash
 
     # Execute specific set from YAML file
-    vendor/bin/typo3 t3import-export:import-set fullNewsImport --yaml-config fileadmin/config/news-import.yaml
+    vendor/bin/typo3 t3import-export:import-set fullNewsImport --yaml-config packages/my_sitepackage/Configuration/ImportExport/OnDemand/news-import.yaml
 
     # Execute export set from YAML
-    vendor/bin/typo3 t3import-export:export-set newsExport --yaml-config fileadmin/config/news-export.yaml
+    vendor/bin/typo3 t3import-export:export-set newsExport --yaml-config packages/my_sitepackage/Configuration/ImportExport/OnDemand/news-export.yaml
 
     # Execute a single export task from YAML
-    vendor/bin/typo3 t3import-export:export-task exportNews --yaml-config fileadmin/config/news-export.yaml
+    vendor/bin/typo3 t3import-export:export-task exportNews --yaml-config packages/my_sitepackage/Configuration/ImportExport/OnDemand/news-export.yaml
 
 Programmatic Loading
 ~~~~~~~~~~~~~~~~~~~~

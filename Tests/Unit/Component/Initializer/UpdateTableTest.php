@@ -52,6 +52,14 @@ class UpdateTableTest extends TestCase
         $this->connectionService->method('getDatabase')->willReturn($this->connection);
 
         $this->subject = new UpdateTable($this->connectionPool, $this->connectionService);
+        // the SQL in "where" needs the opt-in
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
     }
 
     #[DataProvider('validConfigurationDataProvider')]

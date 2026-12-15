@@ -67,7 +67,8 @@ jobs:
         if: steps.token.outputs.available == 'true'
         env:
           REPOSITORY: ${{ github.repository }}
+          TER_COMMENT: ${{ vars.TER_COMMENT }}
         run: |
           bin_dir=$(composer global config bin-dir --absolute)
-          comment="Release $VERSION, see https://github.com/$REPOSITORY/releases/tag/$VERSION"
+          comment="${TER_COMMENT:-Release $VERSION, see https://github.com/$REPOSITORY/releases/tag/$VERSION}"
           "$bin_dir/tailor" ter:publish --comment "$comment" "$VERSION"

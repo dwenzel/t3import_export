@@ -12,6 +12,84 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 4.6.1 - 2026-12-15
+
+### Security
+
+* The option `--yaml-config` of the commands `import-set`, `export-set`,
+  `export-task` and `config:validate` is only allowed when the command is run
+  directly on the command line; a command run by the scheduler or by other
+  code fails if the option is set (code 1797200101). The file must be a local
+  file inside one of the configured `yamlConfigurationDirectories` or their
+  subdirectories (real path, symbolic links resolved); stream wrappers, `EXT:`
+  paths, `..` segments and null bytes are refused
+  (`Configuration\YamlConfigFileCheck`, codes 1797200102 to 1797200104).
+  Breaking for calls with a file outside of these directories: move the file
+  into a configured directory, e.g. a subdirectory, which is not loaded while
+  the extension boots
+* `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
+  section (`@cdata`), so that a value is always written as text of its
+  element
+* `DataTargetXMLStream` without `output: file` writes the XML outside of the
+  command line, e.g. in the backend modules or in the scheduler module, into a
+  temporary file as with `output: file`; the XML is no longer written into the
+  response. Add the finisher `DownloadFileStream` for a download. On the
+  command line, the XML is written to the standard output as before
+* `DownloadFileStream` sends only temporary files of the export
+  (`transient/t3import_export/` of the var directory, new class
+  `Resource\TemporaryFileDirectory`) and deletes them after sending, also if
+  the download is aborted. An existing file in another directory is refused
+  (code 1797200301), as is sending after the headers were sent (code
+  1797200302). Output buffers are removed before sending, and the response has
+  the header `X-Content-Type-Options: nosniff`. Temporary files get random
+  names. Old files in `typo3temp/tx_importexport_/` should be deleted
+* New options to restrict what the records of a task can write, not set by
+  default: `allowedFields` and `ignoreIdentity` of `DataTargetDB` (left out
+  fields are reported in one notice per table, 1797200401),
+  `ignoreIdentity` of `ArrayToDomainObject` (only the record itself, not
+  related objects), and `allowedStorages` (notice 1797200502) and
+  `ignoreIdentity` of `GenerateFileReference`. Setting them is recommended for
+  records from external data, see
+  [DataTargetDB](Documentation/Persistence/DataTargetDB.rst)
+* The components of the extension and the database components of the core
+  refuse protected tables (for what is not covered, see the documentation):
+  `be_users`, `be_groups`,
+  `be_sessions`, `fe_sessions`, `sys_registry`, `sys_file_storage`,
+  `sys_filemounts`, `sys_messenger_messages`, `tx_scheduler_task`,
+  `tx_scheduler_task_group` and the database cache tables of the core
+  (`cache_hash`, `cache_pages`, `cache_rootline` and others); further tables
+  can be added in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['deniedTables']`
+  (new class `Security\TableAccessCheck`). A task whose configuration refers
+  to such a table, also in SQL of options such as `where` (only `label` and
+  `description` are not searched), is refused before it runs, by the
+  scheduler and on the command line (code 1797200602); the backend modules
+  leave it out of their lists with an error message, and `config:validate`
+  reports it as an error. The database components of the extension, and
+  `DataSourceDynamicRepository`, `DataTargetRepository` and
+  `ArrayToDomainObject` for classes that Extbase stores in these tables or
+  whose relations reach them, loaded or not (also checked by the task factory
+  before the task is created), refuse them as well (code 1797200601); a class
+  that does not exist is refused (code 1797200605). The backend modules name
+  the task or set and the reason. Breaking for tasks that use one of these
+  tables or such a model, see
+  [Persistence](Documentation/Persistence.rst#protected-tables)
+* SQL in task configuration needs the opt-in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true`:
+  `where` as string and `join.condition` of `DataSourceDB`, the conditions of
+  `LookUpDB` (`select.where` and others), `where` of `DeleteFromTable` and
+  `UpdateTable`. Without it, a task that sets one of them is refused before it
+  runs (code 1797200603), and the component refuses it again. With it, SQL
+  with `;`, comments, `$`, an open literal, a backslash, `U&"..."` or certain
+  keywords and functions is refused (code 1797200604); this is a safety net,
+  not a complete protection: the opt-in lets everybody who can write task
+  configuration run SQL. Property paths in `constraints` of
+  `DataSourceDynamicRepository` refuse protected tables as well (code
+  1797200601). Breaking for tasks with SQL in these
+  options: use structured options (`where` as map, `filter`, the lookup of the
+  core) or add the line above to `config/system/additional.php`, see
+  [Persistence](Documentation/Persistence.rst#sql-in-task-configuration-allowrawsql)
+
 ## 4.6.0 - 2026-12-06
 
 ### Changed

@@ -35,7 +35,7 @@ class YamlConfigFileOption implements InputOptionInterface
     final public const string NAME = 'yaml-config';
     final public const string HELP = 'Path to YAML configuration file';
     final public const int MODE = InputOption::VALUE_REQUIRED;
-    final public const string DESCRIPTION = 'YAML configuration file';
+    final public const string DESCRIPTION = 'YAML configuration file inside one of the configured YAML directories (yamlConfigurationDirectories); only allowed when run directly on the command line';
     final public const string SHORTCUT = 'y';
     final public const null DEFAULT = null;
 }

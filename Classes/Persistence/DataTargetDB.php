@@ -9,8 +9,10 @@ use CPSIT\ImportExportCore\Dbal\DataTargetDBAL;
 use CPSIT\ImportExportCore\Domain\Model\ResultInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\PersistenceException;
+use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\T3importExport\Component\DisableableTrait;
 use CPSIT\T3importExport\Dbal\Typo3ConnectionProvider;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -108,6 +110,14 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     private bool $skippedOfLastBatch = false;
 
     /**
+     * Fields that were left out since they are not in `allowedFields`, and
+     * the number of records, by table; reported in `persistAll()`
+     *
+     * @var array<string, array{fields: array<string, true>, records: int}>
+     */
+    private array $fieldsNotAllowed = [];
+
+    /**
      * Types of the columns by name, by connection and table
      *
      * @var array<string, array<string, Type>>
@@ -142,6 +152,14 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
             && (!is_array($configuration[self::FIELD_SKIP])
                 || empty($configuration[self::FIELD_SKIP]))
         ) {
+            return false;
+        }
+
+        if (isset($configuration['ignoreIdentity']) && !\is_scalar($configuration['ignoreIdentity'])) {
+            return false;
+        }
+
+        if (\array_key_exists('allowedFields', $configuration) && self::allowedFields($configuration) === []) {
             return false;
         }
 
@@ -204,6 +222,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
                 self::INVALID_CONFIGURATION_EXCEPTION_CODE
             );
         }
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$configuration[self::KEY_TABLE]);
         if (!\is_array($object)) {
             // the core rejects objects, as the target did before 4.0
             return parent::persist($object, $configuration);
@@ -221,6 +240,10 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         }
 
         $object = $this->unsetKeys($object, $configuration);
+        if (!empty($configuration['ignoreIdentity'])) {
+            unset($object[self::DEFAULT_IDENTITY_FIELD]);
+        }
+        $object = $this->withAllowedFields($object, $configuration);
         $record = $object;
         unset($record[self::DEFAULT_IDENTITY_FIELD]);
         // in mode `update-only`, `targetIdField` identifies the row, not `__identity`
@@ -355,6 +378,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     public function persistAll(mixed $result = null, ?array $configuration = null): void
     {
         $this->skippedOfLastBatch = true;
+        $this->reportFieldsNotAllowed();
         parent::persistAll($result, $configuration);
     }
 
@@ -362,6 +386,7 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
     {
         $this->skipped = [];
         $this->skippedOfLastBatch = false;
+        $this->fieldsNotAllowed = [];
         parent::fail($error);
     }
 
@@ -519,6 +544,96 @@ class DataTargetDB extends DataTargetDBAL implements DisableableInterface
         }
 
         return $record;
+    }
+
+    /**
+     * Leaves out the fields that are not in `allowedFields` (list or
+     * comma-separated string), if the option is set. `__identity` is kept
+     * (see `ignoreIdentity`), and in mode `update-only` the fields that
+     * identify the row (`idField`, `targetIdField`), which the core does not
+     * write. The left out fields are reported in `persistAll()`.
+     *
+     * @param array<array-key, mixed> $record
+     * @param array<array-key, mixed> $configuration
+     * @return array<array-key, mixed>
+     */
+    private function withAllowedFields(array $record, array $configuration): array
+    {
+        if (!\array_key_exists('allowedFields', $configuration)) {
+            return $record;
+        }
+        $allowed = self::allowedFields($configuration);
+        $allowed[] = self::DEFAULT_IDENTITY_FIELD;
+        if (self::isUpdateOnlyMode($configuration)) {
+            $allowed[] = (string)($configuration[self::KEY_ID_FIELD] ?? self::UID_FIELD);
+            if (isset($configuration[self::KEY_TARGET_ID_FIELD]) && \is_string($configuration[self::KEY_TARGET_ID_FIELD])) {
+                $allowed[] = $configuration[self::KEY_TARGET_ID_FIELD];
+            }
+        }
+        $table = (string)($configuration[self::KEY_TABLE] ?? '');
+        $removed = false;
+        foreach (array_keys($record) as $field) {
+            if (\in_array((string)$field, $allowed, true)) {
+                continue;
+            }
+            unset($record[$field]);
+            $this->fieldsNotAllowed[$table]['fields'][(string)$field] = true;
+            $removed = true;
+        }
+        if ($removed) {
+            $this->fieldsNotAllowed[$table]['records'] = ($this->fieldsNotAllowed[$table]['records'] ?? 0) + 1;
+        }
+
+        return $record;
+    }
+
+    /**
+     * Logs one notice per table with the fields that were left out by
+     * `allowedFields` (message 1797200401)
+     */
+    private function reportFieldsNotAllowed(): void
+    {
+        foreach ($this->fieldsNotAllowed as $table => $report) {
+            $this->logMessage(
+                'Fields not written',
+                \sprintf(
+                    'The fields "%s" of %d record(s) are not in the option "allowedFields" of DataTargetDB and were not written to table "%s".',
+                    implode('", "', array_keys($report['fields'])),
+                    $report['records'],
+                    $table
+                ),
+                Message::SEVERITY_NOTICE,
+                1_797_200_401
+            );
+        }
+        $this->fieldsNotAllowed = [];
+    }
+
+    /**
+     * The fields of the option `allowedFields`; empty if the option is not
+     * a list of names or a comma-separated string
+     *
+     * @param array<array-key, mixed> $configuration
+     * @return list<string>
+     */
+    private static function allowedFields(array $configuration): array
+    {
+        $option = $configuration['allowedFields'] ?? null;
+        if (\is_string($option)) {
+            return GeneralUtility::trimExplode(',', $option, true);
+        }
+        if (!\is_array($option)) {
+            return [];
+        }
+        $fields = [];
+        foreach ($option as $field) {
+            if (!\is_string($field) || trim($field) === '') {
+                return [];
+            }
+            $fields[] = trim($field);
+        }
+
+        return $fields;
     }
 
     /**

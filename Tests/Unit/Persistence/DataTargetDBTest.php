@@ -278,6 +278,39 @@ class DataTargetDBTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function invalidSecurityOptionsDataProvider(): array
+    {
+        return [
+            'ignoreIdentity not scalar' => [['table' => 'foo', 'ignoreIdentity' => ['1']]],
+            'allowedFields empty list' => [['table' => 'foo', 'allowedFields' => []]],
+            'allowedFields empty string' => [['table' => 'foo', 'allowedFields' => ' , ']],
+            'allowedFields with empty name' => [['table' => 'foo', 'allowedFields' => ['title', '']]],
+            'allowedFields with number' => [['table' => 'foo', 'allowedFields' => ['title', 1]]],
+            'allowedFields null' => [['table' => 'foo', 'allowedFields' => null]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $configuration
+     */
+    #[Test]
+    #[DataProvider('invalidSecurityOptionsDataProvider')]
+    public function isConfigurationValidReturnsFalseForInvalidSecurityOptions(array $configuration): void
+    {
+        self::assertFalse($this->subject->isConfigurationValid($configuration));
+    }
+
+    #[Test]
+    public function isConfigurationValidReturnsTrueForSecurityOptions(): void
+    {
+        self::assertTrue($this->subject->isConfigurationValid(['table' => 'foo', 'ignoreIdentity' => true, 'allowedFields' => ['title']]));
+        self::assertTrue($this->subject->isConfigurationValid(['table' => 'foo', 'ignoreIdentity' => false, 'allowedFields' => 'title,pid']));
+        self::assertTrue($this->subject->isConfigurationValid(['table' => 'foo', 'ignoreIdentity' => 1]));
+    }
+
     #[Test]
     #[DataProvider('invalidConfigurationDataProvider')]
     public function isConfigurationValidReturnsFalseForInvalidConfiguration(array $configuration): void
@@ -490,6 +523,116 @@ class DataTargetDBTest extends TestCase
         $this->subject->persistAll();
 
         self::assertSame(['first', 'new'], $this->titles());
+    }
+
+    #[Test]
+    public function persistIgnoresIdentityWithOptionIgnoreIdentity(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'foo',
+            'ignoreIdentity' => true,
+        ];
+
+        $this->subject->persist(['__identity' => 1, 'title' => 'new'], $configuration);
+        $this->subject->persistAll();
+
+        self::assertSame(['first', 'new'], $this->titles());
+    }
+
+    #[Test]
+    public function persistUsesIdentityWithOptionIgnoreIdentityFalse(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'foo',
+            'ignoreIdentity' => false,
+        ];
+
+        $this->subject->persist(['__identity' => 1, 'title' => 'updated'], $configuration);
+        $this->subject->persistAll();
+
+        self::assertSame(['updated'], $this->titles());
+    }
+
+    /**
+     * @return array<string, array{list<string>|string}>
+     */
+    public static function allowedFieldsDataProvider(): array
+    {
+        return [
+            'list' => [['pid', 'title']],
+            'comma-separated string' => ['pid, title'],
+        ];
+    }
+
+    /**
+     * @param list<string>|string $allowedFields
+     */
+    #[Test]
+    #[DataProvider('allowedFieldsDataProvider')]
+    public function persistWritesOnlyAllowedFields(array|string $allowedFields): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'foo',
+            'allowedFields' => $allowedFields,
+        ];
+
+        $this->subject->persist(['pid' => 2, 'title' => 'new', 'bar' => 'x', 'uid' => 7], $configuration);
+        $this->subject->persist(['pid' => 3, 'title' => 'other', 'bar' => 'y', 'baz' => 'z'], $configuration);
+        $this->subject->persistAll();
+
+        self::assertSame(
+            [
+                ['uid' => 1, 'pid' => 1, 'title' => 'first', 'bar' => '', 'baz' => '', 'tstamp' => 0, 'crdate' => 0],
+                ['uid' => 2, 'pid' => 2, 'title' => 'new', 'bar' => '', 'baz' => '', 'tstamp' => 0, 'crdate' => 0],
+                ['uid' => 3, 'pid' => 3, 'title' => 'other', 'bar' => '', 'baz' => '', 'tstamp' => 0, 'crdate' => 0],
+            ],
+            $this->rows()
+        );
+        // one message per table, after persistAll()
+        $messages = $this->subject->getMessages();
+        self::assertCount(1, $messages);
+        self::assertSame(
+            'The fields "bar", "uid", "baz" of 2 record(s) are not in the option "allowedFields" of DataTargetDB and were not written to table "foo".',
+            $messages[0]->getMessage()
+        );
+        self::assertSame(1797200401, $messages[0]->getId());
+    }
+
+    #[Test]
+    public function allowedFieldsKeepTheIdentityButNotAnotherUid(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'foo',
+            'allowedFields' => ['title'],
+        ];
+
+        $this->subject->persist(['__identity' => 1, 'uid' => 5, 'title' => 'updated', 'pid' => 9], $configuration);
+        $this->subject->persistAll();
+
+        self::assertSame(
+            [['uid' => 1, 'pid' => 1, 'title' => 'updated', 'bar' => '', 'baz' => '', 'tstamp' => 0, 'crdate' => 0]],
+            $this->rows()
+        );
+        self::assertSame([], $this->deprecations);
+    }
+
+    #[Test]
+    public function allowedFieldsKeepTheFieldsThatIdentifyTheRowInModeUpdateOnly(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'foo',
+            DataTargetDB::KEY_MODE => DataTargetDB::MODE_UPDATE_ONLY,
+            DataTargetDB::KEY_TARGET_ID_FIELD => 'target',
+            'allowedFields' => ['title'],
+        ];
+
+        $this->subject->persist(['target' => 1, 'title' => 'updated', 'bar' => 'x'], $configuration);
+        $this->subject->persistAll();
+
+        self::assertSame(
+            [['uid' => 1, 'pid' => 1, 'title' => 'updated', 'bar' => '', 'baz' => '', 'tstamp' => 0, 'crdate' => 0]],
+            $this->rows()
+        );
     }
 
     public static function skipIfDataProvider(): array

@@ -6,6 +6,7 @@ namespace CPSIT\T3importExport\Persistence;
 
 use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\T3importExport\Resource\ResourceTrait;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 
@@ -81,7 +82,10 @@ class DataTargetXMLStream extends DataTargetFileStream
         if (!isset($this->writer)) {
             $this->writer = new \XMLWriter();
 
-            if (isset($configuration['output']) && $configuration['output'] === 'file') {
+            // Outside of the command line, e.g. in the backend modules or in
+            // the scheduler module, the output would be part of the response:
+            // the XML is written into a temporary file as with `output: file`
+            if ((isset($configuration['output']) && $configuration['output'] === 'file') || !$this->isCommandLine()) {
                 $this->tempFile = $this->createAnonymTempFile();
             } else {
                 $this->tempFile = 'php://output';
@@ -97,6 +101,15 @@ class DataTargetXMLStream extends DataTargetFileStream
 
             $this->writer->flush();
         }
+    }
+
+    /**
+     * Whether the target runs on the command line, where the XML is written
+     * to the output (without `output: file`)
+     */
+    protected function isCommandLine(): bool
+    {
+        return Environment::isCli();
     }
 
     /**

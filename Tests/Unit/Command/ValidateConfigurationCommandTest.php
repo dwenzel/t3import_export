@@ -14,6 +14,7 @@ use CPSIT\ImportExportCore\Schema\ComponentSchemaRegistry;
 use CPSIT\ImportExportCore\Service\YamlConfigurationParser;
 use CPSIT\T3importExport\Command\ValidateConfigurationCommand;
 use CPSIT\T3importExport\Component\Finisher\ClearCache;
+use CPSIT\T3importExport\Configuration\YamlConfigFileCheck;
 use CPSIT\T3importExport\Tests\Unit\Schema\ComponentSchemaTest;
 use CPSIT\T3importExport\Validation\Configuration\TaskConfigurationCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 #[CoversClass(ValidateConfigurationCommand::class)]
 class ValidateConfigurationCommandTest extends TestCase
@@ -43,17 +45,42 @@ class ValidateConfigurationCommandTest extends TestCase
         $this->schemas = new ComponentSchemaRegistry();
         $this->schemas->addDirectory(ComponentSchemaTest::SCHEMA_DIRECTORY);
         $this->check = new TaskConfigurationCheck($registry);
+        // files of --yaml-config must be in an allowed directory
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([self::FIXTURES]));
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([self::FIXTURES]));
     }
 
-    private function createTester(?ValidateConfigurationCommand $command = null): CommandTester
+    protected function tearDown(): void
     {
-        return new CommandTester($command ?? new ValidateConfigurationCommand($this->configurationHandler, $this->loader, $this->schemas, $this->check));
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
+    }
+
+    /**
+     * The path of a fixture file without ".." segments
+     */
+    private static function fixture(string $fileName): string
+    {
+        return \dirname(__DIR__) . '/Fixtures/Configuration/' . $fileName;
+    }
+
+    /**
+     * Runs the command as on the command line (`ArgvInput`)
+     */
+    private function createTester(?ValidateConfigurationCommand $command = null): ArgvCommandTester
+    {
+        return new ArgvCommandTester($command ?? $this->createCommand());
+    }
+
+    private function createCommand(): ValidateConfigurationCommand
+    {
+        return new ValidateConfigurationCommand($this->configurationHandler, $this->loader, $this->schemas, $this->check);
     }
 
     /**
      * The output without line breaks of the boxes
      */
-    private static function display(CommandTester $tester): string
+    private static function display(ArgvCommandTester|CommandTester $tester): string
     {
         return (string)preg_replace('/\s+/', ' ', $tester->getDisplay());
     }
@@ -61,7 +88,7 @@ class ValidateConfigurationCommandTest extends TestCase
     #[Test]
     public function validConfigurationOfTheLoadedFilesSucceeds(): void
     {
-        $this->configurationHandler->addConfiguration($this->loader, self::FIXTURES . 'validate-valid.yaml');
+        $this->configurationHandler->addConfiguration($this->loader, self::fixture('validate-valid.yaml'));
         $tester = $this->createTester();
 
         self::assertSame(Command::SUCCESS, $tester->execute([]));
@@ -77,7 +104,7 @@ class ValidateConfigurationCommandTest extends TestCase
     #[Test]
     public function verboseOutputListsValidComponents(): void
     {
-        $this->configurationHandler->addConfiguration($this->loader, self::FIXTURES . 'validate-valid.yaml');
+        $this->configurationHandler->addConfiguration($this->loader, self::fixture('validate-valid.yaml'));
         $tester = $this->createTester();
 
         $tester->execute([], ['verbosity' => OutputInterface::VERBOSITY_VERBOSE]);
@@ -88,10 +115,10 @@ class ValidateConfigurationCommandTest extends TestCase
     #[Test]
     public function errorsFailTheCommand(): void
     {
-        $this->configurationHandler->addConfiguration($this->loader, self::FIXTURES . 'validate-valid.yaml');
+        $this->configurationHandler->addConfiguration($this->loader, self::fixture('validate-valid.yaml'));
         $tester = $this->createTester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--yaml-config' => [self::FIXTURES . 'validate-invalid.yaml']]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--yaml-config' => [self::fixture('validate-invalid.yaml')]]));
         $display = self::display($tester);
         self::assertStringContainsString('[ERROR] import.tasks.news.preProcessors.10 (processor.set-values@1): config: Unknown option: "valuez"', $display);
         self::assertStringContainsString(
@@ -109,7 +136,7 @@ class ValidateConfigurationCommandTest extends TestCase
         $tester = $this->createTester();
 
         $exitCode = $tester->execute([
-            '--yaml-config' => [self::FIXTURES . 'validate-valid.yaml', self::FIXTURES . 'validate-invalid.yaml'],
+            '--yaml-config' => [self::fixture('validate-valid.yaml'), self::fixture('validate-invalid.yaml')],
             '--task' => ['feed'],
         ]);
 
@@ -129,7 +156,7 @@ class ValidateConfigurationCommandTest extends TestCase
 
         self::assertSame(
             ValidateConfigurationCommand::EXIT_NOT_CHECKED,
-            $tester->execute(['--yaml-config' => [self::FIXTURES . 'validate-valid.yaml'], '--task' => ['other', 'typo']])
+            $tester->execute(['--yaml-config' => [self::fixture('validate-valid.yaml')], '--task' => ['other', 'typo']])
         );
         self::assertStringContainsString('No tasks with these identifiers found: other, typo', self::display($tester));
     }
@@ -140,7 +167,7 @@ class ValidateConfigurationCommandTest extends TestCase
         $tester = $this->createTester();
 
         $exitCode = $tester->execute([
-            '--yaml-config' => [self::FIXTURES . 'validate-valid.yaml'],
+            '--yaml-config' => [self::fixture('validate-valid.yaml')],
             '--task' => ['news', 'nwes'],
         ]);
 
@@ -157,9 +184,39 @@ class ValidateConfigurationCommandTest extends TestCase
 
         self::assertSame(
             ValidateConfigurationCommand::EXIT_NOT_CHECKED,
-            $tester->execute(['--yaml-config' => [self::FIXTURES . 'missing.yaml']])
+            $tester->execute(['--yaml-config' => [self::fixture('missing.yaml')]])
         );
         self::assertStringContainsString('missing.yaml" cannot be loaded', self::display($tester));
+    }
+
+    #[Test]
+    public function yamlConfigIsRefusedIfTheCommandIsNotRunOnTheCommandLine(): void
+    {
+        // CommandTester passes an ArrayInput, as the scheduler task does
+        $tester = new CommandTester($this->createCommand());
+
+        self::assertSame(
+            ValidateConfigurationCommand::EXIT_NOT_CHECKED,
+            $tester->execute(['--yaml-config' => [self::fixture('validate-valid.yaml')]])
+        );
+        $display = self::display($tester);
+        self::assertStringContainsString('only allowed when the command is run directly on the command line', $display);
+        self::assertStringContainsString('(code ' . YamlConfigFileCheck::ERROR_NOT_COMMAND_LINE . ')', $display);
+        self::assertSame([], $this->configurationHandler->getTasks());
+    }
+
+    #[Test]
+    public function yamlConfigOutsideOfTheAllowedDirectoriesIsRefused(): void
+    {
+        GeneralUtility::purgeInstances();
+        GeneralUtility::addInstance(YamlConfigFileCheck::class, new YamlConfigFileCheck([__DIR__]));
+        $tester = $this->createTester();
+
+        self::assertSame(
+            ValidateConfigurationCommand::EXIT_NOT_CHECKED,
+            $tester->execute(['--yaml-config' => [self::fixture('validate-valid.yaml')]])
+        );
+        self::assertStringContainsString('(code ' . YamlConfigFileCheck::ERROR_DIRECTORY_NOT_ALLOWED . ')', self::display($tester));
     }
 
     #[Test]

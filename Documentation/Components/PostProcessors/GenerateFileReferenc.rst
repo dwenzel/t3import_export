@@ -42,6 +42,21 @@ Records without this field are skipped. No record is created if a reference with
 the same file, uid, ``tableName`` and ``fieldName`` exists already. The target
 field is set to ``1``.
 
+The file UID and the uid of the record (``identityField``, default
+``__identity``) come from the records. If the records come from external data,
+restrict the storages with ``allowedStorages``, so that only files of these
+storages can be referenced. With ``ignoreIdentity: true``, the uid of the record
+is not taken from the record:
+
+..  code-block:: yaml
+
+    postProcessors:
+      - component: post-processor.file-reference@1
+        config:
+          sourceField: imageId
+          targetField: image
+          allowedStorages: [1]
+
 ..  code-block:: yaml
 
     postProcessors:
@@ -99,3 +114,18 @@ Options
         - string
         - no
         - crop configuration of the reference (array records only), default empty
+
+    *   - config.allowedStorages
+        - list or string
+        - no
+        - UIDs of the storages whose files may be referenced (positive
+          integers), as list, single UID or comma-separated string, e.g.
+          ``[1]``. For a file of another storage no reference is created and an
+          existing reference is kept (notice 1797200502). Default: all storages
+
+    *   - config.ignoreIdentity
+        - boolean
+        - no
+        - do not take the uid of the record from ``identityField``: a domain
+          object gets a reference without uid of the record, a record converted
+          to an array gets no reference row. Default: false

@@ -44,6 +44,8 @@ class DataSourceDBTest extends TestCase
 
     protected function setUp(): void
     {
+        // the tests of SQL in the options (fallback) need the opt-in
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         DeprecationUtility::reset();
         $GLOBALS['TYPO3_CONF_VARS']['DB'] = [
             'Connections' => [
@@ -73,6 +75,7 @@ class DataSourceDBTest extends TestCase
         restore_error_handler();
         DeprecationUtility::reset();
         unset($GLOBALS['TYPO3_CONF_VARS']['DB']);
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
     }
 
     /**

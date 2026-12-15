@@ -134,4 +134,48 @@ class GenerateFileReferenceTest extends FunctionalTestCase
         self::assertArrayNotHasKey('image', $convertedRecord);
         self::assertSame([], $this->fetchReferences());
     }
+
+    #[Test]
+    public function processCreatesNoReferenceForFileOfAStorageThatIsNotAllowed(): void
+    {
+        $convertedRecord = ['uid' => 10];
+        $record = ['imageId' => 1];
+
+        self::assertFalse($this->subject->process($this->configuration(['allowedStorages' => [2]]), $convertedRecord, $record));
+        self::assertArrayNotHasKey('image', $convertedRecord);
+        self::assertSame([], $this->fetchReferences());
+    }
+
+    #[Test]
+    public function processCreatesReferenceForFileOfAnAllowedStorage(): void
+    {
+        $convertedRecord = ['uid' => 10];
+        $record = ['imageId' => 1];
+
+        self::assertTrue($this->subject->process($this->configuration(['allowedStorages' => '1']), $convertedRecord, $record));
+        self::assertCount(1, $this->fetchReferences());
+    }
+
+    #[Test]
+    public function processCreatesNoReferenceRowWithIgnoreIdentity(): void
+    {
+        $convertedRecord = ['uid' => 10];
+        $record = ['imageId' => 1];
+
+        self::assertFalse($this->subject->process($this->configuration(['ignoreIdentity' => true]), $convertedRecord, $record));
+        self::assertSame([], $this->fetchReferences());
+    }
+
+    #[Test]
+    public function processKeepsAnExistingReferenceForFileOfAStorageThatIsNotAllowed(): void
+    {
+        $configuration = $this->configuration(['fieldName' => 'image']);
+        $convertedRecord = ['uid' => 10];
+        $record = ['imageId' => 1];
+        $this->subject->process($configuration, $convertedRecord, $record);
+        $convertedRecord = ['uid' => 10];
+
+        self::assertFalse($this->subject->process($configuration + ['allowedStorages' => '2'], $convertedRecord, $record));
+        self::assertCount(1, $this->fetchReferences());
+    }
 }

@@ -12,6 +12,8 @@ use CPSIT\T3importExport\Dbal\DataSourceDBConfiguration;
 use CPSIT\T3importExport\Dbal\Typo3ConnectionProvider;
 use CPSIT\T3importExport\Exception\MissingDatabaseException;
 use CPSIT\T3importExport\Expression\ExpressionEvaluatorTrait;
+use CPSIT\T3importExport\Security\RawSqlOptions;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use TYPO3\CMS\Core\Database\Connection;
@@ -117,6 +119,7 @@ class DataSourceDB extends DataSourceDBAL implements IdentifiableInterface
             );
         }
         $configuration = $this->renderValues($configuration);
+        $this->assertNoProtectedTable($configuration);
         $fallbackOptions = DataSourceDBConfiguration::fallbackOptions($configuration);
         if ($fallbackOptions !== []) {
             return $this->getRecordsWithFallback($configuration, $fallbackOptions);
@@ -301,6 +304,27 @@ class DataSourceDB extends DataSourceDBAL implements IdentifiableInterface
         $connection = $configuration[self::KEY_CONNECTION] ?? null;
 
         return $connection === null || (\is_string($connection) && $connection !== '');
+    }
+
+    /**
+     * Refuses protected tables (see `TableAccessCheck`) in `table` and in the
+     * other options, e.g. in `join` or in SQL of `where`, after the
+     * expressions were evaluated
+     *
+     * @param array<array-key, mixed> $configuration
+     * @throws InvalidConfigurationException
+     */
+    private function assertNoProtectedTable(array $configuration): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        if (\is_string($configuration[self::KEY_TABLE] ?? null)) {
+            $tableAccessCheck->assertAllowed($configuration[self::KEY_TABLE]);
+        }
+        $tableAccessCheck->assertConfigurationAllowed($configuration, 'The configuration of DataSourceDB');
+        $tableAccessCheck->assertRawSqlAllowed(
+            RawSqlOptions::ofDataSourceDB($configuration),
+            'The configuration of DataSourceDB'
+        );
     }
 
     /**

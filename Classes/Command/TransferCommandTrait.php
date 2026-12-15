@@ -6,6 +6,8 @@ namespace CPSIT\T3importExport\Command;
 
 use CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader;
 use CPSIT\T3importExport\Configuration\FileOptionsCheck;
+use CPSIT\T3importExport\Configuration\YamlConfigFileCheck;
+use Symfony\Component\Console\Input\InputInterface;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -66,18 +68,42 @@ trait TransferCommandTrait
     }
 
     /**
+     * Load YAML configuration from file of the option `--yaml-config`
+     *
+     * The option is only allowed if the command is run directly on the
+     * command line (see `YamlConfigFileCheck::assertCommandLineInput()`), and
+     * the file must be inside one of the configured YAML directories.
+     *
+     * @return bool false if the file must not or could not be loaded
+     */
+    private function loadYamlConfigurationOfInput(string $yamlFile, InputInterface $input): bool
+    {
+        try {
+            YamlConfigFileCheck::assertCommandLineInput($input);
+        } catch (\Exception $e) {
+            $this->io->error('Error loading YAML configuration: ' . $e->getMessage() . ' (code ' . $e->getCode() . ')');
+            return false;
+        }
+
+        return $this->loadYamlConfiguration($yamlFile);
+    }
+
+    /**
      * Load YAML configuration from file
+     *
+     * The file must be inside one of the configured YAML directories, see
+     * `YamlConfigFileCheck`.
      *
      * @param string $yamlFile Path to YAML configuration file
      * @return bool false if the file could not be loaded
      */
     protected function loadYamlConfiguration(string $yamlFile): bool
     {
-        $yamlLoader = GeneralUtility::makeInstance(YamlConfigurationLoader::class);
-
         try {
+            $path = GeneralUtility::makeInstance(YamlConfigFileCheck::class)->resolvePath($yamlFile);
+            $yamlLoader = GeneralUtility::makeInstance(YamlConfigurationLoader::class);
             // Add to the shared handler, so that TransferSetFactory finds the tasks of the file
-            $this->configurationHandler->addConfiguration($yamlLoader, $yamlFile);
+            $this->configurationHandler->addConfiguration($yamlLoader, $path);
             $config = $this->configurationHandler->getFullConfiguration();
 
             if (isset($config[static::SETTINGS_KEY])) {
@@ -87,7 +113,10 @@ trait TransferCommandTrait
                 $this->settings = $settings;
             }
         } catch (\Exception $e) {
-            $this->io->error('Error loading YAML configuration: ' . $e->getMessage());
+            $this->io->error(
+                'Error loading YAML configuration: ' . $e->getMessage()
+                . ($e->getCode() !== 0 ? ' (code ' . $e->getCode() . ')' : '')
+            );
             return false;
         }
 

@@ -33,6 +33,7 @@ use CPSIT\ImportExportCore\Component\Converter\ConverterInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
@@ -89,14 +90,44 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     public function convert(array &$record, array $configuration): mixed
     {
         $mappingConfiguration = $configuration;
-        unset($mappingConfiguration['targetClass']);
-        $this->deprecateChildAtMaxItems($record, $mappingConfiguration);
+        unset($mappingConfiguration['targetClass'], $mappingConfiguration['ignoreIdentity']);
+        $source = $record;
+        if (!empty($configuration['ignoreIdentity'])) {
+            // option ignoreIdentity: a new object is created; `__identity` of
+            // related objects is kept
+            unset($source['__identity']);
+        }
+        $this->deprecateChildAtMaxItems($source, $mappingConfiguration);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
-        return $this->propertyMapper->convert(
-            $record,
+        $this->assertClassAllowed((string)$configuration['targetClass']);
+        $object = $this->propertyMapper->convert(
+            $source,
             $configuration['targetClass'],
             $mappingConfiguration
         );
+        if (\is_object($object)) {
+            // related objects that the property mapper created or loaded
+            $this->assertObjectGraphAllowed($object);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Refuses a class that Extbase maps to a protected table, see `TableAccessCheck`
+     */
+    private function assertClassAllowed(string $className): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertClassAllowed($className);
+    }
+
+    /**
+     * Refuses an object whose class, or the class of a related object, Extbase
+     * maps to a protected table, see `TableAccessCheck`
+     */
+    private function assertObjectGraphAllowed(object $object): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertObjectGraphAllowed($object);
     }
 
     /**
@@ -201,6 +232,10 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
     #[\Override]
     public function isConfigurationValid(array $configuration): bool
     {
+        if (isset($configuration['ignoreIdentity']) && !\is_scalar($configuration['ignoreIdentity'])) {
+            return false;
+        }
+
         return
             $this->targetClassConfigurationValidator->isValid($configuration)
             && $this->mappingConfigurationValidator->isValid($configuration)

@@ -97,7 +97,7 @@ class GenerateFileReferenceTest extends TestCase
                     $this->messageContainer,
                 ]
             )
-            ->onlyMethods(['logError', 'logNotice'])->getMock();
+            ->onlyMethods(['logError', 'logNotice', 'logMessage'])->getMock();
     }
 
     /**
@@ -137,6 +137,96 @@ class GenerateFileReferenceTest extends TestCase
                 ],
             ],
         ];
+    }
+
+    /**
+     * Provides invalid values of allowedStorages
+     */
+    public static function invalidAllowedStoragesDataProvider(): array
+    {
+        return [
+            'empty list' => [[]],
+            'empty string' => [''],
+            'not a number' => [['foo']],
+            'negative number' => [[-1]],
+            'zero' => [[0]],
+            'string with not a number' => ['1,foo'],
+            'null' => [null],
+            'boolean' => [true],
+        ];
+    }
+
+    #[DataProvider('invalidAllowedStoragesDataProvider')]
+    public function testIsConfigurationValidReturnsFalseForInvalidAllowedStorages(mixed $allowedStorages): void
+    {
+        $this->subject->expects($this->once())->method('logError')->with(1_797_200_501);
+
+        $this->assertFalse(
+            $this->subject->isConfigurationValid(['sourceField' => 'foo', 'targetField' => 'bar', 'allowedStorages' => $allowedStorages])
+        );
+    }
+
+    public function testIsConfigurationValidReturnsTrueForAllowedStorages(): void
+    {
+        foreach ([[1], ['1', 2], '1, 2', 3] as $allowedStorages) {
+            $this->assertTrue(
+                $this->subject->isConfigurationValid(['sourceField' => 'foo', 'targetField' => 'bar', 'allowedStorages' => $allowedStorages])
+            );
+        }
+    }
+
+    public function testIsConfigurationValidReturnsFalseIfIgnoreIdentityIsNotScalar(): void
+    {
+        $this->subject->expects($this->once())->method('logError')->with(1_797_200_503);
+
+        $this->assertFalse(
+            $this->subject->isConfigurationValid(['sourceField' => 'foo', 'targetField' => 'bar', 'ignoreIdentity' => ['1']])
+        );
+        $this->assertTrue(
+            $this->subject->isConfigurationValid(['sourceField' => 'foo', 'targetField' => 'bar', 'ignoreIdentity' => true])
+        );
+    }
+
+    public function testProcessDoesNotTakeTheUidFromTheRecordWithIgnoreIdentity(): void
+    {
+        $this->fileIndexRepository->method('findOneByUid')->willReturn(['uid' => 3, 'storage' => 1]);
+        $fileReference = $this->getMockBuilder(FileReference::class)->disableOriginalConstructor()->getMock();
+        $object = (object)['bar' => null, '__identity' => 12];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'ignoreIdentity' => true];
+        $this->fileReferenceFactory->expects($this->once())->method('createFileReferenceObject')
+            ->with(3, $configuration, null)
+            ->willReturn($fileReference);
+
+        $this->assertTrue($this->subject->process($configuration, $object, $record));
+    }
+
+    public function testProcessReturnsFalseForFileOfAStorageThatIsNotAllowed(): void
+    {
+        $this->fileIndexRepository->method('findOneByUid')->willReturn(['uid' => 3, 'storage' => 2]);
+        $object = (object)['bar' => null];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'allowedStorages' => [1]];
+        $this->fileReferenceFactory->expects($this->never())->method('createFileReferenceObject');
+        $this->subject->expects($this->once())->method('logMessage')
+            ->with('File in storage not allowed', self::stringContains('file 3: its storage 2'), self::anything(), 1_797_200_502);
+
+        $this->assertFalse($this->subject->process($configuration, $object, $record));
+        $this->assertNull($object->bar);
+    }
+
+    public function testProcessCreatesFileReferenceForFileOfAnAllowedStorage(): void
+    {
+        $this->fileIndexRepository->method('findOneByUid')->willReturn(['uid' => 3, 'storage' => 2]);
+        $fileReference = $this->getMockBuilder(FileReference::class)->disableOriginalConstructor()->getMock();
+        $object = (object)['bar' => null];
+        $record = ['foo' => 3];
+        $configuration = ['targetField' => 'bar', 'sourceField' => 'foo', 'allowedStorages' => '1,2'];
+        $this->fileReferenceFactory->expects($this->once())->method('createFileReferenceObject')->willReturn($fileReference);
+        $this->subject->expects($this->never())->method('logMessage');
+
+        $this->assertTrue($this->subject->process($configuration, $object, $record));
+        $this->assertSame($fileReference, $object->bar);
     }
 
     #[DataProvider('invalidConfigurationDataProvider')]

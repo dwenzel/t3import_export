@@ -9,6 +9,7 @@ use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\ImportExportCore\Persistence\DataSourceInterface;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ComparisonInterface;
@@ -68,7 +69,11 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     public function getRecords(array $configuration): iterable
     {
         $class = $configuration['class'];
+        $this->assertClassAllowed((string)$class);
+        $this->assertPropertyPathsAllowed((string)$class, $configuration['constraints'] ?? []);
         $repository = $this->getRepositoryFromEntityClass($class);
+        // the repository is found by its name, which need not match the class
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertRepositoryAllowed($repository);
 
         return $this->toRecordArray($this->fetchResultWithRepository($repository, $configuration));
     }
@@ -80,7 +85,12 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     protected function toRecordArray(iterable $records): array
     {
         $recordArray = [];
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
         foreach ($records as $key => $record) {
+            if (is_object($record)) {
+                // also the related objects that are loaded
+                $tableAccessCheck->assertObjectGraphAllowed($record);
+            }
             if (is_object($record) && method_exists($record, '_getCleanProperties')) {
                 $record = $record->_getCleanProperties();
             }
@@ -88,6 +98,54 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
         }
 
         return $recordArray;
+    }
+
+    /**
+     * Refuses a class that Extbase maps to a protected table, or whose
+     * relations reach one, see `TableAccessCheck::assertClassAllowed()`
+     */
+    private function assertClassAllowed(string $className): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertClassAllowed($className);
+    }
+
+    /**
+     * Refuses a property path in the constraints (`author.group.title`) of
+     * which a table is protected, see `TableAccessCheck::assertPropertyPathAllowed()`
+     */
+    private function assertPropertyPathsAllowed(string $className, mixed $constraints): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        foreach ($this->propertyPaths($constraints) as $propertyPath) {
+            $tableAccessCheck->assertPropertyPathAllowed($className, $propertyPath);
+        }
+    }
+
+    /**
+     * @return list<string> the property paths of the constraints
+     */
+    private function propertyPaths(mixed $constraints): array
+    {
+        if (!is_array($constraints)) {
+            return [];
+        }
+        $criteria = [
+            self::EQUALS, self::LIKE, self::CONTAINS, self::IN, self::GREATER_THAN,
+            self::LESS_THAN, self::GREATER_THAN_OR_EQUALS, self::LESS_THAN_OR_EQUALS,
+        ];
+        $paths = [];
+        foreach ($constraints as $key => $value) {
+            $key = strtolower((string)$key);
+            if (in_array($key, [self::LOGICAL_AND, self::LOGICAL_OR, self::LOGICAL_NOT], true)) {
+                $paths = [...$paths, ...$this->propertyPaths($value)];
+            } elseif (in_array($key, $criteria, true) && is_array($value)) {
+                foreach (array_keys($value) as $propertyPath) {
+                    $paths[] = (string)$propertyPath;
+                }
+            }
+        }
+
+        return $paths;
     }
 
     /**

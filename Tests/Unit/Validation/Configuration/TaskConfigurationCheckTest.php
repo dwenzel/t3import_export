@@ -12,6 +12,9 @@ use CPSIT\ImportExportCore\Pipeline\FinisherInterface;
 use CPSIT\ImportExportCore\Pipeline\PreProcessorInterface;
 use CPSIT\ImportExportCore\Processor\SetValuesPreProcessor;
 use CPSIT\ImportExportCore\Schema\ComponentSchemaRegistry;
+use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
+use CPSIT\T3importExport\Persistence\DataSourceDB;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Domain\Model\ProtectedEntity;
 use CPSIT\ImportExportCore\Schema\JsonSchemaConfigurationValidator;
 use CPSIT\T3importExport\Component\Finisher\ClearCache;
 use CPSIT\T3importExport\Persistence\DataTargetDB;
@@ -22,6 +25,9 @@ use CPSIT\T3importExport\Validation\Configuration\TaskConfigurationCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
 
 #[CoversClass(TaskConfigurationCheck::class)]
 #[CoversClass(ComponentCheckResult::class)]
@@ -41,6 +47,11 @@ class TaskConfigurationCheckTest extends TestCase
         $schemas = new ComponentSchemaRegistry();
         $schemas->addDirectory(ComponentSchemaTest::SCHEMA_DIRECTORY);
         $this->validator = new JsonSchemaConfigurationValidator($schemas);
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
     }
 
     /**
@@ -209,6 +220,82 @@ class TaskConfigurationCheckTest extends TestCase
             ['import.tasks.a.source', 'import.tasks.a.target', 'export.tasks.a.source', 'export.tasks.a.target'],
             array_map(static fn(ComponentCheckResult $result): string => $result->describeLocation(), $results)
         );
+    }
+
+    #[Test]
+    public function taskWithProtectedTableHasAnError(): void
+    {
+        $results = $this->checkTask(self::task([
+            'source' => ['component' => 'source.database@1', 'config' => ['table' => 'pages', 'where' => 'uid IN (SELECT uid FROM be_users)']],
+        ]));
+
+        self::assertArrayHasKey('', $results);
+        self::assertSame('import.tasks.news', $results['']->describeLocation());
+        self::assertCount(1, $results['']->errors);
+        self::assertStringContainsString('refers to the table "be_users", which is protected', $results['']->errors[0]);
+    }
+
+    #[Test]
+    public function componentWithRawSqlHasAnErrorWithoutOptIn(): void
+    {
+        $results = $this->checkTask(self::task([
+            'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'where' => 'pid = 1']],
+        ]));
+
+        self::assertCount(1, $results['source']->errors);
+        self::assertStringContainsString('sets the option(s) "where", which pass SQL to the database', $results['source']->errors[0]);
+    }
+
+    #[Test]
+    public function componentWithDomainObjectClassThatDoesNotExistHasANotice(): void
+    {
+        $results = $this->checkTask(self::task([
+            'converters' => [10 => ['class' => ArrayToDomainObject::class, 'config' => ['targetClass' => 'Vendor\\Ext\\Domain\\Model\\BackendUser']]],
+        ]));
+
+        self::assertStringContainsString(
+            'option "targetClass": The class "Vendor\\Ext\\Domain\\Model\\BackendUser" does not exist',
+            implode(' ', $results['converters.10']->notices)
+        );
+    }
+
+    #[Test]
+    public function componentWithDomainObjectClassOfProtectedTableHasAnError(): void
+    {
+        $dataMapFactory = $this->createStub(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')
+            ->willReturnCallback(static fn(string $className): DataMap => new DataMap($className, 'be_users'));
+        GeneralUtility::addInstance(DataMapFactory::class, $dataMapFactory);
+
+        $results = $this->checkTask(self::task([
+            'converters' => [10 => ['class' => ArrayToDomainObject::class, 'config' => ['targetClass' => ProtectedEntity::class]]],
+        ]));
+
+        self::assertCount(1, $results['converters.10']->errors);
+        self::assertStringContainsString('is stored in the table "be_users"', $results['converters.10']->errors[0]);
+    }
+
+    #[Test]
+    public function componentWithRawSqlHasNoErrorWithOptIn(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+        try {
+            $results = $this->checkTask(self::task([
+                'source' => ['class' => DataSourceDB::class, 'config' => ['table' => 'pages', 'where' => 'pid = 1']],
+            ]));
+        } finally {
+            unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        }
+
+        self::assertSame([], $results['source']->errors);
+    }
+
+    #[Test]
+    public function displayTextOfTheTaskIsNotSearchedForProtectedTables(): void
+    {
+        $results = $this->checkTask(self::task(['label' => 'Not be_users', 'description' => 'Not fe_sessions']));
+
+        self::assertArrayNotHasKey('', $results);
     }
 
     /**

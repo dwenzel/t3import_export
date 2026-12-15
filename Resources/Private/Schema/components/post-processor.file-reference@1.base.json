@@ -42,6 +42,40 @@
 			"default": "",
 			"description": "Crop configuration of the reference; only for records converted to arrays."
 		},
+		"allowedStorages": {
+			"description": "UIDs of the storages whose files may be referenced, as list, single UID or comma-separated string, e.g. `[1]` or `'1,2'`. Files of other storages get no reference (notice 1797200502). Default: all storages.",
+			"anyOf": [
+				{
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 1
+							},
+							{
+								"type": "string",
+								"pattern": "^\\s*[1-9]\\d*\\s*$"
+							}
+						]
+					}
+				},
+				{
+					"type": "integer",
+					"minimum": 1
+				},
+				{
+					"type": "string",
+					"pattern": "^\\s*[1-9]\\d*\\s*(,\\s*[1-9]\\d*\\s*)*$"
+				}
+			]
+		},
+		"ignoreIdentity": {
+			"type": "boolean",
+			"default": false,
+			"description": "Do not take the UID of the record from `identityField`: a domain object gets a reference without UID of the record, a record converted to an array gets no reference row."
+		},
 		"disable": {
 			"$ref": "urn:cpsit:import-export:common:v1#/$defs/disable"
 		}
@@ -58,7 +92,8 @@
 			"identityField": "uid",
 			"tableName": "tt_content",
 			"fieldName": "image",
-			"targetPage": "52"
+			"targetPage": "52",
+			"allowedStorages": [1]
 		}
 	]
 }

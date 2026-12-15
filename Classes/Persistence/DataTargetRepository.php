@@ -9,6 +9,7 @@ use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Persistence\Exception\IllegalObjectTypeException;
@@ -70,6 +71,9 @@ class DataTargetRepository implements DataTargetInterface, ConfigurableInterface
      */
     public function persist($object, ?array $configuration = null): mixed
     {
+        if (\is_object($object)) {
+            $this->assertObjectGraphAllowed($object);
+        }
         $repository = $this->getRepository();
         if (!$this->persistenceManager->isNewObject($object)) {
             $repository->update($object);
@@ -78,6 +82,15 @@ class DataTargetRepository implements DataTargetInterface, ConfigurableInterface
         }
 
         return null;
+    }
+
+    /**
+     * Refuses an object whose class, or the class of a related object, Extbase
+     * maps to a protected table, see `TableAccessCheck`
+     */
+    private function assertObjectGraphAllowed(object $object): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertObjectGraphAllowed($object);
     }
 
     /**
@@ -92,7 +105,10 @@ class DataTargetRepository implements DataTargetInterface, ConfigurableInterface
             if (class_exists($repositoryClass)) {
                 // fixme - This can not be tested easily
                 /** Repository $this->repository */
-                $this->repository = GeneralUtility::makeInstance($repositoryClass);
+                $repository = GeneralUtility::makeInstance($repositoryClass);
+                // the repository is found by its name, which need not match the class
+                GeneralUtility::makeInstance(TableAccessCheck::class)->assertRepositoryAllowed($repository);
+                $this->repository = $repository;
             } else {
                 $message = sprintf(
                     self::MISSING_CLASS_EXCEPTION_MESSAGE,

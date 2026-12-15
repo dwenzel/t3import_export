@@ -63,7 +63,7 @@ trait TaskCommandTrait
         // Only commands which register the option can load a YAML configuration file
         if ($input->hasOption(YamlConfigFileOption::NAME)) {
             $yamlConfigFile = (string)$input->getOption(YamlConfigFileOption::NAME);
-            if ($yamlConfigFile !== '' && !$this->loadYamlConfiguration($yamlConfigFile)) {
+            if ($yamlConfigFile !== '' && !$this->loadYamlConfigurationOfInput($yamlConfigFile, $input)) {
                 return Status::failure();
             }
         }

@@ -17,7 +17,65 @@ Presets > Debug, or
 Unreleased
 ==========
 
-No changes yet.
+..  _deprecations-yaml-config-option:
+
+Option ``--yaml-config``
+------------------------
+
+The option ``--yaml-config`` of ``import-set``, ``export-set``, ``export-task``
+and ``config:validate`` loads only local files inside the configured
+directories (``yamlConfigurationDirectories``) or their subdirectories, and is
+only allowed when the command is run directly on the command line, see
+:ref:`Loading YAML configuration <configuration-yaml-config-option>`.
+
+Migration:
+
+- Move a file that is loaded with ``--yaml-config`` into a configured directory.
+  Use a subdirectory if the file should only be loaded on demand: files of
+  subdirectories are not loaded while the extension boots.
+- Scheduler tasks of the type **Execute console commands** with
+  ``--yaml-config`` fail. Put the tasks and sets into a configured directory and
+  remove the option from the scheduler task.
+- ``loadYamlConfiguration()`` of ``TransferCommandTrait`` loads only files inside
+  the configured directories.
+
+..  _deprecations-download-file-stream:
+
+Files sent by ``DownloadFileStream``
+------------------------------------
+
+``DownloadFileStream`` sends only temporary files of the export: regular files
+in ``transient/t3import_export/`` of the var directory, as written by
+``DataTargetFileStream`` and ``DataTargetXMLStream``. The file is deleted after
+it was sent, also if the download is aborted.
+
+- An existing file in another directory is not sent: the finisher throws an
+  ``InvalidArgumentException`` (code 1797200301).
+- If the headers of the response were already sent, it throws a
+  ``RuntimeException`` (code 1797200302).
+- Output buffers are removed before the file is sent; the response has the
+  header ``X-Content-Type-Options: nosniff``.
+
+Migration: the result info of a task is a temporary file of the export target
+in the default configuration, so no change is needed. Code that sets another
+file as result info for ``DownloadFileStream`` must write the file into
+``TemporaryFileDirectory::getPath()`` (class
+``CPSIT\T3importExport\Resource\TemporaryFileDirectory``); the file is deleted
+after the download.
+
+..  _deprecations-xml-stream-output-outside-of-the-command-line:
+
+Output of ``DataTargetXMLStream`` outside of the command line
+-------------------------------------------------------------
+
+Without ``output: file``, ``DataTargetXMLStream`` writes the XML outside of the
+command line (backend modules, scheduler module) into a temporary file, as with
+``output: file``, and no longer into the response. On the command line, the XML
+is written to the standard output as before.
+
+Migration: add the finisher ``DownloadFileStream`` (``finisher.download-file@1``)
+as last finisher to send the file to the browser, see
+:ref:`DownloadFileStream <components-finishers-downloadfilestream>`.
 
 Changed in 4.6
 ==============

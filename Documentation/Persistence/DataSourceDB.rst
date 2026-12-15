@@ -11,6 +11,11 @@ Since 4.0, ``DataSourceDB`` is an adapter on ``DataSourceDBAL`` of
 of earlier versions
 (`#132 <https://github.com/dwenzel/t3import_export/issues/132>`__).
 
+..  note::
+
+    Options with SQL text need ``allowRawSql``, see
+    :ref:`SQL in task configuration <persistence-raw-sql>`.
+
 Configuration
 =============
 

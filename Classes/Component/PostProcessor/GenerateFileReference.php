@@ -25,6 +25,7 @@ use CPSIT\ImportExportCore\Attribute\AsComponent;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\LoggingInterface;
 use CPSIT\ImportExportCore\LoggingTrait;
+use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\T3importExport\Persistence\Factory\FileReferenceFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -55,6 +56,8 @@ class GenerateFileReference extends AbstractPostProcessor implements PostProcess
         1_510_524_677 => ['Missing source field', 'config[\'sourceField\'] must be set'],
         1_510_524_678 => ['Missing target field', 'config[\'targetField\'] must be set'],
         1_510_524_679 => ['Invalid target page', 'Given value %s for config[\'targetPage\'] could not be interpreted as integer'],
+        1_797_200_501 => ['Invalid allowed storages', 'config[\'allowedStorages\'] must be a list of storage UIDs (positive integers) or a comma-separated string of them'],
+        1_797_200_503 => ['Invalid ignoreIdentity', 'config[\'ignoreIdentity\'] must be a boolean or another scalar value'],
     ];
 
     public function __construct(
@@ -96,15 +99,29 @@ class GenerateFileReference extends AbstractPostProcessor implements PostProcess
         }
         $fileId = (int)$fileId;
 
-        if ($this->fileIndexRepository->findOneByUid($fileId) === false) {
+        $file = $this->fileIndexRepository->findOneByUid($fileId);
+        if ($file === false) {
+            return false;
+        }
+        $allowedStorages = self::allowedStorages($configuration);
+        if ($allowedStorages !== null && !\in_array((int)($file['storage'] ?? 0), $allowedStorages, true)) {
+            $this->logMessage(
+                'File in storage not allowed',
+                sprintf('No reference is created for file %d: its storage %s is not in config[\'allowedStorages\'].', $fileId, (string)($file['storage'] ?? '')),
+                Message::SEVERITY_NOTICE,
+                1_797_200_502
+            );
             return false;
         }
 
         $foreignUid = null;
-        if (is_array($convertedRecord) && isset($convertedRecord[$identityField])) {
-            $foreignUid = (int)$convertedRecord[$identityField];
-        } elseif (is_object($convertedRecord) && isset($convertedRecord->$identityField)) {
-            $foreignUid = (int)$convertedRecord->$identityField;
+        // option ignoreIdentity: the UID of the record is not taken from the record
+        if (empty($configuration['ignoreIdentity'])) {
+            if (is_array($convertedRecord) && isset($convertedRecord[$identityField])) {
+                $foreignUid = (int)$convertedRecord[$identityField];
+            } elseif (is_object($convertedRecord) && isset($convertedRecord->$identityField)) {
+                $foreignUid = (int)$convertedRecord->$identityField;
+            }
         }
 
         // Only check if file reference exists if we have a foreign UID
@@ -175,8 +192,48 @@ class GenerateFileReference extends AbstractPostProcessor implements PostProcess
             $this->logError(1_510_524_679, [(string)$configuration['targetPage']]);
             return false;
         }
+        if (isset($configuration['ignoreIdentity']) && !\is_scalar($configuration['ignoreIdentity'])) {
+            $this->logError(1_797_200_503);
+            return false;
+        }
+        if (\array_key_exists('allowedStorages', $configuration) && self::allowedStorages($configuration) === []) {
+            $this->logError(1_797_200_501);
+            return false;
+        }
 
         return true;
+    }
+
+    /**
+     * The UIDs of the storages of `allowedStorages`: null without the
+     * option (all storages), empty if the option is not a list of UIDs or a
+     * comma-separated string of them
+     *
+     * @return list<int>|null
+     */
+    private static function allowedStorages(array $configuration): ?array
+    {
+        if (!\array_key_exists('allowedStorages', $configuration)) {
+            return null;
+        }
+        $option = $configuration['allowedStorages'];
+        if (\is_string($option)) {
+            $option = GeneralUtility::trimExplode(',', $option, true);
+        } elseif (\is_int($option)) {
+            $option = [$option];
+        }
+        if (!\is_array($option) || $option === []) {
+            return [];
+        }
+        $storages = [];
+        foreach ($option as $storage) {
+            if (!MathUtility::canBeInterpretedAsInteger($storage) || (int)$storage < 1) {
+                return [];
+            }
+            $storages[] = (int)$storage;
+        }
+
+        return $storages;
     }
 
     protected function createFileReferenceRecord(array $configuration, int $fileId, int $foreignUid)

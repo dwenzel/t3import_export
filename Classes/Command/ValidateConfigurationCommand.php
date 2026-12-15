@@ -26,6 +26,7 @@ use CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader;
 use CPSIT\ImportExportCore\Schema\ComponentConfigurationValidatorInterface;
 use CPSIT\ImportExportCore\Schema\ComponentSchemaRegistry;
 use CPSIT\ImportExportCore\Schema\JsonSchemaConfigurationValidator;
+use CPSIT\T3importExport\Configuration\YamlConfigFileCheck;
 use CPSIT\T3importExport\Validation\Configuration\ComponentCheckResult;
 use CPSIT\T3importExport\Validation\Configuration\TaskConfigurationCheck;
 use Opis\JsonSchema\CompliantValidator;
@@ -35,6 +36,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Checks the configuration of the tasks against the JSON schemas of the
@@ -85,9 +87,12 @@ class ValidateConfigurationCommand extends Command
             ->setHelp(
                 'Checks the "config" of each component of the import and export tasks against the JSON schema of its identifier.'
                 . ' The tasks are read from the configured directories (yamlConfigurationDirectories) and the files given with --yaml-config.'
+                . ' Files of --yaml-config must be inside the configured directories; the option is only allowed on the command line, not in the scheduler.'
                 . ' Components without identifier or schema, e.g. of other packages, are listed as not checked.'
                 . ' A component referenced by class name gets a notice with its identifier.'
                 . ' An identifier of --task without task is an error.'
+                . ' A task whose configuration refers to a protected table (be_users, the database cache tables and others, see the documentation) is an error.'
+                . ' So is a component with SQL in its options (e.g. "where" as string) unless allowRawSql is enabled.'
                 . ' Exit code 0 if no errors were found, 1 with errors, 2 if nothing was checked (no tasks found, without opis/json-schema, or a file that cannot be loaded).'
             );
     }
@@ -102,11 +107,18 @@ class ValidateConfigurationCommand extends Command
 
         // the loaded configuration is not changed
         $configurationHandler = clone $this->configurationHandler;
+        $yamlConfigFileCheck = GeneralUtility::makeInstance(YamlConfigFileCheck::class);
         foreach ((array)$input->getOption(self::OPTION_YAML_CONFIG) as $file) {
             try {
-                $configurationHandler->addConfiguration($this->yamlLoader, (string)$file);
+                $path = $yamlConfigFileCheck->resolve($input, (string)$file);
+                $configurationHandler->addConfiguration($this->yamlLoader, $path);
             } catch (\Exception $exception) {
-                $io->error(sprintf('The file "%s" cannot be loaded: %s', $file, $exception->getMessage()));
+                $io->error(sprintf(
+                    'The file "%s" cannot be loaded: %s%s',
+                    $file,
+                    $exception->getMessage(),
+                    $exception->getCode() !== 0 ? ' (code ' . $exception->getCode() . ')' : ''
+                ));
                 return self::EXIT_NOT_CHECKED;
             }
         }
