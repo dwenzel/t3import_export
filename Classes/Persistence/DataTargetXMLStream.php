@@ -2,11 +2,12 @@
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
 use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\ObjectManagerTrait;
-use FluidTYPO3\Flux\Form\Field\DateTime;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use XMLWriter;
 
@@ -18,6 +19,12 @@ class DataTargetXMLStream extends DataTargetFileStream
     final public const TEMPLATE_CONTENT_PLACEHOLDER = '{{CONTENT}}';
 
     protected XMLWriter $writer;
+
+    /**
+     * Whether the temporary file of a web request without `output = file`
+     * is deleted in `persistAll()` if the result has no records
+     */
+    private bool $deleteWithoutRecords = false;
 
     /**
      * @param array|DomainObjectInterface $object
@@ -55,6 +62,15 @@ class DataTargetXMLStream extends DataTargetFileStream
             unset($this->writer);
         }
 
+        if ($this->deleteWithoutRecords) {
+            $this->deleteWithoutRecords = false;
+            if (!$this->hasRecords($result) && is_string($this->tempFile) && is_file($this->tempFile)) {
+                // a web request without records: no file is set as info of the result
+                unlink($this->tempFile);
+                $this->tempFile = null;
+            }
+        }
+
         parent::persistAll($result, $configuration);
     }
 
@@ -72,19 +88,28 @@ class DataTargetXMLStream extends DataTargetFileStream
     }
 
     /**
+     * Opens the document. With `output = file`, and in all requests which do
+     * not run on the command line, it is written into a temporary file (see
+     * `TemporaryFileDirectory`), which `persistAll()` sets as info of the
+     * result. Only on the command line and without `output = file`, it is
+     * written to the output.
+     *
      * @param $configuration
      * @throws FileOperationErrorException
      */
     protected function initFileIfNotExist($configuration)
     {
         if (!isset($this->writer)) {
-            $this->writer = new XMLWriter();
-
             if (isset($configuration['output']) && $configuration['output'] === 'file') {
                 $this->tempFile = $this->createAnonymTempFile();
-            } else {
+            } elseif ($this->isCli()) {
                 $this->tempFile = 'php://output';
+            } else {
+                $this->tempFile = $this->createAnonymTempFile();
+                $this->deleteWithoutRecords = true;
             }
+
+            $this->writer = new XMLWriter();
 
             $this->writer->openUri($this->tempFile);
 
@@ -96,6 +121,27 @@ class DataTargetXMLStream extends DataTargetFileStream
 
             $this->writer->flush();
         }
+    }
+
+    /**
+     * @param mixed $result
+     */
+    private function hasRecords($result): bool
+    {
+        if (!$result instanceof \Iterator) {
+            return false;
+        }
+        $result->rewind();
+
+        return $result->valid();
+    }
+
+    /**
+     * @return bool
+     */
+    protected function isCli()
+    {
+        return Environment::isCli();
     }
 
     /**
@@ -211,14 +257,19 @@ class DataTargetXMLStream extends DataTargetFileStream
     }
 
     /**
+     * Real path of the template. Templates are read only from the directories in
+     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+     * (see `FileSourceGuard`), also for `EXT:` paths.
+     *
      * @param array $configuration
      * @return string
+     * @throws InvalidArgumentException if the template path is not allowed
      */
     protected function getAbsTemplatePath($configuration)
     {
         $path = '';
         if (!empty($configuration['template'])) {
-            $path = GeneralUtility::getFileAbsFileName($configuration['template']);
+            $path = (new FileSourceGuard())->resolveConfiguredFile((string)$configuration['template']);
         }
 
         return $path;
@@ -231,7 +282,7 @@ class DataTargetXMLStream extends DataTargetFileStream
     protected function existTemplate($configuration)
     {
         $path = $this->getAbsTemplatePath($configuration);
-        if (!empty($path) && file_exists($path)) {
+        if (!empty($path) && is_file($path)) {
             return true;
         }
 

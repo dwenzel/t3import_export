@@ -2,6 +2,7 @@
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Persistence\Query\QueryFacade;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\Exception\ContentRenderingException;
@@ -85,7 +86,18 @@ class DataSourceDB implements DataSourceInterface, ConfigurableInterface, Identi
             throw new InvalidConfigurationException();
         }
 
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        foreach ($configuration as $key => $value) {
+            if (is_array($value) && isset($value['_typoScriptNodeValue'])) {
+                $tableAccessCheck->assertNoDatabaseGetData((string)$key, $value);
+            }
+        }
         $queryConfiguration = $this->renderValues($configuration);
+        $tableAccessCheck->assertAllowed((string)$queryConfiguration['table']);
+        $tableAccessCheck->assertRawSqlAllowed('where', $queryConfiguration['where'] ?? null);
+        $tableAccessCheck->assertRawSqlAllowed('condition', $queryConfiguration['condition'] ?? null);
+        $tableAccessCheck->assertRawSqlAllowed('join.condition', $queryConfiguration['join']['condition'] ?? null);
+        // DataSourceDB uses SelectQuery, which does not use leftJoin
 
         try {
             /** @var SelectQuery $query */

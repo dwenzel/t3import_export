@@ -7,6 +7,9 @@ use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\Dto\TaskDemand;
 use CPSIT\T3importExport\Service\DataTransferProcessor;
 use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Core\Messaging\FlashMessage;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -192,9 +195,24 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $taskSettings) {
-                $tasks[$identifier] = $this->transferTaskFactory->get(
-                    $taskSettings, $identifier
-                );
+                try {
+                    $tasks[$identifier] = $this->transferTaskFactory->get(
+                        $taskSettings, $identifier
+                    );
+                } catch (InvalidConfigurationException $exception) {
+                    if (!in_array($exception->getCode(), TableAccessCheck::REFUSAL_CODES, true)) {
+                        throw $exception;
+                    }
+                    // a refused task must not break the list
+                    $this->getFlashMessageQueue('module.t3import_export')->enqueue(
+                        GeneralUtility::makeInstance(
+                            FlashMessage::class,
+                            $exception->getMessage(),
+                            'Task ' . $identifier . ' not available',
+                            ContextualFeedbackSeverity::ERROR
+                        )
+                    );
+                }
             }
         }
 
@@ -213,7 +231,22 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $setSettings) {
-                $sets[$identifier] = $this->transferSetFactory->get($setSettings, $identifier);
+                try {
+                    $sets[$identifier] = $this->transferSetFactory->get($setSettings, $identifier);
+                } catch (InvalidConfigurationException $exception) {
+                    if (!in_array($exception->getCode(), TableAccessCheck::REFUSAL_CODES, true)) {
+                        throw $exception;
+                    }
+                    // a set with a refused task must not break the list
+                    $this->getFlashMessageQueue('module.t3import_export')->enqueue(
+                        GeneralUtility::makeInstance(
+                            FlashMessage::class,
+                            $exception->getMessage(),
+                            'Set ' . $identifier . ' not available',
+                            ContextualFeedbackSeverity::ERROR
+                        )
+                    );
+                }
             }
         }
 

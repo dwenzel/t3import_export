@@ -143,6 +143,7 @@ class DataTransferProcessor
                 unset($record);
 
                 $target->persistAll($result, $targetConfig);
+                $this->gatherMessages($target, $result);
             }
 
             $this->processFinishers($records, $task, $result);

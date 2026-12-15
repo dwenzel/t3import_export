@@ -30,6 +30,7 @@ use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\MissingClassException;
 use CPSIT\T3importExport\ObjectManagerTrait;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -43,6 +44,17 @@ use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
  */
 class ArrayToDomainObject extends AbstractConverter implements ConverterInterface
 {
+    /**
+     * Key of a record which selects an existing object (by its uid) that is updated
+     */
+    public const IDENTITY_FIELD = '__identity';
+
+    /**
+     * Option: remove `__identity` from the record, so that a new object is
+     * always created
+     */
+    public const IGNORE_IDENTITY = 'ignoreIdentity';
+
     /**
      * @var PropertyMapper
      */
@@ -88,14 +100,36 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
      */
     public function convert(array $record, array $configuration)
     {
+        if (!empty($configuration[self::IGNORE_IDENTITY])) {
+            unset($record[self::IDENTITY_FIELD]);
+        }
+        $this->assertTableOfClassAllowed((string)$configuration['targetClass']);
+        // related objects of a protected table are not fetched
+        GeneralUtility::makeInstance(TableAccessCheck::class)
+            ->assertPropertyTypesAllowed((string)$configuration['targetClass'], array_keys($record));
         $mappingConfiguration = $configuration;
-        unset($mappingConfiguration['targetClass']);
+        unset($mappingConfiguration['targetClass'], $mappingConfiguration[self::IGNORE_IDENTITY]);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
-        return $this->propertyMapper->convert(
+        $object = $this->propertyMapper->convert(
             $record,
             $configuration['targetClass'],
             $mappingConfiguration
         );
+        if (is_object($object)) {
+            GeneralUtility::makeInstance(TableAccessCheck::class)->assertDomainObjectGraphAllowed($object);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Refuses classes which are stored in a protected table (@see TableAccessCheck)
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTableOfClassAllowed(string $className): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertClassAllowed($className);
     }
 
     /**

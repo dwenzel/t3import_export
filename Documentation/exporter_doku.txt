@@ -282,9 +282,9 @@ Erwartet ein objekt von Typ DataStream.
 DataTargetXMLStream erzeugt aus den DataStream‘s eine Finale XML die entweder in ein TempFile oder Direkt in den output stream von PHP geschrieben wird.
 Der Schreibprozess ist Record basiert und schreibt direkt jeden Record weg sobald er ihn erhält somit wird der Speicher geschonnt.
 config
-Ausgabe im TempFile im typo3temp
+Ausgabe im TempFile im Verzeichnis var/transient/t3import_export/
 output = file
-Ausgabe direkt in php://output
+Ausgabe direkt in php://output (nur auf der Kommandozeile, sonst TempFile wie bei output = file)
 output = direct 
 Löscht den Steam buffer des jeweiligen DataStream direkt nach den Schreibprozess (Speicher Optimierung)
 flush = true

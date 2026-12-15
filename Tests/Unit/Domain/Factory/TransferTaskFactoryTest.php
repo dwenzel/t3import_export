@@ -14,6 +14,7 @@ use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\Persistence\DataSourceInterface;
 use CPSIT\T3importExport\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Persistence\Factory\DataSourceFactory;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockTransferTaskTrait;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -270,6 +271,151 @@ class TransferTaskFactoryTest extends TestCase
         $this->subject->get($settings, $identifier);
     }
 
+
+    public static function protectedTableSettingsDataProvider(): array
+    {
+        return [
+            'target table' => [
+                [
+                    'source' => ['config' => ['table' => 'tx_foo']],
+                    'target' => ['config' => ['table' => 'be_users']],
+                ],
+            ],
+            'subquery in where of source' => [
+                [
+                    'source' => ['config' => ['table' => 'tx_foo', 'where' => 'uid IN (SELECT uid FROM `be_users`)']],
+                    'target' => ['config' => ['table' => 'tx_bar']],
+                ],
+            ],
+            'table of an initializer' => [
+                [
+                    'source' => ['config' => ['table' => 'tx_foo']],
+                    'target' => ['config' => ['table' => 'tx_bar']],
+                    'initializers' => ['10' => ['config' => ['tables' => 'tx_bar, FE_SESSIONS']]],
+                ],
+            ],
+            'label of a component' => [
+                [
+                    'source' => ['config' => ['table' => 'tx_foo']],
+                    'target' => ['config' => ['table' => 'tx_bar'], 'label' => 'be_users'],
+                ],
+            ],
+            'key' => [
+                [
+                    'source' => ['config' => ['table' => 'tx_foo']],
+                    'target' => ['config' => ['table' => 'tx_bar', 'sys_filemounts' => 'x']],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider protectedTableSettingsDataProvider
+     */
+    public function testGetThrowsExceptionForProtectedTableBeforeCreatingComponents(array $settings): void
+    {
+        $this->factoryFactory->expects($this->never())->method('get');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_CONFIGURATION_DENIED);
+
+        $this->subject->get($settings, 'foo');
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
+    }
+
+    public static function rawSqlSettingsDataProvider(): array
+    {
+        return [
+            'where of the default source' => [['source' => ['config' => ['table' => 'tx_foo', 'where' => 'uid = 1']]]],
+            'join condition of DataSourceDB' => [[
+                'source' => ['class' => '\\CPSIT\\T3importExport\\Persistence\\DataSourceDB', 'config' => ['table' => 'tx_foo', 'join' => ['table' => 'tx_bar', 'condition' => 'a = b']]],
+            ]],
+            'where of LookUpDB' => [[
+                'preProcessors' => ['10' => ['class' => 'CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB', 'config' => ['select' => ['table' => 'tx_foo', 'where' => ['AND' => ['condition' => 'uid=', 'value' => 'x']]]]]],
+            ]],
+            'where of DeleteFromTable' => [[
+                'initializers' => ['10' => ['class' => 'CPSIT\\T3importExport\\Component\\Initializer\\DeleteFromTable', 'config' => ['table' => 'tx_foo', 'where' => '1=1']]],
+            ]],
+            'where of UpdateTable' => [[
+                'initializers' => ['10' => ['class' => 'CPSIT\\T3importExport\\Component\\Initializer\\UpdateTable', 'config' => ['table' => 'tx_foo', 'where' => '1=1']]],
+            ]],
+        ];
+    }
+
+    /**
+     * @dataProvider rawSqlSettingsDataProvider
+     */
+    public function testGetRefusesSqlWithoutAllowRawSql(array $settings): void
+    {
+        $settings += ['source' => ['config' => ['table' => 'tx_foo']], 'target' => ['config' => ['table' => 'tx_bar']]];
+        $this->factoryFactory->expects($this->never())->method('get');
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_CONFIGURATION_RAW_SQL);
+
+        $this->subject->get($settings, 'foo');
+    }
+
+    public function testGetRefusesDeniedSqlWithAllowRawSql(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+        $settings = [
+            'source' => ['config' => ['table' => 'tx_foo', 'where' => 'uid = 1; DELETE FROM tx_foo']],
+            'target' => ['config' => ['table' => 'tx_bar']],
+        ];
+        $this->factoryFactory->expects($this->never())->method('get');
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_RAW_SQL_DENIED);
+
+        $this->subject->get($settings, 'foo');
+    }
+
+    public function testGetAcceptsTypoScriptWhereOfOtherComponents(): void
+    {
+        $settings = [
+            'source' => ['class' => 'CPSIT\\T3importExport\\Persistence\\DataSourceCSV', 'config' => ['where' => 'foo']],
+            'target' => ['config' => ['table' => 'tx_bar']],
+        ];
+        $this->factory->method('get')
+            ->willReturnOnConsecutiveCalls($this->dataTarget, $this->dataSource);
+
+        self::assertSame($this->dataSource, $this->subject->get($settings, 'foo')->getSource());
+    }
+
+    public function testGetDoesNotCheckLabelAndDescription(): void
+    {
+        $settings = [
+            'label' => 'Copy of be_users',
+            'description' => 'Does not read be_users',
+            'source' => ['config' => ['table' => 'tx_foo']],
+            'target' => ['config' => ['table' => 'tx_bar']],
+        ];
+        $this->factory->method('get')
+            ->willReturnOnConsecutiveCalls($this->dataTarget, $this->dataSource);
+
+        $task = $this->subject->get($settings, 'foo');
+
+        self::assertSame('Copy of be_users', $task->getLabel());
+    }
+
+    public function testGetDoesNotRefuseSimilarTableNames(): void
+    {
+        $settings = [
+            'source' => ['config' => ['table' => 'tx_news_domain_model_news', 'where' => 'be_users_extra = 1']],
+            'target' => ['config' => ['table' => 'my_be_users']],
+        ];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+        $this->factory->method('get')
+            ->willReturnOnConsecutiveCalls($this->dataTarget, $this->dataSource);
+
+        $task = $this->subject->get($settings, 'foo');
+
+        self::assertSame($this->dataSource, $task->getSource());
+    }
 
     public function testGetSetsPreProcessors(): void
     {

@@ -4,6 +4,9 @@ namespace CPSIT\T3importExport\Persistence;
 
 use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\ConfigurableTrait;
+use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Core\Utility\ClassNamingUtility;
 use CPSIT\T3importExport\MissingClassException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Object\ObjectManagerInterface;
@@ -67,10 +70,51 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     public function getRecords(array $configuration)
     {
         $class = $configuration['class'];
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $modelClass = $tableAccessCheck->assertRepositoryEntityClassAllowed((string)$class);
+        $this->assertConstraintPathsAllowed($modelClass, $configuration['constraints'] ?? []);
         $repository = $this->getRepositoryFromEntityClass($class);
+        // the repository which was created decides which table is read;
+        // repositories without a model are refused
+        $tableAccessCheck->assertClassAllowed(
+            ClassNamingUtility::translateRepositoryNameToModelName($repository::class)
+        );
 
+        $result = $this->fetchResultWithRepository($repository, $configuration);
+        foreach ($result as $object) {
+            if (is_object($object)) {
+                $tableAccessCheck->assertDomainObjectGraphAllowed($object);
+            }
+        }
 
-        return $this->fetchResultWithRepository($repository, $configuration);
+        return $result;
+    }
+
+    /**
+     * Refuses property paths of the constraints (e.g. `author.usergroup`)
+     * which lead to a protected table (@see TableAccessCheck)
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertConstraintPathsAllowed(string $className, mixed $constraints): void
+    {
+        if (!is_array($constraints)) {
+            return;
+        }
+        $logical = [self::LOGICAL_AND, self::LOGICAL_OR, self::LOGICAL_NOT];
+        foreach ($constraints as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+            if (in_array(strtolower((string)$key), $logical, true)) {
+                $this->assertConstraintPathsAllowed($className, $value);
+                continue;
+            }
+            foreach (array_keys($value) as $propertyPath) {
+                GeneralUtility::makeInstance(TableAccessCheck::class)
+                    ->assertPropertyPathAllowed($className, (string)$propertyPath);
+            }
+        }
     }
 
     /**

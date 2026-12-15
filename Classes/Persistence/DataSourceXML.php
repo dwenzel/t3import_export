@@ -19,6 +19,7 @@ use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\ConfigurableTrait;
 use CPSIT\T3importExport\IdentifiableTrait;
 use CPSIT\T3importExport\Resource\ResourceTrait;
+use CPSIT\T3importExport\Resource\XmlSchema;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -80,7 +81,10 @@ class DataSourceXML implements DataSourceInterface, ConfigurableInterface
         $resource = $this->loadResource($configuration);
 
         if (!empty($resource)) {
-            $xml = new \SimpleXMLElement($resource, LIBXML_NOCDATA);
+            // libxml loads no external entities, DTDs or URLs
+            $xml = XmlSchema::isolate(
+                static fn(): \SimpleXMLElement => new \SimpleXMLElement((string)$resource, LIBXML_NOCDATA | LIBXML_NONET)
+            );
 
             if (isset($configuration['expression'])) {
                 $queryResult = $xml->xpath($configuration['expression']);

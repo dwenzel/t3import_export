@@ -12,6 +12,8 @@ use CPSIT\T3importExport\Tests\Unit\Traits\MockBasicFileUtilityTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockXmlWriterTrait;
+use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
@@ -58,6 +60,8 @@ class DataTargetXMLStreamTest extends TestCase
     protected const TARGET_CLASS = 'baz';
 
     protected DataTargetXMLStream $subject;
+
+    protected string $templateDirectory = '';
 
     /**
      * Set up
@@ -227,4 +231,106 @@ class DataTargetXMLStreamTest extends TestCase
         rmdir($absPath);
     }
 
+    /**
+     * Calls the protected `loadTemplate()` with a temporary allowed directory `allowed/`
+     */
+    protected function loadTemplate(string $template)
+    {
+        $method = new \ReflectionMethod($this->subject, 'loadTemplate');
+        $method->setAccessible(true);
+
+        return $method->invoke($this->subject, ['template' => $template]);
+    }
+
+    protected function createTemplateDirectory(): string
+    {
+        $directory = sys_get_temp_dir() . '/' . uniqid('t3import-export-template', true);
+        mkdir($directory . '/allowed', 0777, true);
+        mkdir($directory . '/outside', 0777, true);
+        $this->templateDirectory = $directory;
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories'] = [$directory . '/allowed'];
+
+        return $directory;
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->templateDirectory !== '') {
+            GeneralUtility::rmdir($this->templateDirectory, true);
+        }
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']);
+        parent::tearDown();
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateReadsTemplateOfAllowedDirectory(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        file_put_contents($directory . '/allowed/template.xml', '<export>{{CONTENT}}</export>');
+
+        self::assertSame('<export>{{CONTENT}}</export>', $this->loadTemplate($directory . '/allowed/template.xml'));
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateReturnsEmptyStringForMissingTemplateOfAllowedDirectory(): void
+    {
+        $directory = $this->createTemplateDirectory();
+
+        self::assertSame('', $this->loadTemplate($directory . '/allowed/missing.xml'));
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesTemplateOutsideOfAllowedDirectories(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        file_put_contents($directory . '/outside/.env', 'secret-content');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->loadTemplate($directory . '/outside/.env');
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesRelativePathOutsideOfAllowedDirectories(): void
+    {
+        $this->createTemplateDirectory();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->loadTemplate('typo3conf/LocalConfiguration.php');
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesDotDotSegments(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_PATH_NOT_ALLOWED);
+
+        $this->loadTemplate($directory . '/allowed/../outside/.env');
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesSymbolicLinkToFileOutsideOfAllowedDirectories(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        file_put_contents($directory . '/outside/.env', 'secret-content');
+        symlink($directory . '/outside/.env', $directory . '/allowed/link.xml');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->loadTemplate($directory . '/allowed/link.xml');
+    }
 }

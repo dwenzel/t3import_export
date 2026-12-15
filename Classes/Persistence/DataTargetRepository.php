@@ -3,6 +3,8 @@
 namespace CPSIT\T3importExport\Persistence;
 
 use CPSIT\T3importExport\MissingClassException;
+use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
@@ -82,12 +84,26 @@ class DataTargetRepository implements DataTargetInterface
      */
     public function persist($object, array $configuration = null)
     {
+        if (is_object($object)) {
+            $this->assertTableOfClassAllowed($object::class);
+            GeneralUtility::makeInstance(TableAccessCheck::class)->assertDomainObjectGraphAllowed($object);
+        }
         $repository = $this->getRepository();
         if (!$this->persistenceManager->isNewObject($object)) {
             $repository->update($object);
         } else {
             $repository->add($object);
         }
+    }
+
+    /**
+     * Refuses objects which are stored in a protected table (@see TableAccessCheck)
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertTableOfClassAllowed(string $className): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertClassAllowed($className);
     }
 
     /**

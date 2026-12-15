@@ -142,6 +142,12 @@ class PublicComponentsTest extends FunctionalTestCase
         );
     }
 
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql']);
+        parent::tearDown();
+    }
+
     /**
      * @test
      */
@@ -149,6 +155,8 @@ class PublicComponentsTest extends FunctionalTestCase
     {
         $insertConfiguration = ['table' => 'pages', 'fields' => 'pid, title', 'rows' => ['0, Inserted']];
         $deleteConfiguration = ['table' => 'pages', 'where' => 'title = \'Inserted\''];
+        // the where clause of DeleteFromTable is SQL
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         $task = $this->createTask([
             'initializers' => [
                 10 => ['class' => InsertMultiple::class, 'config' => $insertConfiguration],
