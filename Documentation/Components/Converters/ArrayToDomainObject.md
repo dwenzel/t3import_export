@@ -5,8 +5,9 @@ Transforms a (nested) array to an domain object using the (Extbase) PropertyMapp
 the target object class. Non scalar values are mapped recursively.
 
 **Notes**
-* If a record has a key *__identiy*, the property will try and find an object by this id (usually the field *uid*).
+* If a record has a key *__identity*, the property mapper will try and find an object by this id (usually the field *uid*).
 If found the object is updated. If *__identity* is not set or no object can be found, a new object is created.
+With the option `ignoreIdentity`, the key *__identity* of the record is ignored and a new object is always created.
 * There are some properties which **can not** be set via PropertyMapper e.g. *uid*, *_localized_uid*, *_language_uid*, *_versioned_uid*. They must be handled separatly e.g by a finisher.
 * **Important** Currently it is **not possible** to import an object and correctly localize it via PropertyMapper (due to limitations in TYPO3 core). Namely the correct relation between original an translated object can not be established. If necessary you will have to fix it on your own.
 
@@ -106,9 +107,18 @@ This example shows how a custom property mapping can be achieved.
 | [...].properties.\<name\> | array      | no       | Array containing configuration for a single property. *Important*: Any other option can be applied recursively to properties and sub-properties. |
 | [...].\<name\>.children   | array      | no       | Optional configuration for children in 1:n and n:m relation fields (ObjectStorage)             |
 | [...].children.maxItems   | integer    | yes      | Not more than *maxItems* number of children are mapped.                                      |
+| config.ignoreIdentity     | boolean    | no       | If 1, the key `__identity` of the record is not passed to the property mapper: a new object is created, no existing object is changed. Keys `__identity` of nested properties (relations) are passed on. Default: 0 |
 | config.typeConverter      | array      | no       | optional configuration for a type converter                                                    |
 | [...].class               | string     | no       | fully qualified class name of a custom type converter implementation                           |
 | [...].options             | array      | no       | Array of options for the type converter. Available options depend on implementation.           |
+
+### Recommended options
+
+If the records come from a source which is not under your control, restrict
+the converter:
+
+* `allowProperties` instead of `allowAllProperties`
+* `ignoreIdentity: 1` if the import only creates objects
 
 ### Signal
 The component emits a signal just after building a property mapping configuration and before passing the record to the property mapper.

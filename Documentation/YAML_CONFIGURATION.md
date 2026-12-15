@@ -34,7 +34,15 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDire
 - All `*.yaml` files in each directory are loaded while the extension boots
   (`ext_localconf.php` of t3import_export). Directories added later, e.g. in the
   `ext_localconf.php` of an extension that depends on t3import_export and is
-  therefore loaded after it, are not read.
+  therefore loaded after it, are not loaded at boot. The option `--yaml-config`
+  reads the list when the command runs and accepts files of these directories
+  too.
+- The list must be an array; other values are ignored.
+
+**Important:** Every `*.yaml` file in these directories is loaded as task configuration.
+Backend users must not be able to write to them: do not use `fileadmin/` or
+the folder of another FAL storage. Use a directory in `config/` (e.g.
+`config/import-export`) or in an extension.
 
 ## YAML Structure Reference
 
@@ -618,18 +626,50 @@ import:
 ### Execute with YAML Configuration
 
 ```bash
-# Execute specific task from YAML file
-vendor/bin/typo3 t3import-export:import-task taskName --yaml-config config.yaml
-
 # Execute set from YAML file
-vendor/bin/typo3 t3import-export:import-set setName --yaml-config config.yaml
+vendor/bin/typo3 t3import-export:import-set setName --yaml-config config/import-export/sets/import.yaml
 
 # Use environment-specific configuration
-vendor/bin/typo3 t3import-export:import-set fullImport --yaml-config config/production.yaml
-
-# Dry run mode (validate without executing)
-vendor/bin/typo3 t3import-export:import-task taskName --yaml-config config.yaml --dry-run
+vendor/bin/typo3 t3import-export:export-set fullExport --yaml-config config/import-export/production/export.yaml
 ```
+
+The commands `t3import-export:import-set` and `t3import-export:export-set`
+accept the option `--yaml-config` (`-y`) with these rules:
+
+- The option is only accepted if the command is run directly from the
+  console. If the scheduler (or another command) runs the command with
+  this option, the command stops with exception code 1795400311. Scheduler
+  tasks use the YAML files of the configured directories, which are loaded
+  without the option.
+- The file must be a local file inside one of the directories in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDirectories']`
+  (see [Configuring the directories](#configuring-the-directories)), also in a
+  subdirectory. Relative paths are relative to the current working directory,
+  `EXT:` paths are allowed. Symbolic links are resolved: the real path must be
+  inside a configured directory. Other files stop the command (exception code
+  1795400313).
+- Paths with a scheme or stream wrapper (`ftp://`, `php://`, `phar://` ...),
+  `..` segments or control characters are refused (exception code
+  1795400312).
+
+The directories must not be writable by backend users (no `fileadmin/` or
+other FAL storage): every YAML file there is loaded as task configuration.
+Use a directory in `config/`, as in the example below.
+
+All `*.yaml` files directly in a configured directory are loaded anyway. Put
+files that should only be loaded with `--yaml-config` into a subdirectory.
+Relative directories in `yamlConfigurationDirectories` are relative to the
+public directory; use an absolute path for a directory outside of it:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDirectories'] = [
+    'EXT:my_sitepackage/Configuration/ImportExport',
+    \TYPO3\CMS\Core\Core\Environment::getProjectPath() . '/config/import-export',
+];
+```
+
+With this configuration, `--yaml-config config/import-export/sets/import.yaml`
+works from the project directory.
 
 ### Configuration Validation
 

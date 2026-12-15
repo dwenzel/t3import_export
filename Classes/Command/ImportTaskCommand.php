@@ -119,7 +119,8 @@ class ImportTaskCommand extends Command implements ArgumentAwareInterface
         try {
             $status = $this->process($identifier);
         } catch (InvalidConfigurationException | MissingInterfaceException | MissingClassException $exception) {
-            $errorMessage .= $exception->getMessage() . ' code: ' . $exception->getCode();
+            $errorMessage .= ': ' . $exception->getMessage() . ' code: ' . $exception->getCode();
+            $status = Status::failure();
         }
 
         if ($status === 0) {

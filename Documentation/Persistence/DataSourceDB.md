@@ -19,6 +19,11 @@ Reads records from a database table.
 | **config.limit**    | string | LIMIT clause |
 | **config.join**     | array  | joined table: `table`, `alias`, `condition`; set `type: selectJoin` |
 
+`where` and the join conditions are SQL: they are only accepted with
+`allowRawSql`, see [Raw SQL](../CONFIGURATION.md#raw-sql-allowrawsql).
+Protected tables are refused, see
+[Protected tables](../CONFIGURATION.md#protected-tables).
+
 The database connection is selected with **identifier** next to `class`
 (not in `config`); default is `Default`.
 

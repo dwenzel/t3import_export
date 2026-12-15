@@ -8,6 +8,7 @@ use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\ImportExportCore\Persistence\DataSourceInterface;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ComparisonInterface;
@@ -66,9 +67,22 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     public function getRecords(array $configuration): iterable
     {
         $class = $configuration['class'];
+        $domainObjectTableCheck = GeneralUtility::makeInstance(DomainObjectTableCheck::class);
+        $domainObjectTableCheck->assertDynamicRepositorySourceAllowed((string)$class);
+        foreach ($this->getConstraintPropertyPaths($configuration['constraints'] ?? []) as $propertyPath) {
+            $domainObjectTableCheck->assertPropertyPathAllowed((string)$class, $propertyPath);
+        }
         $repository = $this->getRepositoryFromEntityClass($class);
+        // the model of the repository which was found
+        $domainObjectTableCheck->assertRepositoryAllowed($repository::class);
 
-        return $this->fetchResultWithRepository($repository, $configuration);
+        $result = $this->fetchResultWithRepository($repository, $configuration);
+        // loaded related objects must not be mapped to a protected table
+        foreach ($result as $object) {
+            $domainObjectTableCheck->assertObjectAllowed($object);
+        }
+
+        return $result;
     }
 
     /**
@@ -319,6 +333,37 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
         }
 
         return $constrains;
+    }
+
+    /**
+     * Property paths of the constraints (keys of the criteria)
+     *
+     * @return list<string>
+     */
+    private function getConstraintPropertyPaths(mixed $constraints): array
+    {
+        if (!is_array($constraints)) {
+            return [];
+        }
+        $criteria = [
+            self::EQUALS, self::LIKE, self::CONTAINS, self::IN, self::GREATER_THAN, self::LESS_THAN,
+            self::GREATER_THAN_OR_EQUALS, self::LESS_THAN_OR_EQUALS,
+        ];
+        $paths = [];
+        foreach ($constraints as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+            if (in_array(strtolower((string)$key), $criteria, true)) {
+                foreach (array_keys($value) as $propertyPath) {
+                    $paths[] = (string)$propertyPath;
+                }
+                continue;
+            }
+            $paths = [...$paths, ...$this->getConstraintPropertyPaths($value)];
+        }
+
+        return $paths;
     }
 
     /**

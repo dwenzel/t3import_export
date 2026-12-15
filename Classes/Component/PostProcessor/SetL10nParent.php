@@ -26,10 +26,12 @@ use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use CPSIT\T3importExport\Validation\Configuration\SetL10nParentConfigurationValidator;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Class TranslateObject
@@ -86,6 +88,7 @@ class SetL10nParent extends AbstractPostProcessor implements PostProcessorInterf
         $parentIdentityField = empty($configuration['parent']['identityField']) ? 'uid' : $configuration['parent']['identityField'];
         $parentMatchField = $configuration['parent']['matchField'];
         $parentTable = $configuration['parent']['table'];
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$parentTable);
         $queryBuilder = $this->connectionPool->getConnectionForTable($parentTable)
             ->createQueryBuilder();
 

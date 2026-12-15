@@ -57,6 +57,8 @@ class ImportProcessorTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // the configuration uses raw SQL (where)
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
 
         $this->importProcessor = new DataTransferProcessor();
         $this->transferTaskFactory = GeneralUtility::makeInstance(TransferTaskFactory::class);
@@ -122,6 +124,10 @@ class ImportProcessorTest extends FunctionalTestCase
     public function dataCanBeImportedWithSourceCSVandTargetDB(): void
     {
         $taskIdentifier = 'importCSV';
+        // files of the configuration are read only from allowed directories
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories'] = [
+            GeneralUtility::getFileAbsFileName('EXT:t3import_export/Tests/Functional/Fixtures/'),
+        ];
         $settings = [
             'source' => [
                 'class' => 'CPSIT\T3importExport\Persistence\DataSourceCSV',

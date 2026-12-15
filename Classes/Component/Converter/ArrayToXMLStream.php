@@ -205,6 +205,15 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
         }
     }
 
+    /**
+     * Splits the end marker `]]>` of a CDATA section, so that the value stays
+     * inside the section: `]]>` becomes `]]]]><![CDATA[>`
+     */
+    private function escapeCdata(string $value): string
+    {
+        return str_replace(']]>', ']]]]><![CDATA[>', $value);
+    }
+
     private function xmlRecursive(\XMLWriter $xml, $key, $value, $subFieldConfig = null)
     {
         if (is_array($value) && isset($value[static::XML_CONFIG_FIELD_MAP])) {
@@ -239,7 +248,7 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
 
         if (is_array($value) && isset($value[static::XML_CONFIG_FIELD_VALUE])) {
             if (isset($value[static::XML_CONFIG_FIELD_CDATA])) {
-                $xml->writeCdata($value[static::XML_CONFIG_FIELD_VALUE]);
+                $xml->writeCdata($this->escapeCdata((string)$value[static::XML_CONFIG_FIELD_VALUE]));
             } elseif (!$this->isValueEmpty($value[static::XML_CONFIG_FIELD_VALUE])) {
                 $xml->text($value[static::XML_CONFIG_FIELD_VALUE]);
             }

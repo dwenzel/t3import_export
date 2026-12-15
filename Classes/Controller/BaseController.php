@@ -11,11 +11,14 @@ use CPSIT\ImportExportCore\Exception\MissingInterfaceException;
 use CPSIT\T3importExport\Domain\Factory\TransferSetFactory;
 use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\Dto\TaskDemand;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Service\DataTransferProcessor;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
@@ -221,14 +224,19 @@ abstract class BaseController extends ActionController
         $importDemand = GeneralUtility::makeInstance(
             TaskDemand::class
         );
-        $task = $this->transferTaskFactory->get(
-            $this->settings[$this->getSettingsKey()]['tasks'][$identifier],
-            $identifier
-        );
-        $importDemand->setTasks([$task]);
+        try {
+            $task = $this->transferTaskFactory->get(
+                $this->settings[$this->getSettingsKey()]['tasks'][$identifier],
+                $identifier
+            );
+            $importDemand->setTasks([$task]);
 
-        $this->dataTransferProcessor->buildQueue($importDemand);
-        $result = $this->dataTransferProcessor->process($importDemand);
+            $this->dataTransferProcessor->buildQueue($importDemand);
+            $result = $this->dataTransferProcessor->process($importDemand);
+        } catch (InvalidConfigurationException $exception) {
+            $this->handleRefusedConfiguration($exception);
+            throw new PropagateResponseException($this->redirect('index'), $exception->getCode());
+        }
         $this->moduleTemplate->assignMultiple(
             [
                 'task' => $identifier,
@@ -251,16 +259,21 @@ abstract class BaseController extends ActionController
         $importDemand = GeneralUtility::makeInstance(
             TaskDemand::class
         );
-        if (isset($this->settings[$settingsKey]['sets'][$identifier])) {
-            $set = $this->getTransferSetFactory()->get(
-                $this->settings[$settingsKey]['sets'][$identifier],
-                $identifier
-            );
-            $importDemand->setTasks($set->getTasks());
-        }
+        try {
+            if (isset($this->settings[$settingsKey]['sets'][$identifier])) {
+                $set = $this->getTransferSetFactory()->get(
+                    $this->settings[$settingsKey]['sets'][$identifier],
+                    $identifier
+                );
+                $importDemand->setTasks($set->getTasks());
+            }
 
-        $this->dataTransferProcessor->buildQueue($importDemand);
-        $result = $this->dataTransferProcessor->process($importDemand);
+            $this->dataTransferProcessor->buildQueue($importDemand);
+            $result = $this->dataTransferProcessor->process($importDemand);
+        } catch (InvalidConfigurationException $exception) {
+            $this->handleRefusedConfiguration($exception);
+            throw new PropagateResponseException($this->redirect('index'), $exception->getCode());
+        }
         $this->moduleTemplate->assignMultiple(
             [
                 'set' => $identifier,
@@ -278,10 +291,14 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $taskSettings) {
-                $tasks[$identifier] = $this->transferTaskFactory->get(
-                    $taskSettings,
-                    $identifier
-                );
+                try {
+                    $tasks[$identifier] = $this->transferTaskFactory->get(
+                        $taskSettings,
+                        $identifier
+                    );
+                } catch (InvalidConfigurationException $exception) {
+                    $this->handleRefusedConfiguration($exception);
+                }
             }
         }
 
@@ -297,11 +314,47 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $setSettings) {
-                $sets[$identifier] = $this->getTransferSetFactory()->get($setSettings, $identifier);
+                try {
+                    $sets[$identifier] = $this->getTransferSetFactory()->get($setSettings, $identifier);
+                } catch (InvalidConfigurationException $exception) {
+                    $this->handleRefusedConfiguration($exception);
+                }
             }
         }
 
         return $sets;
+    }
+
+    /**
+     * Tasks and sets which use a protected table or raw SQL (without
+     * allowRawSql) are refused, a message tells why. Other exceptions are
+     * thrown again.
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function handleRefusedConfiguration(InvalidConfigurationException $exception): void
+    {
+        $refusalCodes = [
+            TableAccessCheck::ERROR_TABLE_DENIED,
+            TableAccessCheck::ERROR_TASK_PROTECTED_TABLE,
+            TableAccessCheck::ERROR_TASK_RAW_SQL,
+            TableAccessCheck::ERROR_RAW_SQL_NOT_ALLOWED,
+            TableAccessCheck::ERROR_RAW_SQL_REFUSED,
+            TableAccessCheck::ERROR_GETDATA_DB,
+            DomainObjectTableCheck::ERROR_CLASS_NOT_RESOLVED,
+        ];
+        if (!in_array($exception->getCode(), $refusalCodes, true)) {
+            throw $exception;
+        }
+        $this->getFlashMessageQueue('module.t3import_export')->enqueue(
+            GeneralUtility::makeInstance(
+                FlashMessage::class,
+                $exception->getMessage(),
+                'Task refused',
+                ContextualFeedbackSeverity::ERROR,
+                false
+            )
+        );
     }
 
     /**

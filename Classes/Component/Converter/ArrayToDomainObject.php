@@ -32,6 +32,7 @@ use CPSIT\ImportExportCore\Component\Converter\ConverterInterface;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -44,6 +45,8 @@ use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
  */
 class ArrayToDomainObject extends AbstractConverter implements ConverterInterface
 {
+    public const IDENTITY_FIELD = '__identity';
+
     /**
      * @var PropertyMapper
      */
@@ -82,17 +85,37 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
 
     /**
      * Converts the record
+     *
+     * With the option `ignoreIdentity`, the key `__identity` of the record is
+     * not passed to the property mapper: a new object is created, no existing
+     * object is loaded and changed. Keys `__identity` of nested properties
+     * are passed on.
      */
     public function convert(array &$record, array $configuration): mixed
     {
+        $domainObjectTableCheck = GeneralUtility::makeInstance(DomainObjectTableCheck::class);
+        $domainObjectTableCheck->assertClassAllowed((string)$configuration['targetClass']);
         $mappingConfiguration = $configuration;
-        unset($mappingConfiguration['targetClass']);
+        unset($mappingConfiguration['targetClass'], $mappingConfiguration['ignoreIdentity']);
         $mappingConfiguration = $this->getMappingConfiguration($mappingConfiguration);
-        return $this->propertyMapper->convert(
-            $record,
+        $source = $record;
+        if (!empty($configuration['ignoreIdentity'])) {
+            unset($source[self::IDENTITY_FIELD]);
+        }
+        // child objects are loaded or created by the property mapper: check
+        // the tables of the properties in the record before mapping
+        foreach ($this->getRecordPropertyPaths($source, '') as $propertyPath) {
+            $domainObjectTableCheck->assertPropertyPathAllowed((string)$configuration['targetClass'], $propertyPath);
+        }
+        $object = $this->propertyMapper->convert(
+            $source,
             $configuration['targetClass'],
             $mappingConfiguration
         );
+        // related objects must not be mapped to a protected table either
+        $domainObjectTableCheck->assertObjectAllowed($object);
+
+        return $object;
     }
 
     /**
@@ -152,5 +175,31 @@ class ArrayToDomainObject extends AbstractConverter implements ConverterInterfac
             $this->targetClassConfigurationValidator->isValid($configuration)
             && $this->mappingConfigurationValidator->isValid($configuration)
         ;
+    }
+
+    /**
+     * Property paths of the keys of a record (`author`, `author.groups`);
+     * numeric keys (lists of children) and `__identity` are not part of a path
+     *
+     * @return list<string>
+     */
+    private function getRecordPropertyPaths(array $data, string $prefix): array
+    {
+        $paths = [];
+        foreach ($data as $key => $value) {
+            if ($key === self::IDENTITY_FIELD) {
+                continue;
+            }
+            $path = $prefix;
+            if (!is_int($key)) {
+                $path = $prefix === '' ? $key : $prefix . '.' . $key;
+                $paths[] = $path;
+            }
+            if (is_array($value)) {
+                $paths = [...$paths, ...$this->getRecordPropertyPaths($value, $path)];
+            }
+        }
+
+        return array_values(array_unique($paths));
     }
 }

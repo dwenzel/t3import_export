@@ -22,6 +22,8 @@ class DataSourceDBExpressionTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // the configuration uses raw SQL (where)
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
     }
 

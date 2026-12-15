@@ -65,6 +65,14 @@ class PublicComponentsTest extends FunctionalTestCase
      *
      * @return iterable<string, array{class-string}>
      */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // the configuration uses raw SQL (where)
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;
+    }
+
     public static function componentsOfTheExtensionDataProvider(): iterable
     {
         $directory = realpath(__DIR__ . '/../../../Classes');

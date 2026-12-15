@@ -9,6 +9,7 @@ use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\T3importExport\Domain\Model\DataStreamInterface;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -17,6 +18,10 @@ use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 class DataTargetFileStream extends DataTargetRepository implements ConfigurableInterface
 {
     use ConfigurableTrait;
+    /**
+     * @deprecated not used anymore: the temporary files are written into the
+     * var directory, see TemporaryFileDirectory
+     */
     final public const string TEMP_DIRECTORY = 'typo3temp/tx_importexport_';
 
     /**
@@ -62,7 +67,8 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
             && $result instanceof TaskResult
         ) {
             $result->rewind();
-            if ($result->valid() && !empty($this->tempFile)) {
+            // only a temporary file (not the standard output) is set as info
+            if ($result->valid() && !empty($this->tempFile) && is_file($this->tempFile)) {
                 $fileInfo = GeneralUtility::makeInstance(FileInfo::class, $this->tempFile);
 
                 $result->setInfo($fileInfo);
@@ -93,35 +99,39 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
      */
     protected function createAnonymTempFile()
     {
-        return $this->createTempFile(md5(uniqid((string)time(), true)));
+        return $this->createTempFile(GeneralUtility::makeInstance(TemporaryFileDirectory::class)->createFileName());
     }
 
     /**
-     * return absolute path of the temp file
+     * Creates an empty file in the directory of the temporary files (see
+     * `TemporaryFileDirectory`) and returns its absolute path
      *
      * @return string
      * @throws FileOperationErrorException
      */
     protected function createTempFile($fileName)
     {
-        /** @var BasicFileUtility $basicFileUtility */
-        $basicFileUtility = GeneralUtility::makeInstance(BasicFileUtility::class);
-        $absPath = GeneralUtility::getFileAbsFileName(static::TEMP_DIRECTORY);
-
-        if (!file_exists($absPath)) {
-            if (!GeneralUtility::mkdir($absPath)) {
-                throw new FileOperationErrorException(
-                    'can\'t create temp folder: \'' . static::TEMP_DIRECTORY . '\''
-                );
-            }
+        try {
+            $absPath = GeneralUtility::makeInstance(TemporaryFileDirectory::class)->create();
+        } catch (\RuntimeException) {
+            throw new FileOperationErrorException(
+                'can\'t create temp folder: \'' . TemporaryFileDirectory::RELATIVE_PATH . '\''
+            );
         }
 
-        $absFileName = $basicFileUtility->getUniqueName($fileName, $absPath);
-        if (!touch($absFileName)) {
+        // a unique name if a file with this name exists already (as before)
+        $absFileName = GeneralUtility::makeInstance(BasicFileUtility::class)
+            ->getUniqueName(basename((string)$fileName), rtrim($absPath, '/'));
+        // 'x': the file must not exist yet
+        $handle = @fopen($absFileName, 'x');
+        if ($handle === false) {
             throw new FileOperationErrorException(
                 'can\'t create new temp file: \'' . $absFileName . '\''
             );
         }
+        fclose($handle);
+        GeneralUtility::fixPermissions($absFileName);
+
         return $absFileName;
     }
 

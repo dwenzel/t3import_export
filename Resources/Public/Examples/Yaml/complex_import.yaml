@@ -49,12 +49,16 @@ import:
         40:
           class: "CPSIT\\T3importExport\\Component\\PreProcessor\\LookUpDB"
           config:
-            table: "sys_category"
-            select:
-              fields: "uid"
-              where: "title = ###category###"
-            sourceField: "category"
             targetField: "categories"
+            select:
+              table: "sys_category"
+              fields: "uid"
+              # SQL: needs $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true
+              where:
+                AND:
+                  condition: "title = "
+                  value: "category"
+              singleRow: true
 
       converters:
         10:

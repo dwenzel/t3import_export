@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace CPSIT\T3importExport\Tests\Unit\Command;
 
 use CPSIT\ImportExportCore\Configuration\ConfigurationHandlerInterface;
+use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
 use CPSIT\T3importExport\Command\ExportSetCommand;
 use CPSIT\T3importExport\Command\Option\YamlConfigFileOption;
 use CPSIT\T3importExport\Domain\Factory\TransferSetFactory;
+use CPSIT\T3importExport\Resource\YamlConfigFileGuard;
 use CPSIT\T3importExport\Service\DataTransferProcessor;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /***************************************************************
  *  Copyright notice
@@ -43,5 +46,28 @@ class ExportSetCommandTest extends TestCase
 
         self::assertTrue($definition->hasOption(YamlConfigFileOption::NAME));
         self::assertTrue($definition->hasShortcut(YamlConfigFileOption::SHORTCUT));
+    }
+
+    #[Test]
+    public function executeRefusesYamlConfigurationIfNotRunFromConsole(): void
+    {
+        $configurationHandler = $this->createMock(ConfigurationHandlerInterface::class);
+        $configurationHandler->expects(self::never())->method('addConfiguration');
+        $dataTransferProcessor = $this->createMock(DataTransferProcessor::class);
+        $dataTransferProcessor->expects(self::never())->method('process');
+        $subject = new ExportSetCommand(
+            $this->createMock(TransferSetFactory::class),
+            $dataTransferProcessor,
+            $configurationHandler
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(YamlConfigFileGuard::ERROR_NOT_RUN_FROM_CONSOLE);
+
+        // the scheduler runs commands with an ArrayInput
+        (new CommandTester($subject))->execute([
+            'set' => 'foo',
+            '--' . YamlConfigFileOption::NAME => 'export.yaml',
+        ]);
     }
 }

@@ -16,6 +16,7 @@ use CPSIT\T3importExport\Exception\MissingDatabaseException;
 use CPSIT\T3importExport\Expression\ExpressionEvaluatorTrait;
 use CPSIT\T3importExport\Persistence\Query\SelectQuery;
 use CPSIT\T3importExport\RenderContentTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
 use Doctrine\DBAL\DBALException;
 use Doctrine\DBAL\Driver\Exception;
@@ -89,6 +90,10 @@ class DataSourceDB implements DataSourceInterface, ConfigurableInterface, Identi
         }
 
         $queryConfiguration = $this->renderValues($configuration);
+        // rendered values (expressions, content objects) are not part of the checked task configuration
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tableAccessCheck->assertRawSqlOptionsAllowed(self::class, $queryConfiguration);
+        $tableAccessCheck->assertConfigurationAllowed($queryConfiguration);
 
         try {
             /** @var SelectQuery $query */

@@ -7,14 +7,20 @@ namespace CPSIT\T3importExport\Tests\Unit\Component\Converter;
 
 use CPSIT\T3importExport\Component\Converter\ArrayToDomainObject;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\Domain\Model\Article;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Cache\Frontend\NullFrontend;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
 use TYPO3\CMS\Extbase\Object\ObjectManager;
 use TYPO3\CMS\Extbase\Property\PropertyMapper;
+use TYPO3\CMS\Extbase\Reflection\ReflectionService;
 use TYPO3\CMS\Extbase\Property\PropertyMappingConfiguration;
 use TYPO3\CMS\Extbase\Property\TypeConverter\PersistentObjectConverter;
 
@@ -77,6 +83,12 @@ class ArrayToDomainObjectTest extends TestCase
 
     protected function setUp(): void
     {
+        // classes are checked with the table they are mapped to
+        $dataMapFactory = $this->createStub(DataMapFactory::class);
+        $dataMapFactory->method('buildDataMap')
+            ->willReturnCallback(static fn(string $className): DataMap => new DataMap($className, 'tx_foo_domain_model_bar'));
+        GeneralUtility::setSingletonInstance(DataMapFactory::class, $dataMapFactory);
+        GeneralUtility::setSingletonInstance(ReflectionService::class, new ReflectionService(new NullFrontend('extbase'), 'test'));
         $this->propertyMapper = $this->getMockBuilder(PropertyMapper::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['convert'])
@@ -143,13 +155,19 @@ class ArrayToDomainObjectTest extends TestCase
         );
     }
 
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
+    }
+
     #[Test]
     public function convertReturnsConvertedObject(): void
     {
         $record = [];
         $expectedObject = $this->createMock(DomainObjectInterface::class);
         $configuration = [
-            'targetClass' => 'FooClassName',
+            'targetClass' => Article::class,
         ];
         $mappingConfiguration = $configuration;
         unset($mappingConfiguration['targetClass']);
@@ -170,6 +188,49 @@ class ArrayToDomainObjectTest extends TestCase
             $expectedObject,
             $this->subject->convert($record, $configuration)
         );
+    }
+
+    #[Test]
+    public function convertPassesIdentityByDefault(): void
+    {
+        $record = ['__identity' => 5, 'title' => 'foo'];
+        $this->subject->setPropertyMappingConfiguration($this->createMock(PropertyMappingConfiguration::class));
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with(['__identity' => 5, 'title' => 'foo'], Article::class, self::anything());
+
+        $this->subject->convert($record, ['targetClass' => Article::class]);
+    }
+
+    #[Test]
+    public function convertRemovesIdentityIfIdentityIsIgnored(): void
+    {
+        $record = [
+            '__identity' => 5,
+            'title' => 'foo',
+            'category' => ['__identity' => 3],
+        ];
+        $this->subject->setPropertyMappingConfiguration($this->createMock(PropertyMappingConfiguration::class));
+        $this->propertyMapper->expects($this->once())
+            ->method('convert')
+            ->with(['title' => 'foo', 'category' => ['__identity' => 3]], Article::class, self::anything());
+
+        $this->subject->convert($record, ['targetClass' => Article::class, 'ignoreIdentity' => true]);
+
+        // the record itself is not changed (e.g. for post processors)
+        self::assertSame(5, $record['__identity']);
+    }
+
+    #[Test]
+    public function convertDoesNotPassIgnoreIdentityToMappingConfiguration(): void
+    {
+        $this->propertyMappingConfigurationBuilder->expects($this->once())
+            ->method('build')
+            ->with(['allowProperties' => 'title'])
+            ->willReturn($this->createMock(PropertyMappingConfiguration::class));
+
+        $record = ['title' => 'foo'];
+        $this->subject->convert($record, ['targetClass' => Article::class, 'allowProperties' => 'title', 'ignoreIdentity' => true]);
     }
 
     #[Test]

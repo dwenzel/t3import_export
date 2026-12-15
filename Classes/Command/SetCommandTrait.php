@@ -6,6 +6,7 @@ namespace CPSIT\T3importExport\Command;
 
 use CPSIT\ImportExportCore\Configuration\ConfigurationHandlerInterface;
 use CPSIT\ImportExportCore\Configuration\YamlConfigurationLoader;
+use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\ImportExportCore\Exception\MissingInterfaceException;
@@ -13,6 +14,7 @@ use CPSIT\T3importExport\Command\Argument\SetArgument;
 use CPSIT\T3importExport\Command\Option\YamlConfigFileOption;
 use CPSIT\T3importExport\Domain\Factory\TransferSetFactory;
 use CPSIT\T3importExport\Domain\Model\Dto\TaskDemand;
+use CPSIT\T3importExport\Resource\YamlConfigFileGuard;
 use CPSIT\T3importExport\Service\DataTransferProcessor;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -80,6 +82,9 @@ trait SetCommandTrait
         }
     }
 
+    /**
+     * @throws InvalidArgumentException if the option --yaml-config is not run from the console or the file is not allowed (see YamlConfigFileGuard)
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $identifier = (string)$input->getArgument(SetArgument::NAME);
@@ -96,8 +101,13 @@ trait SetCommandTrait
 
         // Check if YAML configuration file is provided
         $yamlConfigFile = $input->getOption(YamlConfigFileOption::NAME);
-        if (!empty($yamlConfigFile) && !$this->loadYamlConfiguration($yamlConfigFile)) {
-            return Command::FAILURE;
+        if ($yamlConfigFile !== null && $yamlConfigFile !== '') {
+            // only from the console and only from the configured directories
+            $guard = new YamlConfigFileGuard();
+            $guard->assertRunFromConsole($input);
+            if (!$this->loadYamlConfiguration($guard->resolve((string)$yamlConfigFile))) {
+                return Command::FAILURE;
+            }
         }
 
         $this->io->comment(static::MESSAGE_STARTING);

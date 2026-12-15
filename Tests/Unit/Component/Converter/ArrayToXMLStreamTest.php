@@ -10,6 +10,7 @@ use CPSIT\T3importExport\Domain\Model\DataStream;
 use CPSIT\T3importExport\Property\PropertyMappingConfigurationBuilder;
 use CPSIT\T3importExport\Validation\Configuration\MappingConfigurationValidator;
 use CPSIT\T3importExport\Validation\Configuration\TargetClassConfigurationValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -224,6 +225,53 @@ class ArrayToXMLStreamTest extends TestCase
         //phpcs:ignore
         $expected = '<row key="1" otherKey="2"><value>a</value><childNodeArray key="1" otherKey="2"><v>a</v></childNodeArray><childs key="1"><row key="1"><v>a</v></row><row><v>a</v></row></childs></row>';
         $this->assertEquals($expected, $result->getStreamBuffer());
+    }
+
+    #[Test]
+    public function cdataValueIsWrittenAsCdataSection(): void
+    {
+        $testArray = [
+            'text' => [
+                '@value' => '<b>bold</b> & more',
+                '@cdata' => 1,
+            ],
+        ];
+        $result = $this->subject->convert($testArray, ['targetClass' => DataStream::class]);
+
+        self::assertSame('<row><text><![CDATA[<b>bold</b> & more]]></text></row>', $result->getStreamBuffer());
+    }
+
+    public static function cdataEndMarkerDataProvider(): \Generator
+    {
+        yield 'end marker' => [']]>'];
+        yield 'end marker with element' => ['foo]]><b>x</b>'];
+        yield 'two end markers' => [']]>]]>'];
+        yield 'brackets before end marker' => [']]]]>'];
+        yield 'end marker at the end' => ['text]]>'];
+    }
+
+    #[Test]
+    #[DataProvider('cdataEndMarkerDataProvider')]
+    public function cdataValueCannotLeaveTheCdataSection(string $value): void
+    {
+        $testArray = [
+            'text' => [
+                '@value' => $value,
+                '@cdata' => 1,
+            ],
+        ];
+        $result = $this->subject->convert($testArray, ['targetClass' => DataStream::class]);
+
+        $document = new \DOMDocument();
+        self::assertTrue($document->loadXML($result->getStreamBuffer()));
+        $text = $document->documentElement->firstChild;
+        self::assertSame('text', $text->nodeName);
+        // only CDATA sections, no elements
+        foreach ($text->childNodes as $child) {
+            self::assertSame(XML_CDATA_SECTION_NODE, $child->nodeType);
+        }
+        self::assertSame($value, $text->textContent);
+        self::assertSame(1, $document->documentElement->childNodes->length);
     }
 
     protected function injectPropertyMapperObject(): MockObject|PropertyMapper

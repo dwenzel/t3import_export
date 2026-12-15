@@ -8,6 +8,7 @@ use CPSIT\ImportExportCore\ConfigurableInterface;
 use CPSIT\ImportExportCore\ConfigurableTrait;
 use CPSIT\ImportExportCore\Exception\MissingClassException;
 use CPSIT\ImportExportCore\Persistence\DataTargetInterface;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Persistence\Exception\IllegalObjectTypeException;
@@ -68,6 +69,8 @@ class DataTargetRepository implements DataTargetInterface, ConfigurableInterface
      */
     public function persist($object, ?array $configuration = null): mixed
     {
+        // the object and its related objects must not be mapped to a protected table
+        GeneralUtility::makeInstance(DomainObjectTableCheck::class)->assertObjectAllowed($object);
         $repository = $this->getRepository();
         if (!$this->persistenceManager->isNewObject($object)) {
             $repository->update($object);

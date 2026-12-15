@@ -4,10 +4,21 @@ declare(strict_types=1);
 
 namespace CPSIT\T3importExport\Persistence;
 
+use CPSIT\ImportExportCore\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 
+/**
+ * Writes the XML of the records into a temporary file (`output: file`) or, on
+ * the command line, to the standard output.
+ *
+ * Outside of the command line (e.g. in the backend module or in a task
+ * started in the scheduler module), the XML is always written into the
+ * temporary file, as with `output: file`: nothing is written into the
+ * response. Use the finisher `DownloadFileStream` for a download.
+ */
 class DataTargetXMLStream extends DataTargetFileStream
 {
     final public const string DEFAULT_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -75,14 +86,14 @@ class DataTargetXMLStream extends DataTargetFileStream
     protected function initFileIfNotExist($configuration)
     {
         if (!isset($this->writer)) {
-            $this->writer = new \XMLWriter();
-
-            if (isset($configuration['output']) && $configuration['output'] === 'file') {
+            // outside of the command line, the XML is never written into the response
+            if ((isset($configuration['output']) && $configuration['output'] === 'file') || !$this->isCli()) {
                 $this->tempFile = $this->createAnonymTempFile();
             } else {
                 $this->tempFile = 'php://output';
             }
 
+            $this->writer = new \XMLWriter();
             $this->writer->openUri($this->tempFile);
 
             if ($this->existTemplate($configuration)) {
@@ -93,6 +104,14 @@ class DataTargetXMLStream extends DataTargetFileStream
 
             $this->writer->flush();
         }
+    }
+
+    /**
+     * @return bool
+     */
+    protected function isCli()
+    {
+        return Environment::isCli();
     }
 
     /**
@@ -204,14 +223,19 @@ class DataTargetXMLStream extends DataTargetFileStream
     }
 
     /**
+     * Real path of the template. Templates are read only from the directories in
+     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+     * (see `FileSourceGuard`), also for `EXT:` paths.
+     *
      * @param array $configuration
      * @return string
+     * @throws InvalidArgumentException if the template path is not allowed
      */
     protected function getAbsTemplatePath($configuration)
     {
         $path = '';
         if (!empty($configuration['template'])) {
-            $path = GeneralUtility::getFileAbsFileName($configuration['template']);
+            $path = (new FileSourceGuard())->resolveConfiguredFile((string)$configuration['template']);
         }
 
         return $path;
@@ -224,7 +248,7 @@ class DataTargetXMLStream extends DataTargetFileStream
     protected function existTemplate($configuration)
     {
         $path = $this->getAbsTemplatePath($configuration);
-        if (!empty($path) && file_exists($path)) {
+        if (!empty($path) && is_file($path)) {
             return true;
         }
 

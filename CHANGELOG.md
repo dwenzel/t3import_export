@@ -10,6 +10,8 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
 
 ## Unreleased
 
+## 3.3.3 - 2026-12-15
+
 ### Fixed
 
 * All components of the extension are public and not shared services, and
@@ -22,6 +24,163 @@ Changes up to version 3.2.0 are listed in [ChangeLog](ChangeLog).
   `isConfigurationValid()`, and `ClearCache` and `GenerateUploadFile` failed
   when they ran
   ([#254](https://github.com/dwenzel/t3import_export/issues/254))
+* The example `csv2ttContent` (YAML and TypoScript) reads its CSV file from
+  `fileadmin/import/csv2ttContent.csv`, which is allowed by the default
+  `fileSourceDirectories`; copy `Resources/Public/Examples/CSV/csv2ttContent.csv`
+  there. The example uses the options `allowedFields` and `ignoreIdentity` of
+  `DataTargetDB`
+
+### Security
+
+* URLs in the configuration of `DataSourceCSV` and `DataSourceXML` (`url`),
+  of the finisher `ValidateXML` (`url`) and of the PreProcessor `ValidateXML`
+  (`schema.url`) are loaded like the URLs of `GenerateFileResource`: only with
+  http(s), only from hosts listed in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+  (no host by default), with the HTTP settings of TYPO3 and with a check of
+  every redirect. A URL or redirect target which is not allowed stops the
+  task (exception code 1795400203 or 1795400204). Configurations which load data or schemas from a URL need the
+  host (and a port other than the default) in `allowedHosts`, see
+  [URLs](Documentation/Components/PreProcessors/GENERATE_FILE.md#urls). A URL
+  which cannot be loaded (HTTP error, more than 5 redirects, redirect from
+  https to http) gives no data, as before. A value with a scheme
+  (`scheme://...`) in `file` is checked like `url`.
+* Files in the configuration of these components (`file`, `schema.file`) are
+  read only from the directories in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+  (default: `fileadmin/` of the public directory and `import/` of the `var`
+  directory), also for `EXT:` paths; `..` segments and stream wrappers are
+  refused and symbolic links are resolved. A file which is not allowed stops
+  the task (exception code 1795400201 or 1795400202). Configurations which
+  read files from other directories (e.g. from an extension) need these
+  directories in `fileSourceDirectories`; the list replaces the default list.
+* The template of `DataTargetXMLStream` (`template`) is read only from the
+  directories in `fileSourceDirectories` with the same rules (also for `EXT:`
+  paths). A template which is not allowed stops the task (exception code
+  1795400201 or 1795400202); configurations with a template in another
+  directory need this directory in `fileSourceDirectories`, see
+  [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#template)
+* `DataSourceXML` parses its XML without network access and without loading
+  external entities or DTDs, independent of the defaults of libxml
+* Expressions (`disable.expression`) get a read-only view of the task result
+  as `result`: only `result.hasMessageWithId(id)` can be called, other
+  methods of the task result are not available
+* The finisher `DownloadFileStream` sends only files written by
+  `DataTargetFileStream` or `DataTargetXMLStream`: the info of the task result
+  must be the file object of the target and the real path of the file must be
+  a regular file inside the temporary directory of these targets. Other
+  existing files stop the task (exception code 1795400301); without a file,
+  the finisher returns `false`. If headers have already been sent, the task
+  stops (exception code 1795400302). Buffered output is discarded before the
+  download, which has the header `X-Content-Type-Options: nosniff`, see
+  [DownloadFileStream](Documentation/Components/Finishers/DownloadFileStream.md)
+* The option `--yaml-config` of `t3import-export:import-set` and
+  `t3import-export:export-set` is only accepted if the command is run
+  directly from the console, not by the scheduler or another command
+  (exception code 1795400311). The commands stay schedulable without the
+  option. The file must be a local file inside one of the directories in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['yamlConfigurationDirectories']`
+  (default: `EXT:t3import_export/Configuration/ImportExport`), also in a
+  subdirectory; symbolic links are resolved. Paths with a scheme or stream
+  wrapper, `..` segments or control characters are refused (exception code
+  1795400312), files outside of these directories too (exception code
+  1795400313). Add the directory of such files to
+  `yamlConfigurationDirectories`, see
+  [Command Line Usage](Documentation/YAML_CONFIGURATION.md#command-line-usage).
+  Every YAML file in these directories is loaded as task configuration:
+  they must not be writable by backend users (no `fileadmin/` or other FAL
+  storage); use a directory in `config/`, e.g. `config/import-export`
+* `ArrayToXMLStream` splits the end marker `]]>` in values written as CDATA
+  section (`@cdata`) into two sections (`]]]]><![CDATA[>`), so that a value
+  stays inside its CDATA section
+* `DataTargetXMLStream` without `output: file` writes the XML outside of the
+  command line (e.g. in the backend module Export or in a task started in the
+  scheduler module) into its temporary file, as with `output: file`, and sets
+  the file as info of the task result. The XML is no longer written into the
+  response. Add the finisher `DownloadFileStream` for a download. On the
+  command line, the XML is written to the standard output as before, see
+  [DataTargetXMLStream](Documentation/Persistence/DataTargetXMLStream.md#output)
+* `DataTargetFileStream` and `DataTargetXMLStream` (`output: file`) write
+  their temporary files into `transient/t3import_export/` of the `var`
+  directory instead of `typo3temp/tx_importexport_/` of the public directory,
+  with random names (see `Resource\TemporaryFileDirectory`). In installations
+  without Composer, the `var` directory is `typo3temp/var/` of the public
+  directory, protected by the default web server rules of TYPO3.
+  `DownloadFileStream` deletes the file after sending it, also if the client
+  aborts the download. Files of earlier versions in `typo3temp/tx_importexport_/`
+  of the public directory are not used anymore and should be deleted. The
+  constant `DataTargetFileStream::TEMP_DIRECTORY` is deprecated and not used
+  anymore. `DataTargetFileStream` sets the file as info of the task result
+  only if the file exists
+* New options of `DataTargetDB`: `allowedFields` (comma separated list or
+  array of the fields which are written; other fields of a record are not
+  written, a notice at the end of the task names them, 1795400331) and
+  `ignoreIdentity` (records are always inserted, the key `__identity` is
+  ignored; notice 1795400332). Invalid values, also an option without value,
+  make the configuration invalid. Both are off by default; they are recommended
+  for records from sources which are not under your control, see
+  [DataTargetDB](Documentation/Persistence/DataTargetDB.md#recommended-options).
+  Messages of the target are added to the task result
+* New option `ignoreIdentity` of the converter `ArrayToDomainObject`: the key
+  `__identity` of a record is not passed to the property mapper, a new object
+  is always created. Off by default; recommended for imports which only
+  create objects, see
+  [ArrayToDomainObject](Documentation/Components/Converters/ArrayToDomainObject.md#recommended-options)
+* New options of the PostProcessor `GenerateFileReference`: `allowedStorages`
+  (file references are only created for files in the listed storages; other
+  files are skipped with a notice, 1795400341, an existing reference is kept)
+  and `ignoreIdentity` (the uid of the record which gets the reference is not
+  taken from `identityField` of the record; for arrays, no reference record
+  is created then). Invalid values, also an option without value, make the
+  configuration invalid (1795400342, 1795400343). The option `ignoreIdentity` of `DataTargetDB` does
+  not change this component. For array records without identity, the
+  component returns `false` instead of failing with a type error. Off by
+  default; recommended
+  for records from sources which are not under your control, see
+  [GenerateFileReference](Documentation/Components/PostProcessors/GenerateFileReferenc.md#recommended-options)
+* The database components refuse protected tables: `be_users`, `be_groups`,
+  `be_sessions`, `fe_sessions`, `sys_registry`, `sys_file_storage`,
+  `sys_filemounts`, `sys_messenger_messages`, `tx_scheduler_task`,
+  `tx_scheduler_task_group` and the database cache tables of the core
+  (`cache_hash`, `cache_pages`, `cache_pagesection`, `cache_rootline`,
+  `cache_imagesizes`, each with `_tags`, and `cache_treelist`). More tables
+  (an array; an entry ending with `*` is a prefix) can be added in
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['deniedTables']`;
+  the defaults cannot be removed. A task whose configuration names a
+  protected table (also in SQL fragments; except `label` and `description`)
+  is refused as a whole before it runs, in the backend module, in the
+  scheduler and on the command line (exception code 1795400352); a set with
+  such a task is refused too. The backend module does not list these tasks
+  and sets and shows a message. The database components, the Extbase
+  components (`DataSourceDynamicRepository`, `DataTargetRepository`,
+  `ArrayToDomainObject`; with the tables of all relations of the class,
+  loaded or not, the model of the repository, the loaded related objects and the property paths of constraints; classes which do not
+  exist are refused, 1795400356), `SetL10nParent`,
+  `RecreateSlug` and `GenerateFileReference` (`tableName`) also refuse a
+  protected table when they run (exception code 1795400351). The Extbase
+  classes of a task are also checked before it is created. Content objects
+  rendered by the components must not use the getData type `DB:`
+  (exception code 1795400357); other TypoScript is not restricted.
+  **Breaking:** an enabled `insertData` in a task configuration refuses the
+  task (exception code 1795400357), because it can assemble `{DB:...}`
+  while rendering; so do stdWrap properties of `data`, `dataWrap` and
+  `insertData`, also when such a key is a field name or a YAML mapping key
+  (`fields.data.value`): rename the field. `t3import-export:import-task` returns a
+  failure exit code if the task configuration is invalid, see
+  [Protected tables](Documentation/CONFIGURATION.md#protected-tables)
+* **Breaking:** options whose value is SQL text (`where` and the join
+  conditions of `DataSourceDB` and `LookUpDB`, `where` of `DeleteFromTable`
+  and `UpdateTable`) are only accepted with
+  `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowRawSql'] = true;`
+  (add this line to `config/system/additional.php` if your tasks use these
+  options). Without it, such tasks are refused (exception codes 1795400353,
+  1795400354). With it, values with comments, statement separators,
+  backslashes, unbalanced quotes, file or system schema functions or
+  protected tables are refused (exception code
+  1795400355); these checks are a safety net, not a complete protection.
+  Everybody who can write task configuration can then run SQL; restrict the
+  grants of the database user where possible, see
+  [Raw SQL](Documentation/CONFIGURATION.md#raw-sql-allowrawsql)
 
 ## 3.3.2 - 2026-11-30
 

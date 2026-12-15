@@ -22,7 +22,9 @@ namespace CPSIT\T3importExport\Tests\Unit\Persistence;
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
 
+use CPSIT\ImportExportCore\Domain\Model\TaskResult;
 use CPSIT\ImportExportCore\Exception\InvalidConfigurationException;
+use CPSIT\ImportExportCore\Messaging\Message;
 use CPSIT\T3importExport\Persistence\DataTargetDB;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -220,6 +222,24 @@ class DataTargetDBTest extends TestCase
             'skip if field `bar` is empty' => [
                 self::VALID_CONFIG_EMPTY_FIELD,
             ],
+            'allowedFields as list' => [
+                [
+                    DataTargetDB::FIELD_TABLE => 'foo',
+                    DataTargetDB::FIELD_ALLOWED_FIELDS => 'header, bodytext',
+                ],
+            ],
+            'allowedFields as array' => [
+                [
+                    DataTargetDB::FIELD_TABLE => 'foo',
+                    DataTargetDB::FIELD_ALLOWED_FIELDS => ['header', 'bodytext'],
+                ],
+            ],
+            'ignoreIdentity' => [
+                [
+                    DataTargetDB::FIELD_TABLE => 'foo',
+                    DataTargetDB::FIELD_IGNORE_IDENTITY => true,
+                ],
+            ],
             'skip if field `bar` is not empty' => [
                 self::VALID_CONFIG_NOT_EMPTY_FIELD,
             ],
@@ -336,5 +356,205 @@ class DataTargetDBTest extends TestCase
 
         $this->connectionPool->expects(self::never())
             ->method('getConnectionForTable');
+    }
+
+    public static function invalidAllowedFieldsDataProvider(): \Generator
+    {
+        yield 'empty string' => [''];
+        yield 'only commas' => [' , '];
+        yield 'empty array' => [[]];
+        yield 'integer' => [1];
+        yield 'array with integer' => [['header', 1]];
+        yield 'array with empty string' => [['header', '']];
+        yield 'nested array' => [[['header']]];
+    }
+
+    #[Test]
+    #[DataProvider('invalidAllowedFieldsDataProvider')]
+    public function isConfigurationValidReturnsFalseForInvalidAllowedFields(mixed $allowedFields): void
+    {
+        self::assertFalse(
+            $this->subject->isConfigurationValid([
+                DataTargetDB::FIELD_TABLE => 'foo',
+                DataTargetDB::FIELD_ALLOWED_FIELDS => $allowedFields,
+            ])
+        );
+    }
+
+    #[Test]
+    public function isConfigurationValidReturnsFalseForInvalidIgnoreIdentity(): void
+    {
+        self::assertFalse(
+            $this->subject->isConfigurationValid([
+                DataTargetDB::FIELD_TABLE => 'foo',
+                DataTargetDB::FIELD_IGNORE_IDENTITY => ['1'],
+            ])
+        );
+    }
+
+    #[Test]
+    public function isConfigurationValidReturnsFalseForAllowedFieldsNull(): void
+    {
+        // e.g. `allowedFields:` without value in YAML
+        self::assertFalse(
+            $this->subject->isConfigurationValid([
+                DataTargetDB::FIELD_TABLE => 'foo',
+                DataTargetDB::FIELD_ALLOWED_FIELDS => null,
+            ])
+        );
+    }
+
+    #[Test]
+    public function persistWritesNoFieldForAllowedFieldsNull(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'tt_content',
+            DataTargetDB::FIELD_ALLOWED_FIELDS => null,
+        ];
+        $this->connection->expects(self::once())
+            ->method('insert')
+            ->with('tt_content', []);
+
+        $this->subject->persist(['header' => 'Header', 'pid' => 5], $configuration);
+    }
+
+    #[Test]
+    public function persistWritesOnlyAllowedFields(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'tt_content',
+            DataTargetDB::FIELD_ALLOWED_FIELDS => 'header, bodytext',
+        ];
+        $this->connection->expects(self::once())
+            ->method('insert')
+            ->with('tt_content', ['header' => 'Header', 'bodytext' => 'Text']);
+
+        $this->subject->persist(
+            ['header' => 'Header', 'bodytext' => 'Text', 'pid' => 5, 'deleted' => 1],
+            $configuration
+        );
+        $result = new TaskResult();
+        $this->subject->persistAll($result, $configuration);
+
+        $messages = $result->getMessages();
+        self::assertCount(1, $messages);
+        self::assertSame(DataTargetDB::NOTICE_FIELDS_NOT_ALLOWED, $messages[0]->getId());
+        self::assertSame(Message::SEVERITY_NOTICE, $messages[0]->getSeverity());
+        self::assertStringContainsString('The fields pid, deleted of 1 records', $messages[0]->getMessage());
+        self::assertStringContainsString('table tt_content', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function persistAllReportsDroppedFieldsOncePerTable(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'tt_content',
+            DataTargetDB::FIELD_ALLOWED_FIELDS => ['header'],
+        ];
+        $this->connection->expects(self::exactly(4))->method('insert');
+
+        $this->subject->persist(['header' => 'a', 'pid' => 1], $configuration);
+        $this->subject->persist(['header' => 'b', 'pid' => 2], $configuration);
+        $this->subject->persist(['header' => 'c'], $configuration);
+        $this->subject->persist(['header' => 'd', 'pid' => 3, 'hidden' => 1], $configuration);
+        $result = new TaskResult();
+        $this->subject->persistAll($result, $configuration);
+
+        $messages = $result->getAndPurgeMessages();
+        self::assertCount(1, $messages);
+        self::assertStringContainsString('The fields pid, hidden of 3 records', $messages[0]->getMessage());
+
+        // nothing left for the next call
+        $this->subject->persistAll($result, $configuration);
+        self::assertSame([], $result->getMessages());
+    }
+
+    #[Test]
+    public function persistAllWithoutTaskResultDoesNotFail(): void
+    {
+        $configuration = [DataTargetDB::FIELD_TABLE => 'tt_content', DataTargetDB::FIELD_ALLOWED_FIELDS => 'header'];
+        $this->subject->persist(['header' => 'a', 'pid' => 1], $configuration);
+
+        $this->subject->persistAll(null, $configuration);
+
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    public function persistKeepsIdentityWithAllowedFields(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'tt_content',
+            DataTargetDB::FIELD_ALLOWED_FIELDS => 'header',
+        ];
+        $this->connection->expects(self::once())
+            ->method('update')
+            ->with('tt_content', ['header' => 'Header'], ['uid' => 7]);
+
+        $this->subject->persist(
+            [DataTargetDB::DEFAULT_IDENTITY_FIELD => 7, 'header' => 'Header', 'bodytext' => 'Text'],
+            $configuration
+        );
+    }
+
+    #[Test]
+    public function persistInsertsRecordWithIdentityIfIdentityIsIgnored(): void
+    {
+        $configuration = [
+            DataTargetDB::FIELD_TABLE => 'tt_content',
+            DataTargetDB::FIELD_IGNORE_IDENTITY => true,
+        ];
+        $this->connection->expects(self::never())->method('update');
+        $this->connection->expects(self::exactly(2))
+            ->method('insert')
+            ->with('tt_content', ['header' => 'Header']);
+
+        $this->subject->persist([DataTargetDB::DEFAULT_IDENTITY_FIELD => 7, 'header' => 'Header'], $configuration);
+        $this->subject->persist([DataTargetDB::DEFAULT_IDENTITY_FIELD => 8, 'header' => 'Header'], $configuration);
+        $result = new TaskResult();
+        $this->subject->persistAll($result, $configuration);
+
+        $messages = $result->getMessages();
+        self::assertCount(1, $messages);
+        self::assertSame(DataTargetDB::NOTICE_IDENTITY_IGNORED, $messages[0]->getId());
+        self::assertStringContainsString('of 2 records', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function persistUpdatesRecordWithIdentityByDefault(): void
+    {
+        $this->connection->expects(self::once())
+            ->method('update')
+            ->with('tt_content', ['header' => 'Header', 'pid' => 3], ['uid' => 7]);
+
+        $configuration = [DataTargetDB::FIELD_TABLE => 'tt_content', DataTargetDB::FIELD_IGNORE_IDENTITY => false];
+        $this->subject->persist(
+            [DataTargetDB::DEFAULT_IDENTITY_FIELD => 7, 'header' => 'Header', 'pid' => 3],
+            $configuration
+        );
+        $result = new TaskResult();
+        $this->subject->persistAll($result, $configuration);
+
+        self::assertSame([], $result->getMessages());
+    }
+
+    #[Test]
+    public function messagesWorkForSubclassWithOwnConstructor(): void
+    {
+        $subject = new class ($this->connectionPool, $this->connectionService) extends DataTargetDB {
+            public function __construct(ConnectionPool $connectionPool, DatabaseConnectionService $connectionService)
+            {
+                // a subclass which does not call the parent constructor
+                $this->connectionPool = $connectionPool;
+                $this->connectionService = $connectionService;
+            }
+        };
+        $configuration = [DataTargetDB::FIELD_TABLE => 'tt_content', DataTargetDB::FIELD_ALLOWED_FIELDS => 'header'];
+
+        $subject->persist(['header' => 'a', 'pid' => 1], $configuration);
+        $result = new TaskResult();
+        $subject->persistAll($result, $configuration);
+
+        self::assertCount(1, $result->getMessages());
     }
 }

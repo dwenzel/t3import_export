@@ -20,6 +20,8 @@ Use this initializer if you have to update some records with a specific set of *
 * **config.where** *string*
 
   where clause for the *update* query.
+  SQL: only accepted with `allowRawSql`, see
+  [Raw SQL](../../CONFIGURATION.md#raw-sql-allowrawsql).
 
 * **config.setfields** *array*
 

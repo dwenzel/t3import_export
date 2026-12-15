@@ -4,7 +4,10 @@ DataTargetDB
 Persists records in a database.
 
 **Note!**
-If a record has a field with the special key `__identity` its value will be set to the `uid` field of this record when creating or updating.
+If a record has a field with the special key `__identity`, the record with
+this `uid` is updated. Use `ignoreIdentity` to insert all records and
+`allowedFields` to restrict the fields which are written, see
+[Recommended options](#recommended-options).
 
 ## Configuration
 
@@ -24,6 +27,27 @@ CPSIT\T3importExport\Persistence\DataTargetDB* |
 config.identifier**  | string | none    | Identifier of a database connection registered with the [DatabaseConnectionService](../Service/DatabaseConnectionService.md) |
 | **config.unsetKeys**   | string | none    | A comma separated list of field names. If set any of this fields  |
 | **config.skip**        | array  | none    | A condition describing when the record should **not** be persisted  |
+| **config.allowedFields** | string or array | none | Comma separated list or array of field names which are written. Other fields of the records are not written; at the end of the task, a notice (1795400331) names them and the number of records, once for each table. `__identity` is kept, see `ignoreIdentity`. An empty list, a key without value (`null`) or an array with other values than field names makes the configuration invalid |
+| **config.ignoreIdentity** | bool | `false` | Ignore the key `__identity` of the records: all records are inserted, no record is updated by its `uid`. At the end of the task, a notice (1795400332) names the number of records. A value which is not scalar makes the configuration invalid |
+
+### Recommended options
+
+By default, every key of a record is written as a column, and a record with
+the key `__identity` updates the existing record with this `uid`. If the
+records come from a file or another source which is not under your control,
+restrict the target:
+
+* `allowedFields`: list the fields that the import writes
+* `ignoreIdentity: true`: if the import only creates records
+
+```yaml
+target:
+  class: CPSIT\T3importExport\Persistence\DataTargetDB
+  config:
+    table: tt_content
+    allowedFields: pid,CType,header,bodytext
+    ignoreIdentity: true
+```
 
 ## Examples
 

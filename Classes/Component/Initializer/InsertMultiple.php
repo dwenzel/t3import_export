@@ -17,6 +17,7 @@ namespace CPSIT\T3importExport\Component\Initializer;
 use CPSIT\ImportExportCore\Component\Initializer\InitializerInterface;
 use CPSIT\T3importExport\Component\AbstractComponent;
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -48,6 +49,7 @@ class InsertMultiple extends AbstractComponent implements InitializerInterface
     public function process(array $configuration, array &$records): bool
     {
         $table = $configuration['table'];
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed((string)$table);
         $fields = GeneralUtility::trimExplode(',', $configuration['fields'], true);
         $values = [];
         foreach ($configuration['rows'] as $row) {
