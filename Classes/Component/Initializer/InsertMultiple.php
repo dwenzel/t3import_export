@@ -16,6 +16,8 @@ use CPSIT\T3importExport\DatabaseTrait;
 use CPSIT\T3importExport\Service\DatabaseConnectionService;
 use Exception;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use CPSIT\T3importExport\InvalidConfigurationException;
 
 /**
  * Class InsertMultiple
@@ -56,6 +58,7 @@ class InsertMultiple extends AbstractComponent implements InitializerInterface
     public function process(array $configuration, array &$records): bool
     {
         $table = $configuration['table'];
+        $this->assertTableAllowed((string)$table);
         $fields = GeneralUtility::trimExplode(',', $configuration['fields'], true);
         $values = [];
         foreach ($configuration['rows'] as $row) {
@@ -69,5 +72,14 @@ class InsertMultiple extends AbstractComponent implements InitializerInterface
         }
 
         return true;
+    }
+
+    /**
+     * @see TableAccessCheck
+     * @throws InvalidConfigurationException if the table is protected
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
     }
 }

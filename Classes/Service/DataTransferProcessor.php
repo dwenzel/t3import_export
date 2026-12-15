@@ -148,6 +148,7 @@ class DataTransferProcessor
                 }
 
                 $target->persistAll($result, $targetConfig);
+                $this->gatherMessages($target, $result);
             }
 
             $this->processFinishers($recordsArray, $task, $result);

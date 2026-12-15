@@ -16,6 +16,9 @@ namespace CPSIT\T3importExport\Component\Initializer;
  */
 
 use CPSIT\T3importExport\DatabaseTrait;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use CPSIT\T3importExport\InvalidConfigurationException;
 
 /**
  * Class DeleteFromTable
@@ -37,6 +40,9 @@ class DeleteFromTable extends AbstractInitializer implements InitializerInterfac
     {
         $table = $configuration['table'];
         $where = $configuration['where'];
+        $this->assertTableAllowed((string)$table);
+        // `where` is SQL text
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertRawSqlAllowed($where, 'where');
         $this->connectionPool->getConnectionForTable($table)
             ->createQueryBuilder()
             ->delete($table)
@@ -67,5 +73,14 @@ class DeleteFromTable extends AbstractInitializer implements InitializerInterfac
         }
 
         return true;
+    }
+
+    /**
+     * @see TableAccessCheck
+     * @throws InvalidConfigurationException if the table is protected
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
     }
 }

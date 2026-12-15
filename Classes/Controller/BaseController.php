@@ -6,6 +6,8 @@ use CPSIT\T3importExport\Domain\Factory\TransferTaskFactory;
 use CPSIT\T3importExport\Domain\Model\Dto\TaskDemand;
 use CPSIT\T3importExport\Service\DataTransferProcessor;
 use CPSIT\T3importExport\InvalidConfigurationException;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Core\Messaging\AbstractMessage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 
@@ -173,9 +175,14 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $taskSettings) {
-                $tasks[$identifier] = $this->transferTaskFactory->get(
-                    $taskSettings, $identifier
-                );
+                try {
+                    $tasks[$identifier] = $this->transferTaskFactory->get(
+                        $taskSettings, $identifier
+                    );
+                } catch (InvalidConfigurationException $exception) {
+                    // a refused task does not prevent the list of the others
+                    $this->handleRefusedConfiguration($exception, sprintf('Task "%s" refused', $identifier));
+                }
             }
         }
 
@@ -194,10 +201,43 @@ abstract class BaseController extends ActionController
 
         if (is_array($settings)) {
             foreach ($settings as $identifier => $setSettings) {
-                $sets[$identifier] = $this->transferSetFactory->get($setSettings, $identifier);
+                try {
+                    $sets[$identifier] = $this->transferSetFactory->get($setSettings, $identifier);
+                } catch (InvalidConfigurationException $exception) {
+                    // a set with a refused task does not prevent the list of the others
+                    $this->handleRefusedConfiguration($exception, sprintf('Set "%s" refused', $identifier));
+                }
             }
         }
 
         return $sets;
+    }
+
+    /**
+     * Shows an error message for a task which was refused by the checks of
+     * TableAccessCheck (protected table, SQL without allowRawSql, ...);
+     * other exceptions are re-thrown.
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function handleRefusedConfiguration(InvalidConfigurationException $exception, string $title): void
+    {
+        $refusalCodes = [
+            TableAccessCheck::ERROR_TABLE_DENIED,
+            TableAccessCheck::ERROR_CONFIGURATION_DENIED,
+            TableAccessCheck::ERROR_RAW_SQL_NOT_ALLOWED,
+            TableAccessCheck::ERROR_RAW_SQL_DENIED,
+            TableAccessCheck::ERROR_CONFIGURATION_RAW_SQL,
+            TableAccessCheck::ERROR_CLASS_NOT_RESOLVED,
+            TableAccessCheck::ERROR_GETDATA_DB,
+        ];
+        if (!in_array($exception->getCode(), $refusalCodes, true)) {
+            throw $exception;
+        }
+        $this->addFlashMessage(
+            $exception->getMessage() . ' (' . $exception->getCode() . ')',
+            $title,
+            AbstractMessage::ERROR
+        );
     }
 }

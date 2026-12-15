@@ -15,6 +15,8 @@ namespace CPSIT\T3importExport\Resource;
  * The TYPO3 project - inspiring people to share!
  */
 
+use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 trait ResourceTrait
@@ -35,8 +37,16 @@ trait ResourceTrait
     /**
      * Loads a resource from file or URL
      *
+     * URLs (`scheme://...`, also as `file`) are loaded only with http and
+     * https and only from hosts in
+     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['allowedHosts']`
+     * (see `FileSourceGuard`). Redirects are followed by the `UrlSourceLoader`,
+     * which checks every target. Local files are read only from the
+     * directories in `fileSourceDirectories`.
+     *
      * @param array $configuration Must contain a file or url key as resource path
-     * @return mixed|null Loaded resource
+     * @return mixed|null Loaded resource; null if it does not exist or cannot be loaded
+     * @throws InvalidArgumentException if the URL, a redirect or the file is not allowed
      */
     public function loadResource(array $configuration)
     {
@@ -50,13 +60,41 @@ trait ResourceTrait
             $resourcePath = $configuration['url'];
         }
 
-        $absoluteFilePath = $this->getAbsoluteFilePath($resourcePath);
-        if (is_file($absoluteFilePath) === true) {
-            $resource = file_get_contents($absoluteFilePath);
-        } elseif (GeneralUtility::isValidUrl($resourcePath) === true) {
-            $resource = GeneralUtility::getURL($resourcePath, 0, false);
+        $resourcePath = (string)$resourcePath;
+        if (FileSourceGuard::isUrl($resourcePath)) {
+            // only http(s) URLs of allowed hosts; every redirect is checked
+            $stream = (new UrlSourceLoader(
+                GeneralUtility::makeInstance(RequestFactory::class),
+                new FileSourceGuard()
+            ))->open($resourcePath);
+
+            return $stream === null ? null : $stream->getContents();
+        }
+
+        if (trim($resourcePath) === '') {
+            return null;
+        }
+        $file = $this->resolveResourceFile($resourcePath);
+        if ($file !== null) {
+            $resource = file_get_contents($file);
         }
 
         return $resource;
+    }
+
+    /**
+     * Real path of a local file of the configuration. Files are read only
+     * from the directories in
+     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']`
+     * (see `FileSourceGuard`), also for `EXT:` paths.
+     *
+     * @return string|null real path; null if the file does not exist
+     * @throws InvalidArgumentException if the path is not allowed
+     */
+    protected function resolveResourceFile(string $path): ?string
+    {
+        $realPath = (new FileSourceGuard())->resolveConfiguredFile($path);
+
+        return is_file($realPath) ? $realPath : null;
     }
 }

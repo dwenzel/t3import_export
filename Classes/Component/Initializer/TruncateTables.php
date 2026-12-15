@@ -7,6 +7,8 @@ use CPSIT\T3importExport\DatabaseTrait;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\DatabaseConnection;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use CPSIT\T3importExport\InvalidConfigurationException;
 
 /***************************************************************
  *
@@ -62,6 +64,10 @@ class TruncateTables extends AbstractInitializer implements InitializerInterface
                 true
             );
             if ((bool)$tables) {
+                // all tables are checked before the first one is truncated
+                foreach ($tables as $table) {
+                    $this->assertTableAllowed($table);
+                }
                 foreach ($tables as $table) {
                     $this->connectionPool->getConnectionForTable($table)
                         ->truncate($table);
@@ -82,5 +88,14 @@ class TruncateTables extends AbstractInitializer implements InitializerInterface
     {
         return (!empty($configuration[static::KEY_TABLES])
             && is_string($configuration[static::KEY_TABLES]));
+    }
+
+    /**
+     * @see TableAccessCheck
+     * @throws InvalidConfigurationException if the table is protected
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
     }
 }

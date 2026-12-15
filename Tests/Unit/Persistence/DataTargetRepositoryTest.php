@@ -2,14 +2,21 @@
 
 namespace CPSIT\T3importExport\Tests\Unit\Persistence;
 
+use CPSIT\T3importExport\InvalidConfigurationException;
 use CPSIT\T3importExport\MissingClassException;
 use CPSIT\T3importExport\Persistence\DataTargetRepository;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
 use PHPUnit\Framework\MockObject\MockObject;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\RelatedDomainObject;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Domain\Model\BackendUser;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMap;
+use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapper;
 use TYPO3\CMS\Extbase\Persistence\Generic\QuerySettingsInterface;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
@@ -152,6 +159,27 @@ class DataTargetRepositoryTest extends TestCase
         );
     }
 
+    protected function tearDown(): void
+    {
+        GeneralUtility::purgeInstances();
+        parent::tearDown();
+    }
+
+    /**
+     * The table of the class of the object is checked (TableAccessCheck)
+     */
+    private function addDataMapperForTable(string $table): void
+    {
+        $dataMapper = $this->getMockBuilder(DataMapper::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['convertClassNameToTableName', 'getDataMap'])
+            ->getMock();
+        // no relations
+        $dataMapper->method('getDataMap')->willReturn(new DataMap('Foo', 'tx_foo'));
+        $dataMapper->method('convertClassNameToTableName')->willReturn($table);
+        GeneralUtility::addInstance(DataMapper::class, $dataMapper);
+    }
+
     /**
      * @covers ::getRepository
      */
@@ -185,6 +213,43 @@ class DataTargetRepositoryTest extends TestCase
         $this->objectRepository->expects($this->once())
             ->method('add')
             ->with(...[$mockObject]);
+        $this->addDataMapperForTable('tx_foo');
+
+        $this->subject->persist($mockObject, []);
+    }
+
+    public function testPersistThrowsExceptionForRelatedObjectInProtectedTable(): void
+    {
+        $dataMapper = $this->getMockBuilder(DataMapper::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['convertClassNameToTableName', 'getDataMap'])
+            ->getMock();
+        // no relations
+        $dataMapper->method('getDataMap')->willReturn(new DataMap('Foo', 'tx_foo'));
+        $dataMapper->method('convertClassNameToTableName')->willReturnCallback(
+            static fn (string $className): string => $className === BackendUser::class ? 'be_users' : 'tx_foo'
+        );
+        GeneralUtility::addInstance(DataMapper::class, $dataMapper);
+        $object = new RelatedDomainObject();
+        $object->getItems()->attach(new BackendUser());
+        $this->objectRepository->expects($this->never())->method('add');
+        $this->objectRepository->expects($this->never())->method('update');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
+
+        $this->subject->persist($object, []);
+    }
+
+    public function testPersistThrowsExceptionForObjectInProtectedTable(): void
+    {
+        $mockObject = $this->getMockForAbstractClass(AbstractDomainObject::class);
+        $this->addDataMapperForTable('be_users');
+        $this->objectRepository->expects($this->never())->method('add');
+        $this->objectRepository->expects($this->never())->method('update');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionCode(TableAccessCheck::ERROR_TABLE_DENIED);
 
         $this->subject->persist($mockObject, []);
     }
@@ -200,6 +265,7 @@ class DataTargetRepositoryTest extends TestCase
         $this->objectRepository->expects($this->once())
             ->method('update')
             ->with(...[$mockObject]);
+        $this->addDataMapperForTable('tx_foo');
 
         $this->subject->persist($mockObject);
     }

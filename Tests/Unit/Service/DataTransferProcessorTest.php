@@ -14,6 +14,7 @@ use CPSIT\T3importExport\LoggingInterface;
 use CPSIT\T3importExport\Persistence\DataSourceInterface;
 use CPSIT\T3importExport\Persistence\DataTargetInterface;
 use CPSIT\T3importExport\Service\DataTransferProcessor;
+use CPSIT\T3importExport\Tests\Unit\Fixtures\LoggingDataTarget;
 use CPSIT\T3importExport\Tests\Unit\Fixtures\LoggingFinisher;
 use CPSIT\T3importExport\Tests\Unit\Fixtures\LoggingInitializer;
 use CPSIT\T3importExport\Tests\Unit\Fixtures\LoggingPostProcessor;
@@ -432,6 +433,26 @@ class DataTransferProcessorTest extends TestCase
         $this->mockTaskDemand();
 
         $this->finisher->expects($this->once())
+            ->method('getAndPurgeMessages')
+            ->willReturn($messages);
+
+        $this->taskResult->expects($this->once())
+            ->method('addMessages')
+            ->with($messages);
+        $this->subject->process($this->taskDemand);
+    }
+
+    public function testProcessGathersMessagesFromLoggingTargets(): void
+    {
+        $messages = ['foo'];
+        $this->dataTarget = $this->getMockBuilder(LoggingDataTarget::class)
+            ->onlyMethods(['getAndPurgeMessages'])->getMock();
+
+        // we have to re-initialize task and demand since $this->transferTask returns the wrong target
+        $this->mockTransferTask();
+        $this->mockTaskDemand();
+
+        $this->dataTarget->expects($this->once())
             ->method('getAndPurgeMessages')
             ->willReturn($messages);
 

@@ -28,6 +28,7 @@ use CPSIT\T3importExport\InvalidConfigurationException;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use CPSIT\T3importExport\Security\TableAccessCheck;
 
 /**
  * Divides into SELECT and SELECT JOIN database request.
@@ -102,6 +103,7 @@ abstract class AbstractTemplateQuery implements QueryInterface
             false
         );
 
+        $this->assertTablesAllowed();
         $this->setQueryBuilder();
 
         return $this;
@@ -182,6 +184,37 @@ abstract class AbstractTemplateQuery implements QueryInterface
     {
         if (!empty($this->config[QueryInterface::LIMIT])) {
             $this->queryBuilder->setMaxResults((int)$this->config[QueryInterface::LIMIT]);
+        }
+    }
+
+    /**
+     * Refuses protected tables in `table` and `leftJoin.table` and SQL text
+     * if raw SQL is not allowed
+     *
+     * @see TableAccessCheck
+     * @throws InvalidConfigurationException if a table is protected
+     */
+    private function assertTablesAllowed(): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tables = [
+            $this->config[QueryInterface::TABLE],
+            $this->config[QueryInterface::LEFT_JOIN][QueryInterface::TABLE] ?? null,
+        ];
+        foreach ($tables as $table) {
+            if (is_string($table)) {
+                $tableAccessCheck->assertAllowed($table);
+            }
+        }
+        // SQL text: the join condition comes from the configuration only;
+        // `where` can contain quoted values (LookUpDB), so only the use of raw
+        // SQL is checked here, the callers check its parts
+        $tableAccessCheck->assertRawSqlAllowed(
+            $this->config[QueryInterface::LEFT_JOIN][QueryInterface::JOIN_CONDITION] ?? null,
+            QueryInterface::LEFT_JOIN . '.' . QueryInterface::JOIN_CONDITION
+        );
+        if (!$tableAccessCheck->isRawSqlAllowed()) {
+            $tableAccessCheck->assertRawSqlAllowed($this->config[QueryInterface::WHERE] ?? null, QueryInterface::WHERE);
         }
     }
 }

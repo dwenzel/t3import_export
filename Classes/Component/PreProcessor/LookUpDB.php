@@ -8,6 +8,8 @@ use CPSIT\T3importExport\Persistence\Query\QueryFacade;
 use CPSIT\T3importExport\Persistence\Query\SelectJoinQuery;
 use CPSIT\T3importExport\Persistence\Query\SelectQuery;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
+use CPSIT\T3importExport\Security\TableAccessCheck;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
  *  Copyright notice
@@ -114,6 +116,8 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
             return true;
         }
         $queryConfiguration = $this->getQueryConfiguration($configuration);
+        $this->assertTableAllowed((string)$queryConfiguration['table']);
+        $this->assertRawSqlAllowed($queryConfiguration);
         try {
             $queryConfiguration = $this->parseQueryConstraints($record, $queryConfiguration);
         } catch (InvalidConfigurationException $e) {
@@ -265,4 +269,46 @@ class LookUpDB extends AbstractPreProcessor implements PreProcessorInterface
         }
     }
 
+    /**
+     * @see TableAccessCheck
+     * @throws InvalidConfigurationException if the table is protected
+     */
+    private function assertTableAllowed(string $table): void
+    {
+        GeneralUtility::makeInstance(TableAccessCheck::class)->assertAllowed($table);
+    }
+
+    /**
+     * The parts of the query configuration which are SQL text: `where` (a
+     * string, or `condition` and `prefix` of AND/OR and `field` of IN) and
+     * `leftJoin.condition`. The values of the record are quoted.
+     *
+     * @see TableAccessCheck::assertRawSqlAllowed()
+     * @throws InvalidConfigurationException
+     */
+    private function assertRawSqlAllowed(array $queryConfiguration): void
+    {
+        $tableAccessCheck = GeneralUtility::makeInstance(TableAccessCheck::class);
+        $tableAccessCheck->assertRawSqlAllowed(
+            $queryConfiguration['leftJoin']['condition'] ?? null,
+            'select.leftJoin.condition'
+        );
+        $where = $queryConfiguration['where'] ?? null;
+        if (!is_array($where)) {
+            $tableAccessCheck->assertRawSqlAllowed($where, 'select.where');
+            return;
+        }
+        foreach ($where as $operator => $operatorConfig) {
+            if (!is_array($operatorConfig)) {
+                $tableAccessCheck->assertRawSqlAllowed($operatorConfig, 'select.where.' . $operator);
+                continue;
+            }
+            foreach (['condition', 'prefix', 'field'] as $key) {
+                $tableAccessCheck->assertRawSqlAllowed(
+                    $operatorConfig[$key] ?? null,
+                    'select.where.' . $operator . '.' . $key
+                );
+            }
+        }
+    }
 }

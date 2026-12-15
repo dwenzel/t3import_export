@@ -9,7 +9,7 @@ Finishers are optional. You may configure as many as you need.
 Available Finishers:
 
 * [ClearCache](./Finishers/ClearCache.md)
-* DownloadFileStream
+* [DownloadFileStream](./Finishers/DownloadFileStream.md)
 * [MoveFile](./Finishers/MoveFile.md)
 * [WriteFile](./Finishers/WriteFile.md)
 * [ValidateXML](./Finishers/ValidateXML.md)

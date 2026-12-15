@@ -4,6 +4,9 @@ DeleteFromTable
 Deletes record from a database table. 
 Use this initializer if you have to delete records determined by *where* clause from table.
 
+**Note:** `where` is SQL text. It is only used if `allowRawSql` is set, see
+[SQL in the configuration](../../Persistence.md#sql-in-the-configuration-allowrawsql).
+
 
 ## Configuration
 

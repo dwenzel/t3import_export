@@ -7,9 +7,12 @@ use CPSIT\T3importExport\Domain\Model\DataStreamInterface;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
 use CPSIT\T3importExport\Domain\Model\TaskResult;
 use CPSIT\T3importExport\Persistence\DataTargetFileStream;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockBasicFileUtilityTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***************************************************************
@@ -109,6 +112,106 @@ class DataTargetFileStreamTest extends TestCase
 
         unlink($tmpPath);
         rmdir($absPath);
+    }
+
+    /**
+     * @test
+     */
+    public function persistWritesTemporaryFileWithRandomNameBelowVarDirectory(): void
+    {
+        $taskResult = new TaskResult();
+        $taskResult->setElements([
+            $this->createDataStreamWithSampleBuffer('aaa'),
+            $this->createDataStreamWithSampleBuffer('bbb'),
+        ]);
+
+        foreach ($taskResult as $streamObject) {
+            $this->subject->persist($streamObject, ['flush' => true]);
+        }
+        $this->subject->persistAll($taskResult);
+
+        $fileInfo = $taskResult->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        $path = $fileInfo->getPathname();
+        try {
+            self::assertSame(
+                realpath(Environment::getVarPath() . '/' . TemporaryFileDirectory::RELATIVE_PATH),
+                realpath(dirname($path))
+            );
+            self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', basename($path));
+            self::assertStringNotContainsString(DataTargetFileStream::TEMP_DIRECTORY, $path);
+            self::assertSame('aaabbb', file_get_contents($path));
+            self::assertNotNull((new TemporaryFileDirectory())->resolveFile($fileInfo));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    /**
+     * @test
+     */
+    public function persistWritesEachTargetIntoOwnTemporaryFile(): void
+    {
+        $other = new DataTargetFileStream(self::TARGET_CLASS, null, $this->persistenceManager);
+        $first = new TaskResult();
+        $first->setElements([$this->createDataStreamWithSampleBuffer('first')]);
+        $second = new TaskResult();
+        $second->setElements([$this->createDataStreamWithSampleBuffer('second')]);
+
+        $this->subject->persist($first->current());
+        $this->subject->persistAll($first);
+        $other->persist($second->current());
+        $other->persistAll($second);
+
+        $firstPath = $first->getInfo()->getPathname();
+        $secondPath = $second->getInfo()->getPathname();
+        try {
+            self::assertNotSame($firstPath, $secondPath);
+            self::assertSame('first', file_get_contents($firstPath));
+            self::assertSame('second', file_get_contents($secondPath));
+        } finally {
+            unlink($firstPath);
+            unlink($secondPath);
+        }
+    }
+
+    /**
+     * @test
+     */
+    public function persistAllDoesNotSetInfoWithoutTemporaryFile(): void
+    {
+        $taskResult = new TaskResult();
+        $taskResult->setElements([$this->createDataStreamWithSampleBuffer('aaa')]);
+
+        $this->subject->persistAll($taskResult);
+
+        self::assertNull($taskResult->getInfo());
+    }
+
+    /**
+     * @test
+     */
+    public function exceptionForMissingTemporaryDirectoryDoesNotContainPath(): void
+    {
+        $path = Environment::getVarPath() . '/transient/t3import_export/';
+        $temporaryFileDirectory = $this->getMockBuilder(TemporaryFileDirectory::class)
+            ->onlyMethods(['create'])
+            ->getMock();
+        $temporaryFileDirectory->method('create')
+            ->willThrowException(new \RuntimeException('Could not create directory "' . $path . '"!', 1170251401));
+        GeneralUtility::addInstance(TemporaryFileDirectory::class, $temporaryFileDirectory);
+        GeneralUtility::addInstance(TemporaryFileDirectory::class, $temporaryFileDirectory);
+
+        try {
+            $this->subject->persist($this->createDataStreamWithSampleBuffer('aaa'));
+            self::fail('Exception expected');
+        } catch (FileOperationErrorException $exception) {
+            self::assertSame(1795600101, $exception->getCode());
+            self::assertStringNotContainsString($path, $exception->getMessage());
+            self::assertStringNotContainsString('transient', $exception->getMessage());
+        } finally {
+            GeneralUtility::purgeInstances();
+        }
     }
 
     public function createDataStreamWithSampleBuffer($buffer): DataStream

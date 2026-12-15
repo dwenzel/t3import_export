@@ -238,7 +238,7 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
 
         if (is_array($value) && isset($value[static::XML_CONFIG_FIELD_VALUE])) {
             if (isset($value[static::XML_CONFIG_FIELD_CDATA])) {
-                $xml->writeCdata($value[static::XML_CONFIG_FIELD_VALUE]);
+                $xml->writeCdata($this->escapeCdata((string)$value[static::XML_CONFIG_FIELD_VALUE]));
             } elseif (!$this->isValueEmpty($value[static::XML_CONFIG_FIELD_VALUE])) {
                 $xml->text($value[static::XML_CONFIG_FIELD_VALUE]);
             }
@@ -259,6 +259,19 @@ class ArrayToXMLStream extends AbstractConverter implements ConverterInterface
         if (!$asSeparateRowKey) {
             $xml->endElement();
         }
+    }
+
+    /**
+     * Splits the end marker `]]>` of a CDATA section, so that the value cannot
+     * end the section: `]]>` is written as `]]]]><![CDATA[>`.
+     * The value which is read from the XML stays the same.
+     *
+     * @param string $value
+     * @return string
+     */
+    private function escapeCdata(string $value): string
+    {
+        return str_replace(']]>', ']]]]><![CDATA[>', $value);
     }
 
     /**

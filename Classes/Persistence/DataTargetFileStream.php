@@ -6,6 +6,7 @@ use CPSIT\T3importExport\ConfigurableInterface;
 use CPSIT\T3importExport\ConfigurableTrait;
 use CPSIT\T3importExport\Domain\Model\DataStreamInterface;
 use CPSIT\T3importExport\Domain\Model\Dto\FileInfo;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -14,6 +15,11 @@ use CPSIT\T3importExport\Domain\Model\TaskResult;
 class DataTargetFileStream extends DataTargetRepository implements ConfigurableInterface
 {
     use ConfigurableTrait;
+
+    /**
+     * @deprecated Not used anymore. Temporary files are written into
+     * `transient/t3import_export/` of the var directory, see `TemporaryFileDirectory`.
+     */
     const TEMP_DIRECTORY = 'typo3temp/tx_importexport_';
 
     /**
@@ -58,7 +64,8 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
             && $result instanceof TaskResult
         ) {
             $result->rewind();
-            if ($result->valid()) {
+            // only a temporary file is set as info, not e.g. php://output
+            if ($result->valid() && !empty($this->tempFile) && is_file($this->tempFile)) {
                 $fileInfo = GeneralUtility::makeInstance(FileInfo::class, $this->tempFile);
 
                 $result->setInfo($fileInfo);
@@ -91,11 +98,12 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
      */
     protected function createAnonymTempFile()
     {
-        return $this->createTempFile(md5(uniqid(time(), true)));
+        return $this->createTempFile($this->getTemporaryFileDirectory()->createFileName());
     }
 
     /**
-     * return absolute path of the temp file
+     * return absolute path of the temp file in the directory of the temporary
+     * files (`transient/t3import_export/` of the var directory)
      *
      * @param $fileName
      * @return string
@@ -105,14 +113,15 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
     {
         /** @var BasicFileUtility $basicFileUtility */
         $basicFileUtility = GeneralUtility::makeInstance(BasicFileUtility::class);
-        $absPath = GeneralUtility::getFileAbsFileName(static::TEMP_DIRECTORY);
-
-        if (!file_exists($absPath)) {
-            if (!GeneralUtility::mkdir($absPath)) {
-                throw new FileOperationErrorException(
-                    'can\'t create temp folder: \''. static::TEMP_DIRECTORY.'\''
-                );
-            }
+        $temporaryFileDirectory = $this->getTemporaryFileDirectory();
+        try {
+            $absPath = $temporaryFileDirectory->create();
+        } catch (\RuntimeException $exception) {
+            throw new FileOperationErrorException(
+                'can\'t create the directory of the temporary files',
+                1795600101,
+                $exception
+            );
         }
 
         $absFileName = $basicFileUtility->getUniqueName($fileName, $absPath);
@@ -122,6 +131,11 @@ class DataTargetFileStream extends DataTargetRepository implements ConfigurableI
             );
         }
         return $absFileName;
+    }
+
+    private function getTemporaryFileDirectory(): TemporaryFileDirectory
+    {
+        return GeneralUtility::makeInstance(TemporaryFileDirectory::class);
     }
 
     public function isConfigurationValid(array $configuration): bool

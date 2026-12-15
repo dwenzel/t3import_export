@@ -12,6 +12,7 @@ use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ComparisonInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryResultInterface;
 use TYPO3\CMS\Extbase\Persistence\Repository;
+use CPSIT\T3importExport\Security\DomainObjectTableCheck;
 
 class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableInterface
 {
@@ -45,6 +46,13 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     ];
 
     /**
+     * Private: subclasses may declare properties of the same name.
+     *
+     * @var DomainObjectTableCheck|null
+     */
+    private $domainObjectTableCheck;
+
+    /**
      * Tells if a given configuration is valid
      *
      * @param array $configuration
@@ -68,10 +76,23 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
     public function getRecords(array $configuration)
     {
         $class = $configuration['class'];
+        $tableCheck = $this->getDomainObjectTableCheck();
+        // Extbase maps the class (and the model of the repository) to a table
+        $tableCheck->assertEntityRepositoryAllowed(is_string($class) ? $class : '');
+        if (!empty($configuration['constraints']) && is_array($configuration['constraints'])) {
+            // property paths (`a.b.c`) join the tables of related objects
+            foreach ($this->getPropertyPathsOfConstraints($configuration['constraints']) as $propertyPath) {
+                $tableCheck->assertPropertyPathAllowed($class, $propertyPath);
+            }
+        }
         $repository = $this->getRepositoryFromEntityClass($class);
+        $tableCheck->assertRepositoryAllowed(get_class($repository));
 
+        $result = $this->fetchResultWithRepository($repository, $configuration);
+        // related objects of the records which are loaded
+        $tableCheck->assertObjectGraphAllowed($result->toArray());
 
-        return $this->fetchResultWithRepository($repository, $configuration);
+        return $result;
     }
 
     /**
@@ -338,5 +359,43 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
         }
 
         return $operand;
+    }
+
+    /**
+     * The property names (paths) of the constraints configuration
+     *
+     * @return list<string>
+     */
+    private function getPropertyPathsOfConstraints(array $constraints): array
+    {
+        $propertyPaths = [];
+        $criteria = [
+            self::EQUALS, self::LIKE, self::CONTAINS, self::IN, self::GREATER_THAN, self::LESS_THAN,
+            self::GREATER_THAN_OR_EQUALS, self::LESS_THAN_OR_EQUALS,
+        ];
+        foreach ($constraints as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+            $lowerKey = strtolower((string)$key);
+            if (in_array($lowerKey, [self::LOGICAL_AND, self::LOGICAL_OR, self::LOGICAL_NOT], true)) {
+                array_push($propertyPaths, ...$this->getPropertyPathsOfConstraints($value));
+            } elseif (in_array($lowerKey, $criteria, true)) {
+                foreach (array_keys($value) as $propertyPath) {
+                    $propertyPaths[] = (string)$propertyPath;
+                }
+            }
+        }
+
+        return $propertyPaths;
+    }
+
+    private function getDomainObjectTableCheck(): DomainObjectTableCheck
+    {
+        if (!$this->domainObjectTableCheck instanceof DomainObjectTableCheck) {
+            $this->domainObjectTableCheck = GeneralUtility::makeInstance(DomainObjectTableCheck::class);
+        }
+
+        return $this->domainObjectTableCheck;
     }
 }

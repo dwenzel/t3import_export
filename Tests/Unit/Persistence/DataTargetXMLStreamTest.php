@@ -12,6 +12,9 @@ use CPSIT\T3importExport\Tests\Unit\Traits\MockBasicFileUtilityTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockObjectManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockPersistenceManagerTrait;
 use CPSIT\T3importExport\Tests\Unit\Traits\MockXmlWriterTrait;
+use CPSIT\T3importExport\Exception\InvalidArgumentException;
+use CPSIT\T3importExport\Resource\TemporaryFileDirectory;
+use CPSIT\T3importExport\Resource\FileSourceGuard;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Resource\Exception\FileOperationErrorException;
 use TYPO3\CMS\Core\Utility\File\BasicFileUtility;
@@ -58,6 +61,8 @@ class DataTargetXMLStreamTest extends TestCase
     protected const TARGET_CLASS = 'baz';
 
     protected DataTargetXMLStream $subject;
+
+    protected string $templateDirectory = '';
 
     /**
      * Set up
@@ -227,4 +232,217 @@ class DataTargetXMLStreamTest extends TestCase
         rmdir($absPath);
     }
 
+    /**
+     * Calls the protected `loadTemplate()` with a temporary allowed directory `allowed/`
+     */
+    protected function loadTemplate(string $template)
+    {
+        $method = new \ReflectionMethod($this->subject, 'loadTemplate');
+        $method->setAccessible(true);
+
+        return $method->invoke($this->subject, ['template' => $template]);
+    }
+
+    protected function createTemplateDirectory(): string
+    {
+        $directory = sys_get_temp_dir() . '/' . uniqid('t3import-export-template', true);
+        mkdir($directory . '/allowed', 0777, true);
+        mkdir($directory . '/outside', 0777, true);
+        $this->templateDirectory = $directory;
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories'] = [$directory . '/allowed'];
+
+        return $directory;
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->templateDirectory !== '') {
+            GeneralUtility::rmdir($this->templateDirectory, true);
+        }
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3import_export']['fileSourceDirectories']);
+        parent::tearDown();
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateReadsTemplateOfAllowedDirectory(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        file_put_contents($directory . '/allowed/template.xml', '<export>{{CONTENT}}</export>');
+
+        self::assertSame('<export>{{CONTENT}}</export>', $this->loadTemplate($directory . '/allowed/template.xml'));
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateReturnsEmptyStringForMissingTemplateOfAllowedDirectory(): void
+    {
+        $directory = $this->createTemplateDirectory();
+
+        self::assertSame('', $this->loadTemplate($directory . '/allowed/missing.xml'));
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesTemplateOutsideOfAllowedDirectories(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        file_put_contents($directory . '/outside/.env', 'secret-content');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->loadTemplate($directory . '/outside/.env');
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesRelativePathOutsideOfAllowedDirectories(): void
+    {
+        $this->createTemplateDirectory();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->loadTemplate('typo3conf/LocalConfiguration.php');
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesDotDotSegments(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_PATH_NOT_ALLOWED);
+
+        $this->loadTemplate($directory . '/allowed/../outside/.env');
+    }
+
+    /**
+     * @test
+     */
+    public function loadTemplateRefusesSymbolicLinkToFileOutsideOfAllowedDirectories(): void
+    {
+        $directory = $this->createTemplateDirectory();
+        file_put_contents($directory . '/outside/.env', 'secret-content');
+        symlink($directory . '/outside/.env', $directory . '/allowed/link.xml');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(FileSourceGuard::ERROR_DIRECTORY_NOT_ALLOWED);
+
+        $this->loadTemplate($directory . '/allowed/link.xml');
+    }
+
+    /**
+     * @return DataTargetXMLStream|\PHPUnit\Framework\MockObject\MockObject
+     */
+    protected function createSubjectForRequest(bool $isCli)
+    {
+        $subject = $this->getMockBuilder(DataTargetXMLStream::class)
+            ->setConstructorArgs([self::TARGET_CLASS, null, $this->persistenceManager])
+            ->onlyMethods(['isCli'])
+            ->getMock();
+        $subject->method('isCli')->willReturn($isCli);
+
+        return $subject;
+    }
+
+    protected function createTaskResult(string ...$buffers): TaskResult
+    {
+        $elements = [];
+        foreach ($buffers as $buffer) {
+            $elements[] = $this->createDataStreamWithSampleBuffer($buffer);
+        }
+        $taskResult = new TaskResult();
+        $taskResult->setElements($elements);
+
+        return $taskResult;
+    }
+
+    /**
+     * @param DataTargetXMLStream $subject
+     */
+    protected function persistTaskResult($subject, TaskResult $taskResult, array $configuration): void
+    {
+        foreach ($taskResult as $streamObject) {
+            $subject->persist($streamObject, $configuration);
+        }
+        $subject->persistAll($taskResult, $configuration);
+    }
+
+    /**
+     * Returns the content of the temporary file of the result and deletes the file
+     */
+    protected function readTemporaryFileOfResult(TaskResult $taskResult): string
+    {
+        $fileInfo = $taskResult->getInfo();
+        self::assertInstanceOf(FileInfo::class, $fileInfo);
+        $path = $fileInfo->getPathname();
+        try {
+            self::assertNotNull((new TemporaryFileDirectory())->resolveFile($path));
+            return (string)file_get_contents($path);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function webRequestConfigurationDataProvider(): array
+    {
+        return [
+            'no output option' => [[]],
+            'output direct' => [['output' => 'direct']],
+            'output file' => [['output' => 'file']],
+        ];
+    }
+
+    /**
+     * @test
+     * @dataProvider webRequestConfigurationDataProvider
+     */
+    public function persistAllWritesTemporaryFileInWebRequest(array $configuration): void
+    {
+        $subject = $this->createSubjectForRequest(false);
+        $taskResult = $this->createTaskResult('<a>b</a>', '<a><![CDATA[foo]]]]><![CDATA[><b>x</b>]]></a>');
+        $this->expectOutputString('');
+
+        $this->persistTaskResult($subject, $taskResult, $configuration);
+
+        self::assertSame(
+            '<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a><a><![CDATA[foo]]]]><![CDATA[><b>x</b>]]></a></rows>',
+            $this->readTemporaryFileOfResult($taskResult)
+        );
+    }
+
+    /**
+     * @test
+     */
+    public function persistAllWritesDocumentToOutputOnCommandLine(): void
+    {
+        $subject = $this->createSubjectForRequest(true);
+        $taskResult = $this->createTaskResult('<a>b</a>', '<a>c</a>');
+        $this->expectOutputString('<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a><a>c</a></rows>');
+
+        $this->persistTaskResult($subject, $taskResult, []);
+
+        self::assertNull($taskResult->getInfo());
+    }
+
+    /**
+     * @test
+     */
+    public function persistAllWritesFileWithOutputFileOnCommandLine(): void
+    {
+        $subject = $this->createSubjectForRequest(true);
+        $taskResult = $this->createTaskResult('<a>b</a>');
+        $this->expectOutputString('');
+
+        $this->persistTaskResult($subject, $taskResult, ['output' => 'file']);
+
+        self::assertSame(
+            '<?xml version="1.0" encoding="UTF-8"?><rows><a>b</a></rows>',
+            $this->readTemporaryFileOfResult($taskResult)
+        );
+    }
 }
