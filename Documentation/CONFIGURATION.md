@@ -181,6 +181,11 @@ Methods of Extbase or FAL objects in records which are called through
 expressions or TypoScript use the core APIs without these checks (e.g. the
 storage record of a file reference).
 
+Like frontend TypoScript, the TypoScript of a task can read the system
+configuration (e.g. `global:TYPO3_CONF_VARS`, including the database
+credentials) and call public PHP methods with `userFunc` or `postUserFunc`.
+Only give trusted administrators access to the task configuration.
+
 ### More protected tables
 More tables can be protected in `config/system/additional.php` (or
 `typo3conf/AdditionalConfiguration.php`):
