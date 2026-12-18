@@ -489,6 +489,11 @@ protected table also refuses the task, for example a file path
   example the storage record of a file reference.
   Extensions which are called by a component (for example the repository of
   a domain model) are not restricted either.
+  Like frontend TypoScript, the TypoScript of a task can read the system
+  configuration (e.g. `global:TYPO3_CONF_VARS`, including the database
+  credentials) and call public PHP methods with `userFunc` or `postUserFunc`.
+  Only give trusted administrators access to the task configuration and the
+  YAML configuration directories.
 
 ### Raw SQL (allowRawSql)
 
