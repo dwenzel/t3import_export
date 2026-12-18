@@ -35,6 +35,9 @@ return RectorConfig::configure()
         AddParamTypeDeclarationRector::class,
     ])
     ->withSkip([
+        // Seasonal message of TYPO3 Rector, which ends the run with an error
+        \Ssch\TYPO3Rector\Notifications\Christmas2026::class,
+
         // @see https://github.com/sabbelasichon/typo3-rector/issues/2536
         __DIR__ . '/**/Configuration/ExtensionBuilder/*',
 
