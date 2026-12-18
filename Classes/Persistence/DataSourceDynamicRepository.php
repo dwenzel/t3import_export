@@ -9,11 +9,11 @@ use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Utility\ClassNamingUtility;
 use CPSIT\T3importExport\MissingClassException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Object\ObjectManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ComparisonInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryResultInterface;
 use TYPO3\CMS\Extbase\Persistence\Repository;
+use TYPO3\CMS\Extbase\Persistence\RepositoryInterface;
 
 class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableInterface
 {
@@ -143,20 +143,15 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
         $entityClassName .= 'Repository';
         $entityRepositoryName = str_replace('\\Model\\', '\\Repository\\', $entityClassName);
 
-
-        /**
-         * Note: We use ObjectManager here in order to simplify DI for Repositories
-         * fixme: find a solution with
-         */
-        $objectManager = GeneralUtility::makeInstance(ObjectManagerInterface::class);
-
-        $result = GeneralUtility::makeInstance($entityRepositoryName, $objectManager);
-
-        if (!$result) {
-            throw new MissingClassException('Repository: ' . $entityClassName . 'could not be resolved');
+        if (!class_exists($entityRepositoryName)
+            || !is_a($entityRepositoryName, RepositoryInterface::class, true)
+        ) {
+            throw new MissingClassException('Repository: ' . $entityRepositoryName . ' could not be resolved');
         }
 
-        return $result;
+        // Repositories are singletons, which TYPO3 makes public services:
+        // makeInstance() takes them from the container with their dependencies
+        return GeneralUtility::makeInstance($entityRepositoryName);
     }
 
     /**
@@ -266,12 +261,12 @@ class DataSourceDynamicRepository implements DataSourceInterface, ConfigurableIn
             if (strtolower((string) $key) === self::LOGICAL_AND) {
                 $subConstrains = $this->generateConstrainForQuery($query, $config[$key], $negative);
                 if (!empty($subConstrains)) {
-                    $constrains[] = $query->logicalAnd($subConstrains);
+                    $constrains[] = $query->logicalAnd(...$subConstrains);
                 }
             } elseif (strtolower((string) $key) === self::LOGICAL_OR) {
                 $subConstrains = $this->generateConstrainForQuery($query, $config[$key], $negative);
                 if (!empty($subConstrains)) {
-                    $constrains[] = $query->logicalOr($subConstrains);
+                    $constrains[] = $query->logicalOr(...$subConstrains);
                 }
             } elseif (strtolower((string) $key) === self::LOGICAL_NOT) {
                 $subConstrains = $this->generateConstrainForQuery($query, $config[$key], !$negative);

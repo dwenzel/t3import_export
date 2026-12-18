@@ -1,0 +1,8 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  CPSIT\T3importExport\Tests\Functional\Fixtures\Extensions\test_dynamic_repository\Classes\:
+    resource: '../Classes/*'
