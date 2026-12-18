@@ -54,6 +54,7 @@
       "org\\bovigo\\vfs\\": ".build/vendor/mikey179/vfsstream/src/main/php"
     },
     "psr-4": {
+      "Acme\\TestDynamicRepository\\": "Tests/Functional/Fixtures/Extensions/test_dynamic_repository/Classes/",
       "CPSIT\\T3importExport\\Tests\\": "Tests/"
     }
   },

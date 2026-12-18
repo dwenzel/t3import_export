@@ -1,0 +1,19 @@
+{
+  "name": "acme/test-dynamic-repository",
+  "description": "Test extension of t3import_export: Extbase model and repository for DataSourceDynamicRepository",
+  "license": "GPL-2.0-or-later",
+  "type": "typo3-cms-extension",
+  "require": {
+    "cpsit/t3import_export": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Acme\\TestDynamicRepository\\": "Classes/"
+    }
+  },
+  "extra": {
+    "typo3/cms": {
+      "extension-key": "test_dynamic_repository"
+    }
+  }
+}
