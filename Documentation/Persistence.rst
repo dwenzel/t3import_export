@@ -199,10 +199,9 @@ Not covered:
   ``DataSourceDynamicRepository``, objects of converters, FAL objects of
   ``GenerateFileResource``) that expressions call: they use the APIs of the
   core without these checks. The file API of a file object reaches all file
-  storages and their records (``sys_file_storage``), can read, write and
-  delete files and can open storages for any path inside the project
-  directory (including the system configuration). Only give trusted people
-  write access to the YAML configuration directories.
+  storages and their records (``sys_file_storage``) and the public directory,
+  and can read, write and delete files there. Only give trusted people write
+  access to the YAML configuration directories.
 
 TypoScript content objects (``RenderContent``, ``disable`` with a content
 object), ``getData`` (``DB:``, ``global:`` and other types), ``insertData``
