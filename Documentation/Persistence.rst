@@ -196,9 +196,12 @@ Not covered:
   mapping a record: they are read before the check, and checked after mapping,
   before the object is used;
 - methods of objects in records (domain objects read by
-  ``DataSourceDynamicRepository``, objects of converters) that expressions
-  call: they use the APIs of the core without these checks, e.g. a file
-  reference of FAL that loads its storage record (``sys_file_storage``).
+  ``DataSourceDynamicRepository``, objects of converters, FAL objects of
+  ``GenerateFileResource``) that expressions call: they use the APIs of the
+  core without these checks. The file API of a file object reaches all file
+  storages and their records (``sys_file_storage``) and the public directory,
+  and can read, write and delete files there. Only give trusted people write
+  access to the YAML configuration directories.
 
 TypoScript content objects (``RenderContent``, ``disable`` with a content
 object), ``getData`` (``DB:``, ``global:`` and other types), ``insertData``
