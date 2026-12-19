@@ -485,11 +485,11 @@ protected table also refuses the task, for example a file path
   `dataWrap` and values
   concatenated with stdWrap. Expressions can call the public methods of
   objects in records (Extbase objects read by `DataSourceDynamicRepository`,
-  FAL objects of `GenerateFileResource` and file references). These methods
-  use APIs of the core which are not restricted either: the file API of a
-  file object reaches all file storages, can read, write and delete files and
-  can open storages for any path inside the project directory (including the
-  system configuration).
+  including their file references, and FAL objects of `GenerateFileResource`).
+  These methods use APIs of the core which are not restricted either: the
+  file API of a file object reaches all file storages, can read, write and
+  delete files and can open storages for any path inside the project directory or
+  `lockRootPath` (including the system configuration).
   Extensions which are called by a component (for example the repository of
   a domain model) are not restricted either.
   Like frontend TypoScript, the TypoScript of a task can read the system
