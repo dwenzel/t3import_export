@@ -45,4 +45,6 @@ jobs:
       - name: Run TYPO3 Rector compatibility check
         run: |
           composer install --no-progress
-          composer migration:rector --dry-run
+          # Call Rector directly: Composer passes arguments to a script only
+          # after `--`
+          .build/bin/rector process --dry-run
