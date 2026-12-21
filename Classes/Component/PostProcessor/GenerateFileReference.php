@@ -24,7 +24,6 @@ namespace CPSIT\T3importExport\Component\PostProcessor;
 use CPSIT\ImportExportCore\Component\PostProcessor\PostProcessorInterface;
 use CPSIT\ImportExportCore\LoggingInterface;
 use CPSIT\ImportExportCore\LoggingTrait;
-use CPSIT\ImportExportCore\Messaging\MessageContainer;
 use CPSIT\T3importExport\Persistence\Factory\FileReferenceFactory;
 use CPSIT\T3importExport\Security\TableAccessCheck;
 use TYPO3\CMS\Core\Database\Connection;

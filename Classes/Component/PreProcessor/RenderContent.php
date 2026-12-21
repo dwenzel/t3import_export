@@ -7,6 +7,7 @@ namespace CPSIT\T3importExport\Component\PreProcessor;
 use CPSIT\ImportExportCore\Component\PreProcessor\PreProcessorInterface;
 use CPSIT\T3importExport\Security\TableAccessCheck;
 use CPSIT\T3importExport\Utility\DeprecationUtility;
+use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 
 /***************************************************************
  *  Copyright notice
@@ -25,8 +26,8 @@ use CPSIT\T3importExport\Utility\DeprecationUtility;
  *  GNU General Public License for more details.
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
-use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\ContentObject\AbstractContentObject;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\Exception\ContentRenderingException;
 
@@ -67,7 +68,7 @@ class RenderContent extends AbstractPreProcessor implements PreProcessorInterfac
         $typoScriptConf = $this->typoScriptService
             ->convertPlainArrayToTypoScriptArray($configuration);
         $this->contentObjectRenderer->setRequest($this->getContentRenderingRequest());
-        /** @var \TYPO3\CMS\Frontend\ContentObject\AbstractContentObject $contentObject */
+        /** @var AbstractContentObject $contentObject */
         $contentObject = $this->contentObjectRenderer
             ->getContentObject($configuration['_typoScriptNodeValue']);
 

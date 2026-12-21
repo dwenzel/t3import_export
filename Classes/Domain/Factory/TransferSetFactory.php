@@ -38,7 +38,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class TransferSetFactory extends AbstractFactory
 {
     /**
-     * @var \CPSIT\T3importExport\Domain\Model\TransferSet|null
+     * @var TransferSet|null
      */
     private ?TransferSet $transferSet;
 
